@@ -118,9 +118,14 @@ step,t_place,t_hand_out,block_true,x_true,y_true,rot_true,layer_true,correct,err
 
 **D1 크롭** `data/d1/{block_id}/{block_id}_{번호:04d}.jpg` + `data/d1/meta.csv`
 ```csv
-path,block_id,area_mm2,rot,layer,light,source
-d1/R2x4/R2x4_0001.jpg,R2x4,2048,0,1,L1,TOP
+path,block_id,area_mm2,rot,layer,bg,pos,light,source
+d1/R2x4/R2x4_0001.jpg,R2x4,2048,0,1,plate,center,L1,TOP
 ```
+
+- `bg`: `plate`(듀플로 판 위, 메인: 학습·시험) / `white`(흰 바닥, 보조. **시험 문제에 섞지 않는다**)
+- `pos`: 판 위 9위치 `center` `left` `right` `top` `bottom` `top_left` `top_right` `bottom_left` `bottom_right` (흰 바닥은 빈칸)
+- `rot`: 일반 블록 0/90, 경사 블록은 경사 방향이 보이므로 0/90/180/270
+- `source`: 촬영 기기 (`PHONE` / `TOP` 웹캠). 등록 사진과 시험 사진은 같은 기기끼리 쓴다
 
 **분할** `splits/`
 - `kaggle_classes.yaml`: `head_train: [10종]`, `test: [6종]` — 종류 단위 분할

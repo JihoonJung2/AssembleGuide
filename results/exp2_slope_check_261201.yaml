@@ -1,0 +1,37 @@
+data_dirs:
+- P_data_preprocessed
+- P_data_preprocessed2
+backbones:
+- resnet18
+- dinov2_vits14
+head: []
+shots: 3
+trials: 300
+seed: 0
+out_dir: results
+counts:
+  B2x2:
+    crops: 7
+    sessions: 2
+  B2x2S:
+    crops: 15
+    sessions: 3
+  B2x4:
+    crops: 17
+    sessions: 5
+  R2x2:
+    crops: 9
+    sessions: 3
+  R2x2S:
+    crops: 16
+    sessions: 3
+  R2x4:
+    crops: 18
+    sessions: 5
+  Y2x2:
+    crops: 13
+    sessions: 4
+  Y2x8:
+    crops: 14
+    sessions: 5
+note: 등록=영상 1개, 시험=다른 영상. 면적은 펴지 않은 원본 프레임 크롭 상자 기준(근사).
