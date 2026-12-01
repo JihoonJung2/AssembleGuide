@@ -1,0 +1,185 @@
+"""블록 인식기: 색(HSV) → 면적 → 모양(백본 + 헤드) 순서로 후보를 좁혀 블록 종류를 고른다.
+
+    크롭 ─┬─ HSV 색      → 같은 색 블록만 남김        (use_color)
+          ├─ 면적 mm²    → 크기가 비슷한 블록만 남김  (use_area)
+          └─ 백본(+헤드) → 남은 후보 중 모양이 가장 가까운 블록 (backbone, use_head)
+
+헤드는 한 가지 색으로 렌더링된 공개 데이터로 학습해 색을 거의 안 본다. 그래서 색은 HSV,
+크기는 면적, 같은 색·같은 크기 안의 모양 차이(예 R2x2 ↔ R2x2S)는 헤드가 맡는다.
+새 블록은 재학습 없이 register() 로 크롭 몇 장만 등록한다. 설정: configs/default.yaml 의 recog.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+import yaml
+from PIL import Image
+
+from assembleguide.common.types import Prediction
+from assembleguide.recog.backbone import build_transform, embed, load_backbone
+from assembleguide.recog.color import color_feature
+from assembleguide.recog.head import load_head
+
+
+@dataclass
+class CropFeatures:
+    """크롭 N장의 특징. 등록과 인식에 같이 쓴다."""
+
+    emb: np.ndarray | None  # (N, D) 백본(+헤드) 임베딩, L2 정규화. 백본 안 쓰면 None
+    hue: np.ndarray  # (N, 2) 색상각 단위 벡터
+    log_area: np.ndarray  # (N,) log(면적 mm²), 모르면 nan
+
+    def take(self, idx) -> CropFeatures:
+        """일부 크롭만 골라낸 특징."""
+        idx = list(idx)
+        emb = None if self.emb is None else self.emb[idx]
+        return CropFeatures(emb, self.hue[idx], self.log_area[idx])
+
+
+def _unit(x: np.ndarray) -> np.ndarray:
+    return x / (np.linalg.norm(x, axis=-1, keepdims=True) + 1e-8)
+
+
+class Recognizer:
+    """등록(register)한 블록들 중에서 크롭이 어떤 블록인지 고른다(predict)."""
+
+    def __init__(self, cfg: dict, device: str | torch.device = "cpu", model=None):
+        self.cfg, self.device = cfg, torch.device(device)
+        self.model = self.head = None
+        if cfg["backbone"] != "none":
+            self.model = model if model is not None else load_backbone(cfg["backbone"], device)[0]
+            if cfg["use_head"]:
+                self.head = load_head(cfg["head_path"].format(backbone=cfg["backbone"]), device)
+        self.transform = build_transform(cfg["img_size"])
+        self.bank: dict[str, CropFeatures] = {}
+
+    @classmethod
+    def from_config(
+        cls, path: str | Path = "configs/default.yaml", device: str = "cpu", **overrides
+    ) -> Recognizer:
+        """configs/default.yaml 의 recog 설정으로 만든다. overrides 로 일부만 바꿀 수 있다."""
+        cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["recog"]
+        return cls({**cfg, **overrides}, device)
+
+    # ── 특징 ──────────────────────────────────────────────────────
+    def features(
+        self, crops: list[np.ndarray], areas_mm2: list[float] | None = None
+    ) -> CropFeatures:
+        """BGR 크롭 목록 (+ 실측 면적) → 특징."""
+        hue = np.stack([color_feature(c, self.cfg["color"]) for c in crops])
+        if areas_mm2 is None:
+            log_area = np.full(len(crops), np.nan)
+        else:
+            log_area = np.log(np.asarray(areas_mm2, dtype=np.float64))
+        emb = None
+        if self.model is not None:
+            x = torch.stack(
+                [self.transform(Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))) for c in crops]
+            ).to(self.device)
+            if self.cfg["recog_batch"]:
+                e = embed(self.model, x)
+            else:
+                e = torch.cat([embed(self.model, x[i : i + 1]) for i in range(len(x))])
+            if self.head is not None:
+                with torch.no_grad():
+                    e = self.head(e)
+            emb = e.cpu().numpy()
+        return CropFeatures(emb, hue, log_area)
+
+    # ── 등록 ──────────────────────────────────────────────────────
+    def register(
+        self, block_id: str, images: list[np.ndarray], areas_mm2: list[float] | None = None
+    ) -> None:
+        """새 블록 등록: 크롭 3~5장(+ 면적). 재학습 없음. 같은 ID 면 덮어쓴다."""
+        self.register_features(block_id, self.features(images, areas_mm2))
+
+    def register_features(self, block_id: str, feats: CropFeatures) -> None:
+        """미리 계산한 특징으로 등록 (실험용: 같은 크롭을 여러 번 등록할 때)."""
+        self.bank[block_id] = feats
+
+    # ── 인식 ──────────────────────────────────────────────────────
+    def predict(self, crop: np.ndarray, area_mm2: float | None = None) -> Prediction:
+        """크롭 1장 + 면적 → 인식 결과."""
+        areas = None if area_mm2 is None else [area_mm2]
+        return self.predict_features(self.features([crop], areas))[0]
+
+    def predict_batch(
+        self, crops: list[np.ndarray], areas_mm2: list[float] | None = None
+    ) -> list[Prediction]:
+        """크롭 여러 장을 한 번에 (recog_batch 면 백본에 묶어 넣는다)."""
+        return self.predict_features(self.features(crops, areas_mm2))
+
+    def predict_features(self, feats: CropFeatures) -> list[Prediction]:
+        """특징 → 인식 결과. 색 → 면적 → 모양 순서로 후보를 좁힌다."""
+        if not self.bank:
+            raise RuntimeError("등록된 블록이 없음: register() 먼저")
+        names = list(self.bank)
+        # 등록 평균(프로토타입)
+        groups = sorted({n[0] for n in names})  # 색 = ID 첫 글자 (R/B/Y ...)
+        hue_by_group = [
+            np.concatenate([self.bank[n].hue for n in names if n[0] == g]) for g in groups
+        ]
+        hue_proto = _unit(np.stack([h.mean(0) for h in hue_by_group]))
+        area_proto = {
+            n: (np.nanmean(a) if np.isfinite(a := self.bank[n].log_area).any() else np.nan)
+            for n in names
+        }
+        emb_proto = (
+            {n: _unit(self.bank[n].emb.mean(0)) for n in names} if feats.emb is not None else None
+        )
+
+        out = []
+        for i in range(len(feats.hue)):
+            cand = names
+            if self.cfg["use_color"]:
+                g = groups[int((hue_proto @ feats.hue[i]).argmax())]
+                cand = [n for n in cand if n[0] == g]
+            area_d = {}
+            if self.cfg["use_area"] and np.isfinite(feats.log_area[i]):
+                area_d = {
+                    n: abs(feats.log_area[i] - area_proto[n])
+                    for n in cand
+                    if np.isfinite(area_proto[n])
+                }
+                if area_d:
+                    lim = min(area_d.values()) + self.cfg["area_tol"]
+                    cand = [n for n in cand if area_d.get(n, 0.0) <= lim]  # 면적 모르는 블록은 남김
+            if emb_proto is not None:
+                s = {n: float(feats.emb[i] @ emb_proto[n]) for n in cand}
+                best = max(s, key=s.get)
+                score = s[best]
+            elif area_d:
+                best = min(cand, key=lambda n: area_d.get(n, np.inf))
+                score = -area_d.get(best, np.inf)
+            else:
+                best, score = cand[0], float("nan")
+            out.append(Prediction(best, score, list(cand)))
+        return out
+
+    # ── 등록 저장 (data/registry/) ────────────────────────────────
+    def _tag(self) -> str:
+        return f"{self.cfg['backbone']}|head={bool(self.head is not None)}"
+
+    def save_registry(self, path: str | Path) -> None:
+        """등록 내용을 .npz 로 저장. 같은 백본·헤드 설정에서만 다시 읽을 수 있다."""
+        arrays = {"_tag": np.array(self._tag())}
+        for n, f in self.bank.items():
+            arrays[f"{n}/hue"], arrays[f"{n}/log_area"] = f.hue, f.log_area
+            if f.emb is not None:
+                arrays[f"{n}/emb"] = f.emb
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(path, **arrays)
+
+    def load_registry(self, path: str | Path) -> None:
+        """save_registry 로 저장한 등록 불러오기."""
+        data = np.load(path, allow_pickle=False)
+        if str(data["_tag"]) != self._tag():
+            raise ValueError(f"등록 설정이 다름: 파일 {data['_tag']} vs 지금 {self._tag()}")
+        for n in sorted({k.split("/")[0] for k in data.files if k != "_tag"}):
+            emb = data[f"{n}/emb"] if f"{n}/emb" in data.files else None
+            self.bank[n] = CropFeatures(emb, data[f"{n}/hue"], data[f"{n}/log_area"])

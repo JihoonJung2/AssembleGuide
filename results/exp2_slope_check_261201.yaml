@@ -5,6 +5,7 @@ backbones:
 - resnet18
 - dinov2_vits14
 head: []
+config: configs\default.yaml
 shots: 3
 trials: 300
 seed: 0
@@ -34,4 +35,21 @@ counts:
   Y2x8:
     crops: 14
     sessions: 5
+recog:
+  backbone: dinov2_vits14
+  use_head: true
+  head_path: runs/heads/{backbone}_head.pt
+  use_color: true
+  use_area: true
+  area_tol: 0.25
+  color:
+    sat_min: 80
+    val_min: 50
+    ignore_hue:
+    - 35
+    - 85
+  shots: 5
+  img_size: 224
+  recog_frames: 3
+  recog_batch: true
 note: 등록=영상 1개, 시험=다른 영상. 면적은 펴지 않은 원본 프레임 크롭 상자 기준(근사).

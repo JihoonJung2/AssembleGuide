@@ -16,10 +16,17 @@ change:
   min_area_mm2: 50
 
 recog:
-  backbone: dinov2_vits14  # 또는 resnet18
+  # 순서: 색(HSV)으로 후보 좁힘 → 면적으로 좁힘 → 남은 후보 중 백본(+헤드) 모양이 가장 가까운 것
+  backbone: dinov2_vits14  # resnet18 / dinov2_vits14 / none(색·면적 규칙만 = HSV baseline)
   use_head: true
+  head_path: runs/heads/{backbone}_head.pt   # Kaggle 학습 결과 (git 제외)
   use_color: true
   use_area: true
+  area_tol: 0.25           # log 면적 차이 허용폭: 가장 가까운 후보 + 0.25 (약 ±28%) 안의 후보를 남김
+  color:                   # OpenCV HSV: H 0~179, S·V 0~255
+    sat_min: 80            # 이보다 흐린 픽셀(흰 종이·반사) 제외
+    val_min: 50            # 이보다 어두운 픽셀(그림자) 제외
+    ignore_hue: [35, 85]   # 판 초록 색상 범위 제외
   shots: 5
   img_size: 224
   # 판정 1번에 블록 종류를 인식할 프레임 수. judge_frames 중 가장 깨끗한 N장(블록 영역이 온전하고 손과 안 겹침).

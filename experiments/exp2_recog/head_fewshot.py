@@ -31,7 +31,7 @@ from torch.utils.data import DataLoader, Dataset
 
 from assembleguide.recog.backbone import BACKBONES, build_transform, embed, load_backbone
 from assembleguide.recog.fewshot import classify, prototypes
-from assembleguide.recog.head import EmbeddingHead, prototypical_loss
+from assembleguide.recog.head import EmbeddingHead, prototypical_loss, save_head
 
 DATASET_NAME = "kaggle_lego16"
 # 학습 블록에만 쓰는 보기 변형. 위에서 본 블록은 돌리거나 뒤집어도 같은 블록이다.
@@ -351,10 +351,7 @@ def main() -> None:
         head, info = train_head(train_emb, val_emb, dim, args, device)
         heads_info[bb] = info
         args.heads_dir.mkdir(parents=True, exist_ok=True)
-        torch.save(
-            {"state_dict": head.state_dict(), "in_dim": dim, "args": vars(args)},
-            args.heads_dir / f"{bb}_head.pt",
-        )
+        save_head(head, dim, vars(args), args.heads_dir / f"{bb}_head.pt")
 
         for method, h in ((f"{bb}_proto", None), (f"{bb}_head", head)):
             for k in args.shots:

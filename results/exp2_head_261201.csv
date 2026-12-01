@@ -1,0 +1,13 @@
+dataset,method,backbone,shots,n_way,episodes,accuracy_mean,accuracy_std,train_images_per_class,add_block_sec
+kaggle_lego16,resnet18_proto,resnet18,1,5,600,0.4687,0.0866,0,0.047
+kaggle_lego16,resnet18_proto,resnet18,3,5,600,0.5866,0.0855,0,0.141
+kaggle_lego16,resnet18_proto,resnet18,5,5,600,0.6305,0.0848,0,0.234
+kaggle_lego16,resnet18_head,resnet18,1,5,600,0.6944,0.096,0,0.047
+kaggle_lego16,resnet18_head,resnet18,3,5,600,0.7653,0.0735,0,0.141
+kaggle_lego16,resnet18_head,resnet18,5,5,600,0.7792,0.0674,0,0.234
+kaggle_lego16,dinov2_vits14_proto,dinov2_vits14,1,5,600,0.5716,0.0919,0,0.126
+kaggle_lego16,dinov2_vits14_proto,dinov2_vits14,3,5,600,0.6968,0.0932,0,0.379
+kaggle_lego16,dinov2_vits14_proto,dinov2_vits14,5,5,600,0.7481,0.0833,0,0.632
+kaggle_lego16,dinov2_vits14_head,dinov2_vits14,1,5,600,0.7468,0.09,0,0.126
+kaggle_lego16,dinov2_vits14_head,dinov2_vits14,3,5,600,0.8042,0.0656,0,0.379
+kaggle_lego16,dinov2_vits14_head,dinov2_vits14,5,5,600,0.8143,0.0594,0,0.632
