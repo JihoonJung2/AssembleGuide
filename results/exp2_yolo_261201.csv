@@ -1,0 +1,13 @@
+dataset,method,backbone,shots,n_way,episodes,accuracy_mean,accuracy_std,train_images_per_class,add_block_sec,repeat,acc_6way_all_queries
+kaggle_lego16,yolo11n_cls,yolo11n_cls,5,5,600,0.7737,0.0654,5,37.7,0,0.7343
+kaggle_lego16,yolo11n_cls,yolo11n_cls,5,5,600,0.7726,0.0576,5,23.6,1,0.7397
+kaggle_lego16,yolo11n_cls,yolo11n_cls,5,5,600,0.6632,0.0633,5,23.6,2,0.6241
+kaggle_lego16,yolo11n_cls,yolo11n_cls,20,5,600,0.9278,0.041,20,33.7,0,0.9121
+kaggle_lego16,yolo11n_cls,yolo11n_cls,20,5,600,0.9396,0.0335,20,32.9,1,0.927
+kaggle_lego16,yolo11n_cls,yolo11n_cls,20,5,600,0.9017,0.0388,20,32.8,2,0.8837
+kaggle_lego16,yolo11n_cls,yolo11n_cls,50,5,600,0.9797,0.0202,50,56.9,0,0.9743
+kaggle_lego16,yolo11n_cls,yolo11n_cls,50,5,600,0.9735,0.0213,50,54.7,1,0.9662
+kaggle_lego16,yolo11n_cls,yolo11n_cls,50,5,600,0.9484,0.029,50,56.0,2,0.9351
+kaggle_lego16,yolo11n_cls,yolo11n_cls,150,5,600,0.9853,0.0157,150,145.4,0,0.9817
+kaggle_lego16,yolo11n_cls,yolo11n_cls,150,5,600,0.9829,0.0185,150,139.3,1,0.979
+kaggle_lego16,yolo11n_cls,yolo11n_cls,150,5,600,0.9819,0.0189,150,139.4,2,0.977

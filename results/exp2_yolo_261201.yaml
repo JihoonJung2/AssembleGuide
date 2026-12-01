@@ -1,0 +1,57 @@
+data_root: /kaggle/input/datasets/joosthazelzet/lego-brick-images/LEGO brick images
+  v1
+n_per_class:
+- 5
+- 20
+- 50
+- 150
+repeats: 3
+model: yolo11n-cls.pt
+epochs: 50
+imgsz: 224
+batch: 32
+eval_shot: '5'
+seed: 0
+splits_dir: splits
+out_dir: /kaggle/working/results
+work_dir: /tmp/yolo
+head_csv: /tmp/AssembleGuide/results/exp2_head_261201.csv
+device: '0'
+gpu: Tesla T4
+torch: 2.11.0+cu130
+ultralytics: 8.4.224
+test_classes:
+- 18651 Cross Axle 2M with Snap friction
+- 2357 Brick corner 1x2x2
+- 3005 Brick 1x1
+- 3040 Roof Tile 1x2x45deg
+- 3069 Flat Tile 1x2
+- 3794 Plate 1X2 with 1 Knob
+train_images_used:
+  n5_r0: 30
+  n5_r1: 30
+  n5_r2: 30
+  n20_r0: 120
+  n20_r1: 120
+  n20_r2: 120
+  n50_r0: 300
+  n50_r1: 300
+  n50_r2: 300
+  n150_r0: 900
+  n150_r1: 900
+  n150_r2: 900
+head_csv_in_plot: /tmp/AssembleGuide/results/exp2_head_261201.csv
+accuracy_ci95:
+  n5_r0: 0.0052
+  n5_r1: 0.0046
+  n5_r2: 0.0051
+  n20_r0: 0.0033
+  n20_r1: 0.0027
+  n20_r2: 0.0031
+  n50_r0: 0.0016
+  n50_r1: 0.0017
+  n50_r2: 0.0023
+  n150_r0: 0.0013
+  n150_r1: 0.0015
+  n150_r2: 0.0015
+note: 검증 없이 고정 epoch, last.pt. 평가는 등록 방식과 같은 600판의 문제 사진.
