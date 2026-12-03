@@ -1,0 +1,61 @@
+d1: data\d1
+config: configs\default.yaml
+backbones:
+- resnet18
+- dinov2_vits14
+shots:
+- 1
+- 3
+- 5
+trials: 20
+seed: 0
+splits_dir: splits
+out_dir: results
+mlflow: true
+mlflow_experiment: exp2_d1
+recog:
+  backbone: dinov2_vits14
+  use_head: true
+  head_path: runs/heads/{backbone}_head.pt
+  use_color: true
+  use_area: true
+  area_tol: 0.25
+  color:
+    sat_min: 80
+    val_min: 50
+    ignore_hue:
+    - 35
+    - 85
+  shots: 5
+  img_size: 224
+  recog_frames: 3
+  recog_batch: true
+new_blocks:
+- B2x2S
+- R2x2S
+counts:
+  B2x2:
+    crops: 48
+    placements: 16
+  B2x2S:
+    crops: 57
+    placements: 19
+  B2x4:
+    crops: 45
+    placements: 15
+  R2x2:
+    crops: 48
+    placements: 16
+  R2x2S:
+    crops: 51
+    placements: 17
+  R2x4:
+    crops: 48
+    placements: 16
+  Y2x2:
+    crops: 45
+    placements: 15
+  Y2x8:
+    crops: 57
+    placements: 19
+note: 등록=놓기 K번 가운데 크롭, 시험=나머지 놓기. single=가운데 1장, vote=3장 다수결
