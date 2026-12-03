@@ -12,8 +12,23 @@ judge:
   pos_tol_mm: 4
   rot_tol_deg: 15
 
-change:
+board:
+  config: configs/board.yaml
+  min_markers: 2           # 이보다 적게 보이면 직전 자세 유지
+  pad_px: 40               # 화면 끝에 걸린 마커를 찾으려고 흰 테두리 덧대기
+  rectify_px_per_mm: 4     # 펴진 영상 배율 (1 mm = 4 px)
+  margin_mm: 24            # 펴진 영상에 판 바깥으로 남길 폭 (손이 들어오는 걸 보려고)
+
+change:                    # Lab 차분 (펴진 영상 기준)
+  diff_thresh: 20          # 색 차이 임계값 (Lab 거리)
+  l_weight: 0.4            # 밝기 차이 가중치 (그림자에 덜 민감하게)
+  open_mm: 2               # 잡음 제거 크기
   min_area_mm2: 50
+  color:                   # find_color_blob: 판 위 '초록 아닌 색' = 블록 (그림자에 강함)
+    plate_hue: [35, 90]    # 판 초록 색상 범위 (OpenCV H 0~179)
+    sat_min: 70            # 흰 종이·반사광·회색 그림자 제외
+    val_min: 50            # 어두운 픽셀(색상이 불안정) 제외
+    plate_pad_mm: 6        # 판 바깥으로 이만큼까지 블록으로 인정 (원근으로 블록 윗면이 삐져나옴)
 
 recog:
   # 순서: 색(HSV)으로 후보 좁힘 → 면적으로 좁힘 → 남은 후보 중 백본(+헤드) 모양이 가장 가까운 것
