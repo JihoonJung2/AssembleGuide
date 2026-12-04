@@ -24,7 +24,6 @@ import os
 import random
 import shutil
 import time
-from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +31,8 @@ import pandas as pd
 import torch
 import yaml
 from backbone_fewshot import find_data_root, list_images
+
+from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 
 DATASET_NAME = "kaggle_lego16"
 
@@ -141,9 +142,9 @@ def main() -> None:
     from ultralytics import YOLO
 
     args = parse_args()
-    random.seed(args.seed)
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
+    git0 = git_info()  # 실행 시작 시점 코드 상태
+    stamp = timestamp()
+    set_seed(args.seed)
     device = 0 if torch.cuda.is_available() else "cpu"
 
     root = args.data_root or find_data_root()
@@ -161,7 +162,7 @@ def main() -> None:
     query_paths = {c: [files[c][n] for n in pool[c]["query"]] for c in sorted(pool)}
     print(f"[data] {root}  device={device}  문제 {sum(map(len, query_paths.values()))}장")
 
-    rows, used_all = [], {}
+    rows, used_all, lasts = [], {}, {}
     for n in args.n_per_class:
         for rep in range(args.repeats):
             data_dir, used = make_train_dir(files, pool, n, rep, args)
@@ -185,6 +186,7 @@ def main() -> None:
             )
             train_sec = time.perf_counter() - t0
             last = Path(model.trainer.save_dir) / "weights" / "last.pt"
+            lasts[f"n{n}_r{rep}"] = last
             model = YOLO(str(last))
             class_idx = {name: i for i, name in model.names.items()}
             probs = {c: predict_probs(model, ps, args) for c, ps in query_paths.items()}
@@ -215,28 +217,23 @@ def main() -> None:
             )
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"exp2_yolo_{datetime.now():%y%m%d}"
+    stem = f"exp2_yolo_{stamp}"
     df = pd.DataFrame(rows)
     df.drop(columns="accuracy_ci95").to_csv(args.out_dir / f"{stem}.csv", index=False)
     head_csv = args.head_csv or next(iter(sorted(args.out_dir.glob("exp2_head_*.csv"))[-1:]), None)
     head_df = pd.read_csv(head_csv) if head_csv and Path(head_csv).exists() else None
     plot(df, head_df, args.out_dir / f"{stem}.png")
     cfg = {
-        **{k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
+        **run_info(args, data={"kaggle": root, "splits": args.splits_dir}, weights=lasts, git=git0),
         "data_root": str(root),
         "device": str(device),
-        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
-        "torch": str(torch.__version__),
-        "ultralytics": __import__("ultralytics").__version__,
         "test_classes": cls["test"],
         "train_images_used": used_all,
         "head_csv_in_plot": str(head_csv) if head_df is not None else None,
         "accuracy_ci95": {f"n{r['shots']}_r{r['repeat']}": r["accuracy_ci95"] for r in rows},
         "note": "검증 없이 고정 epoch, last.pt. 평가는 등록 방식과 같은 600판의 문제 사진.",
     }
-    (args.out_dir / f"{stem}.yaml").write_text(
-        yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8"
-    )
+    save_yaml(args.out_dir / f"{stem}.yaml", cfg)
     print(df.groupby("shots")[["accuracy_mean", "acc_6way_all_queries", "add_block_sec"]].mean())
     print(f"[saved] {args.out_dir / stem}.csv / .yaml / .png")
 

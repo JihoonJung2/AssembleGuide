@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import csv
 import random
-from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -24,6 +23,7 @@ import pandas as pd
 import yaml
 from PIL import Image
 
+from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 from assembleguide.recog.backbone import BACKBONES, load_backbone
 from assembleguide.recog.recognizer import CropFeatures, Recognizer
 
@@ -170,6 +170,9 @@ def summarize(method: str, res: pd.DataFrame) -> list[dict]:
 
 def main() -> None:
     args = parse_args()
+    git0 = git_info()  # 실행 시작 시점 코드 상태
+    stamp = timestamp()
+    set_seed(args.seed)
     df = load_crops(args.data_dirs).reset_index(drop=True)
     counts = df.groupby("block_id").agg(crops=("path", "size"), sessions=("session", "nunique"))
     print(counts.to_string())
@@ -197,24 +200,22 @@ def main() -> None:
     table = res.pivot_table(index="metric", columns="method", values="value", sort=False)
     print(table.to_string())
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"exp2_slope_check_{datetime.now():%y%m%d}"
+    stem = f"exp2_slope_check_{stamp}"
     res.to_csv(args.out_dir / f"{stem}.csv", index=False)
     cfg = {
-        **{
-            k: (
-                [str(x) for x in v] if isinstance(v, list) else str(v) if isinstance(v, Path) else v
-            )
-            for k, v in vars(args).items()
-        },
+        **run_info(
+            args,
+            data={"crops": list(args.data_dirs)},
+            weights={bb: p for bb, p in heads.items() if Path(p).exists()},
+            git=git0,
+        ),
         "counts": {
             b: {k: int(v) for k, v in r.items()} for b, r in counts.to_dict("index").items()
         },
         "recog": yaml.safe_load(args.config.read_text(encoding="utf-8"))["recog"],
         "note": "등록=영상 1개, 시험=다른 영상. 면적은 펴지 않은 원본 프레임 크롭 상자 기준(근사).",
     }
-    (args.out_dir / f"{stem}.yaml").write_text(
-        yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8"
-    )
+    save_yaml(args.out_dir / f"{stem}.yaml", cfg)
     print(f"[saved] {args.out_dir / stem}.csv / .yaml")
 
 

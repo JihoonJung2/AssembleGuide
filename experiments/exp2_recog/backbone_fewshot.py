@@ -13,7 +13,6 @@ import json
 import os
 import random
 import time
-from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +22,7 @@ import yaml
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
+from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 from assembleguide.recog.backbone import BACKBONES, build_transform, embed, load_backbone
 from assembleguide.recog.fewshot import classify, prototypes
 
@@ -216,9 +216,9 @@ def plot(df: pd.DataFrame, path: Path) -> None:
 
 def main() -> None:
     args = parse_args()
-    random.seed(args.seed)
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
+    git0 = git_info()  # 실행 시작 시점 코드 상태
+    stamp = timestamp()
+    set_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     root = args.data_root or find_data_root()
@@ -272,22 +272,18 @@ def main() -> None:
             torch.cuda.empty_cache()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"exp2_backbone_{datetime.now():%y%m%d}"
+    stem = f"exp2_backbone_{stamp}"
     df = pd.DataFrame(rows)
     df.drop(columns="accuracy_ci95").to_csv(args.out_dir / f"{stem}.csv", index=False)
     cfg = {
-        **{k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
+        **run_info(args, data={"kaggle": root, "splits": args.splits_dir}, git=git0),
         "data_root": str(root),
         "device": str(device),
-        "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else None,
-        "torch": str(torch.__version__),
         "class_split": split,
         "timing": timing,
         "accuracy_ci95": {f"{r['backbone']}_{r['shots']}shot": r["accuracy_ci95"] for r in rows},
     }
-    (args.out_dir / f"{stem}.yaml").write_text(
-        yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8"
-    )
+    save_yaml(args.out_dir / f"{stem}.yaml", cfg)
     plot(df, args.out_dir / f"{stem}.png")
     print(df.drop(columns=["dataset", "train_images_per_class"]).to_string(index=False))
     print(f"[saved] {args.out_dir / stem}.csv / .yaml / .png")

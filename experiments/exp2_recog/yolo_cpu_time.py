@@ -11,16 +11,15 @@ from __future__ import annotations
 
 import argparse
 import os
-import platform
 import shutil
 import time
-from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 import torch
-import yaml
 from slope_check import LABEL_MAP, load_crops
+
+from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 
 
 def parse_args() -> argparse.Namespace:
@@ -61,6 +60,9 @@ def main() -> None:
     from ultralytics import YOLO
 
     args = parse_args()
+    git0 = git_info()  # 실행 시작 시점 코드 상태
+    stamp = timestamp()
+    set_seed(args.seed)
     df = load_crops(args.data_dirs)
     classes = sorted(set(LABEL_MAP.values()) & set(df.block_id))[: args.n_classes]
     print(f"[data] 블록 {classes}  CPU 스레드 {torch.get_num_threads()}")
@@ -101,26 +103,18 @@ def main() -> None:
         print(f"  N={n:3d}  재학습 {sec:.0f}s ({sec / 60:.1f}분)")
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"exp2_yolo_cpu_{datetime.now():%y%m%d}"
+    stem = f"exp2_yolo_cpu_{stamp}"
     pd.DataFrame(rows).to_csv(args.out_dir / f"{stem}.csv", index=False)
     cfg = {
-        **{
-            k: (
-                [str(x) for x in v] if isinstance(v, list) else str(v) if isinstance(v, Path) else v
-            )
-            for k, v in vars(args).items()
-        },
+        **run_info(
+            args, data={"crops": list(args.data_dirs)}, weights={"yolo_base": args.model}, git=git0
+        ),
         "classes": classes,
-        "cpu": platform.processor(),
         "cpu_count": os.cpu_count(),
         "torch_threads": torch.get_num_threads(),
-        "torch": str(torch.__version__),
-        "ultralytics": __import__("ultralytics").__version__,
         "note": "시간만 측정(정확도는 Kaggle yolo_curve.py). 크롭이 모자라면 같은 크롭 반복.",
     }
-    (args.out_dir / f"{stem}.yaml").write_text(
-        yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8"
-    )
+    save_yaml(args.out_dir / f"{stem}.yaml", cfg)
     print(pd.DataFrame(rows).to_string(index=False))
     print(f"[saved] {args.out_dir / stem}.csv / .yaml")
 

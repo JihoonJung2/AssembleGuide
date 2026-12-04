@@ -21,7 +21,6 @@ import json
 import random
 import time
 from collections import Counter
-from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -30,6 +29,7 @@ import pandas as pd
 import yaml
 
 from assembleguide.common.design import load_blocks
+from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 from assembleguide.recog.backbone import BACKBONES, load_backbone
 from assembleguide.recog.recognizer import Recognizer
 
@@ -137,8 +137,9 @@ def evaluate(df, feats, rec: Recognizer, trials: list[dict], new_ids: set[str]) 
 
 def main() -> None:
     args = parse_args()
-    random.seed(args.seed)
-    np.random.seed(args.seed)
+    git0 = git_info()  # 실행 시작 시점 코드 상태
+    stamp = timestamp()
+    set_seed(args.seed)
     base = yaml.safe_load(args.config.read_text(encoding="utf-8"))["recog"]
     blocks = load_blocks()
     new_ids = {b for b, info in blocks.items() if info["role"] == "new"}
@@ -153,7 +154,8 @@ def main() -> None:
         import mlflow  # noqa: PLC0415 (선택 설치)
 
         mlflow.set_experiment(args.mlflow_experiment)
-        mlflow.start_run(run_name=f"d1_{datetime.now():%y%m%d_%H%M}")
+        mlflow.start_run(run_name=f"d1_{stamp}")
+        mlflow.set_tags({"git_commit": git0.get("commit"), "git_dirty": git0.get("dirty")})
         mlflow.log_params(
             {"trials": args.trials, "shots": str(args.shots), "seed": args.seed, "n_crops": len(df)}
         )
@@ -191,11 +193,21 @@ def main() -> None:
                     )
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"exp2_d1_{datetime.now():%y%m%d}"
+    stem = f"exp2_d1_{stamp}"
     res = pd.DataFrame(rows)
     res.to_csv(args.out_dir / f"{stem}.csv", index=False)
+    heads = {
+        bb: base["head_path"].format(backbone=bb)
+        for bb in args.backbones
+        if Path(base["head_path"].format(backbone=bb)).exists()
+    }
     cfg_out = {
-        **{k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
+        **run_info(
+            args,
+            data={"d1": args.d1, "trials": args.splits_dir / f"d1_trials_seed{args.seed}.json"},
+            weights=heads,
+            git=git0,
+        ),
         "recog": base,
         "new_blocks": sorted(new_ids),
         "counts": {
@@ -204,9 +216,7 @@ def main() -> None:
         },
         "note": "등록=놓기 K번 가운데 크롭, 시험=나머지 놓기. single=가운데 1장, vote=3장 다수결",
     }
-    (args.out_dir / f"{stem}.yaml").write_text(
-        yaml.safe_dump(cfg_out, allow_unicode=True, sort_keys=False), encoding="utf-8"
-    )
+    save_yaml(args.out_dir / f"{stem}.yaml", cfg_out)
     table = res.pivot_table(index="method", columns="shots", values="acc_single", sort=False)
     print("\n8종 정확도 (가운데 1장)\n", table.to_string())
     print(f"[saved] {args.out_dir / stem}.csv / .yaml")

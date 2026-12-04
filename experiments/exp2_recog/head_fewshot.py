@@ -18,7 +18,6 @@ import copy
 import json
 import random
 import time
-from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +28,7 @@ from backbone_fewshot import find_data_root, latency_bs1, list_images
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
+from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 from assembleguide.recog.backbone import BACKBONES, build_transform, embed, load_backbone
 from assembleguide.recog.fewshot import classify, prototypes
 from assembleguide.recog.head import EmbeddingHead, prototypical_loss, save_head
@@ -82,11 +82,6 @@ def parse_args() -> argparse.Namespace:
 
 def load_yaml(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
-
-
-def save_yaml(path: Path, data: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
 def load_or_make_head_split(head_train: list[str], args) -> dict:
@@ -306,9 +301,9 @@ def plot(df: pd.DataFrame, path: Path) -> None:
 
 def main() -> None:
     args = parse_args()
-    random.seed(args.seed)
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
+    git0 = git_info()  # 실행 시작 시점 코드 상태
+    stamp = timestamp()
+    set_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     root = args.data_root or find_data_root()
@@ -322,7 +317,7 @@ def main() -> None:
     val_files = list_images(root, hs["val"])
     print(f"[split] 학습 {hs['train']}\n        검증 {hs['val']}\n        시험 {cls['test']}")
 
-    rows, heads_info, timing = [], {}, {}
+    rows, heads_info, timing, head_paths = [], {}, {}, {}
     for bb in args.backbones:
         print(f"[{bb}]")
         model, dim = load_backbone(bb, device)
@@ -351,7 +346,8 @@ def main() -> None:
         head, info = train_head(train_emb, val_emb, dim, args, device)
         heads_info[bb] = info
         args.heads_dir.mkdir(parents=True, exist_ok=True)
-        save_head(head, dim, vars(args), args.heads_dir / f"{bb}_head.pt")
+        head_paths[bb] = args.heads_dir / f"{bb}_head_{stamp}.pt"  # 덮어쓰지 않게 시각
+        save_head(head, dim, vars(args), head_paths[bb])
 
         for method, h in ((f"{bb}_proto", None), (f"{bb}_head", head)):
             for k in args.shots:
@@ -380,15 +376,15 @@ def main() -> None:
             torch.cuda.empty_cache()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"exp2_head_{datetime.now():%y%m%d}"
+    stem = f"exp2_head_{stamp}"
     df = pd.DataFrame(rows)
     df.drop(columns="accuracy_ci95").to_csv(args.out_dir / f"{stem}.csv", index=False)
     cfg = {
-        **{k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
+        **run_info(
+            args, data={"kaggle": root, "splits": args.splits_dir}, weights=head_paths, git=git0
+        ),
         "data_root": str(root),
         "device": str(device),
-        "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else None,
-        "torch": str(torch.__version__),
         "class_split": cls,
         "head_split": hs,
         "timing": timing,

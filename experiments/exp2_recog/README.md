@@ -75,7 +75,7 @@ python experiments/exp2_recog/backbone_fewshot.py --data-root "<...>/LEGO brick 
 ```
 
 - `splits/`에 파일이 있으면 그대로 쓰고, 없으면 새로 만든다. **분할·에피소드 파일은 반드시 커밋**해서 다음 실험이 같은 시험지를 쓰게 한다.
-- 결과: `results/exp2_backbone_{YYMMDD}.csv` + `.yaml`(설정, 분할, 시간, 신뢰구간, 장비) + `.png`(shots별 정확도).
+- 결과: `results/exp2_{실험}_{yymmdd_HHMM}.csv` + `.yaml` + `.png`. yaml 에는 `common/run_info.py` 가 명령줄 옵션 전부, git commit·dirty, 데이터 지문(n_files·md5), 가중치 md5, 라이브러리 버전을 자동으로 남긴다 (CLAUDE.md 실험 재현성 규칙). 헤드 가중치도 `runs/heads/{백본}_head_{yymmdd_HHMM}.pt` 로 덮어쓰지 않는다.
 
 ## 7. 결과
 
