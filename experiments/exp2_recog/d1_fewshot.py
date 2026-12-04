@@ -99,6 +99,35 @@ def variants(backbones: list[str], base: dict) -> list[tuple[str, dict]]:
     return out
 
 
+def score(q: pd.DataFrame, new_ids: set[str]) -> dict[str, float]:
+    """시험 크롭별 예측(pred 열) → 지표. 놓기마다 가운데 1장(single)·3장 다수결(vote).
+
+    YOLO 비교(d1_yolo.py)도 같은 함수로 채점한다.
+    """
+    rows = []
+    for _pl, g in q.groupby("placement"):
+        single = g[g.is_mid].pred.iloc[0]
+        vote = Counter(g.pred).most_common(1)[0][0]
+        if list(Counter(g.pred).values()).count(Counter(g.pred)[vote]) > 1:
+            vote = single  # 동점이면 가운데 사진 답
+        rows.append({"true": g.block_id.iloc[0], "single": single, "vote": vote})
+    r = pd.DataFrame(rows)
+    m = {}
+    for mode in ("single", "vote"):
+        ok = r[mode] == r.true
+        m[f"acc_{mode}"] = ok.mean()
+        m[f"acc_base_{mode}"] = ok[~r.true.isin(new_ids)].mean()
+        m[f"acc_new_{mode}"] = ok[r.true.isin(new_ids)].mean()
+        # 블록별 정답률의 평균 (8종이 같은 비중 = 기존 6 : 새 2, 문제 수에 안 휘둘림)
+        m[f"acc_bal_{mode}"] = float(np.mean([(g[mode] == b).mean() for b, g in r.groupby("true")]))
+    for b, g in r.groupby("true"):
+        m[f"recall_{b}"] = (g.single == b).mean()
+    for a, b in (("R2x2", "R2x2S"), ("B2x2", "B2x2S")):
+        for x, y in ((a, b), (b, a)):
+            m[f"{x}->{y}"] = (r[r.true == x].single == y).mean()
+    return m
+
+
 def evaluate(
     df, feats, rec: Recognizer, trials: list[dict], new_ids: set[str], fixed: dict | None = None
 ) -> dict:
@@ -121,30 +150,7 @@ def evaluate(
             rec.register_features(b, feats.take(idx))
         q = df[~df.placement.isin(sup_pl)]
         preds = rec.predict_features(feats.take(q.index.tolist()))
-        q = q.assign(pred=[p.block_id for p in preds])
-        rows = []
-        for _pl, g in q.groupby("placement"):
-            single = g[g.is_mid].pred.iloc[0]
-            vote = Counter(g.pred).most_common(1)[0][0]
-            if list(Counter(g.pred).values()).count(Counter(g.pred)[vote]) > 1:
-                vote = single  # 동점이면 가운데 사진 답
-            rows.append({"true": g.block_id.iloc[0], "single": single, "vote": vote})
-        r = pd.DataFrame(rows)
-        m = {}
-        for mode in ("single", "vote"):
-            ok = r[mode] == r.true
-            m[f"acc_{mode}"] = ok.mean()
-            m[f"acc_base_{mode}"] = ok[~r.true.isin(new_ids)].mean()
-            m[f"acc_new_{mode}"] = ok[r.true.isin(new_ids)].mean()
-            # 블록별 정답률의 평균 (8종이 같은 비중 = 기존 6 : 새 2, 문제 수에 안 휘둘림)
-            m[f"acc_bal_{mode}"] = float(
-                np.mean([(g[mode] == b).mean() for b, g in r.groupby("true")])
-            )
-        for b, g in r.groupby("true"):
-            m[f"recall_{b}"] = (g.single == b).mean()
-        for a, b in (("R2x2", "R2x2S"), ("B2x2", "B2x2S")):
-            for x, y in ((a, b), (b, a)):
-                m[f"{x}->{y}"] = (r[r.true == x].single == y).mean()
+        m = score(q.assign(pred=[p.block_id for p in preds]), new_ids)
         for k, v in m.items():
             sums.setdefault(k, []).append(float(v))
     return {k: (float(np.mean(v)), float(np.std(v))) for k, v in sums.items()}

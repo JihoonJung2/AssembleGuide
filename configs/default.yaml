@@ -76,6 +76,13 @@ recog:
     val_trials: 10         # 검증 반복 (기존 6종 중 1종을 새 블록처럼 빼고, 학습용 놓기 안에서만)
     val_shot: 3            # 검증 때 블록당 등록 놓기 수
     effect_threshold: 0.05 # 새 블록 정확도가 헤드 없음보다 이만큼(5%p) 이상 높으면 "효과 있음" (미리 고정)
+  # YOLO 재학습 baseline (experiments/exp2_recog/yolo_curve.py, d1_yolo.py). 검증 없이 고정 epoch, last.pt
+  yolo:
+    model: yolo11n-cls.pt  # ImageNet 사전학습. 새 블록이 생기면 매번 여기서 다시 학습
+    epochs: 50
+    imgsz: 224
+    batch: 32
+    freeze_fc: 10          # "FC만" 방식: 0~9층(백본) 고정, 10층(분류 블록: 1x1 conv + 풀링 + FC)만 학습
   # 실험 2 최종 구성 선택 기준 (12/4 정함, experiments/exp2_recog/d1_incremental.py)
   select:
     metric: acc_bal_single   # 블록별 정답률 평균 (8종 같은 비중 = 기존 6 : 새 2)
