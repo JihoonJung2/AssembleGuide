@@ -53,3 +53,21 @@ def test_registry_roundtrip(rec, tmp_path):
     r2.load_registry(path)
     assert set(r2.bank) == set(rec.bank)
     assert r2.predict(crop("B"), 1000).block_id == "B2x2"
+
+
+def test_fetch_head_md5(tmp_path):
+    """헤드 파일 md5 가 설정과 다르면 에러, 같으면 경로 그대로 (네트워크 안 씀)."""
+    import hashlib
+
+    import pytest
+
+    from assembleguide.recog.head import fetch_head
+
+    p = tmp_path / "h.pt"
+    p.write_bytes(b"head")
+    md5 = hashlib.md5(b"head").hexdigest()
+    assert fetch_head(p, {"repo_id": "x/y", "md5": {"bb": md5}}, "bb") == p
+    with pytest.raises(ValueError):
+        fetch_head(p, {"repo_id": "x/y", "md5": {"bb": "0" * 32}}, "bb")
+    with pytest.raises(FileNotFoundError):
+        fetch_head(tmp_path / "none.pt")

@@ -23,7 +23,7 @@ from PIL import Image
 from assembleguide.common.types import Prediction
 from assembleguide.recog.backbone import build_transform, embed, load_backbone
 from assembleguide.recog.color import color_feature
-from assembleguide.recog.head import load_head
+from assembleguide.recog.head import fetch_head, load_head
 
 
 @dataclass
@@ -54,7 +54,9 @@ class Recognizer:
         if cfg["backbone"] != "none":
             self.model = model if model is not None else load_backbone(cfg["backbone"], device)[0]
             if cfg["use_head"]:
-                self.head = load_head(cfg["head_path"].format(backbone=cfg["backbone"]), device)
+                path = cfg["head_path"].format(backbone=cfg["backbone"])
+                path = fetch_head(path, cfg.get("head_hub"), cfg["backbone"])  # 없으면 HF 에서
+                self.head = load_head(path, device)
         self.transform = build_transform(cfg["img_size"])
         self.bank: dict[str, CropFeatures] = {}
 

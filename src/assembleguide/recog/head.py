@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import pickle
+from pathlib import Path
 
 import torch
 import torch.nn as nn
@@ -57,6 +59,28 @@ class _LegacyUnpickler(pickle.Unpickler):
 class _legacy_pickle:  # noqa: N801  torch.load 의 pickle_module 자리
     Unpickler = _LegacyUnpickler
     load = pickle.load
+
+
+def fetch_head(path, hub: dict | None = None, backbone: str | None = None) -> Path:
+    """헤드 파일 준비: 없으면 HF 저장소(hub.repo_id)에서 받고, hub.md5 가 있으면 같은 파일인지 확인.
+
+    hub = configs/default.yaml 의 recog.head_hub ({repo_id, md5: {백본: md5}}). 없으면 경로만 확인.
+    """
+    path = Path(path)
+    if not path.exists():
+        if not hub:
+            raise FileNotFoundError(f"헤드 파일 없음: {path} (recog.head_hub 설정도 없음)")
+        from huggingface_hub import hf_hub_download  # noqa: PLC0415 (받을 때만 필요)
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        hf_hub_download(hub["repo_id"], path.name, local_dir=path.parent)
+        print(f"[head] {hub['repo_id']} 에서 받음 → {path}")
+    want = (hub or {}).get("md5", {}).get(backbone)
+    if want:
+        got = hashlib.md5(path.read_bytes()).hexdigest()
+        if got != want:
+            raise ValueError(f"헤드 파일이 설정과 다름: {path} md5 {got} != {want}")
+    return path
 
 
 def load_head(path, device: str | torch.device = "cpu") -> EmbeddingHead:
