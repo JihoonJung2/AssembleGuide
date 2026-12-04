@@ -115,9 +115,7 @@ def main() -> None:
             for r in summ.to_dict("records"):
                 with mlflow.start_run(run_name=f"{r['method']}_K{r['shots']}", nested=True):
                     mlflow.log_params({"method": r["method"], "shots": r["shots"]})
-                    mlflow.log_metrics(
-                        {k: v for k, v in r.items() if k not in ("method", "shots")}
-                    )
+                    mlflow.log_metrics({k: v for k, v in r.items() if k not in ("method", "shots")})
             for f in (f"{stem}.csv", f"{stem}.yaml"):
                 mlflow.log_artifact(str(args.out_dir / f))
 

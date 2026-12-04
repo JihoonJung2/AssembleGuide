@@ -136,6 +136,10 @@ def evaluate(
             m[f"acc_{mode}"] = ok.mean()
             m[f"acc_base_{mode}"] = ok[~r.true.isin(new_ids)].mean()
             m[f"acc_new_{mode}"] = ok[r.true.isin(new_ids)].mean()
+            # 블록별 정답률의 평균 (8종이 같은 비중 = 기존 6 : 새 2, 문제 수에 안 휘둘림)
+            m[f"acc_bal_{mode}"] = float(
+                np.mean([(g[mode] == b).mean() for b, g in r.groupby("true")])
+            )
         for b, g in r.groupby("true"):
             m[f"recall_{b}"] = (g.single == b).mean()
         for a, b in (("R2x2", "R2x2S"), ("B2x2", "B2x2S")):

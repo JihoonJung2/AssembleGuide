@@ -74,3 +74,11 @@ recog:
     val_trials: 10         # 검증 반복 (기존 6종 중 1종을 새 블록처럼 빼고, 학습용 놓기 안에서만)
     val_shot: 3            # 검증 때 블록당 등록 놓기 수
     effect_threshold: 0.05 # 새 블록 정확도가 헤드 없음보다 이만큼(5%p) 이상 높으면 "효과 있음" (미리 고정)
+  # 실험 2 최종 구성 선택 기준 (12/4 정함, experiments/exp2_recog/d1_incremental.py)
+  select:
+    metric: acc_bal_single   # 블록별 정답률 평균 (8종 같은 비중 = 기존 6 : 새 2)
+    condition: base_full     # 현장형: 기존 6종은 미리 등록해 두고 새 2종만 K장 등록
+    shots: 5
+    min_base_acc: 0.95       # 새 블록 등록 후 기존 정확도가 이 이상이어야 후보
+    tie_margin: 0.01         # 1등과 이만큼(1%p) 안이면 더 가벼운 쪽
+    light_order: [none, resnet18, dinov2_vits14]  # 가벼운 순서. 같은 백본이면 헤드 없는 쪽
