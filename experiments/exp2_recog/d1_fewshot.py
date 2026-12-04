@@ -99,13 +99,24 @@ def variants(backbones: list[str], base: dict) -> list[tuple[str, dict]]:
     return out
 
 
-def evaluate(df, feats, rec: Recognizer, trials: list[dict], new_ids: set[str]) -> dict:
-    """한 방법·한 K 의 trial 평균 지표."""
+def evaluate(
+    df, feats, rec: Recognizer, trials: list[dict], new_ids: set[str], fixed: dict | None = None
+) -> dict:
+    """한 방법·한 K 의 trial 평균 지표.
+
+    fixed: {블록: CropFeatures 또는 None} 이면 그 블록은 trial 의 K장 대신 이 특징으로 등록
+    (None = 등록 안 함). 시험 문제(남은 놓기)는 fixed 와 상관없이 같다.
+    """
+    fixed = fixed or {}
     sums: dict[str, list[float]] = {}
     for tr in trials:
         rec.bank = {}
         sup_pl = {p for v in tr.values() for p in v}
         for b, pl in tr.items():
+            if b in fixed:
+                if fixed[b] is not None:
+                    rec.register_features(b, fixed[b])
+                continue
             idx = df.index[df.placement.isin(pl) & df.is_mid].tolist()
             rec.register_features(b, feats.take(idx))
         q = df[~df.placement.isin(sup_pl)]
