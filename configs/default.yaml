@@ -34,7 +34,9 @@ recog:
   # 순서: 색(HSV)으로 후보 좁힘 → 면적으로 좁힘 → 남은 후보 중 백본(+헤드) 모양이 가장 가까운 것
   backbone: dinov2_vits14  # resnet18 / dinov2_vits14 / none(색·면적 규칙만 = HSV baseline)
   use_head: true
-  head_path: runs/heads/{backbone}_head.pt   # Kaggle 학습 결과 (git 제외)
+  # 헤드: Kaggle strict 20종 + D1 기존 6종 공동 학습(joint_strict), 학습 seed 0 (규칙으로 고정, 시험 점수로 고르지 않음)
+  # 12/4 현장형 평가·속도로 확정 (results/exp2_d1_incremental_261204_1907.yaml). .pt 는 git 제외
+  head_path: runs/heads/{backbone}_joint_strict_s0_261204_0737.pt
   use_color: true
   use_area: true
   area_tol: 0.25           # log 면적 차이 허용폭: 가장 가까운 후보 + 0.25 (약 ±28%) 안의 후보를 남김
