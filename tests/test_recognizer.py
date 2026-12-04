@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+import torch
 
 from assembleguide.recog.recognizer import Recognizer
 
@@ -53,6 +54,42 @@ def test_registry_roundtrip(rec, tmp_path):
     r2.load_registry(path)
     assert set(r2.bank) == set(rec.bank)
     assert r2.predict(crop("B"), 1000).block_id == "B2x2"
+
+
+class _FakeBackbone(torch.nn.Module):
+    """방향을 구분하는 가짜 백본: 이미지 위·아래·왼·오른쪽 절반의 평균 밝기 (4차원)."""
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h, w = x.shape[-2] // 2, x.shape[-1] // 2
+        parts = [x[..., :h, :], x[..., h:, :], x[..., :, :w], x[..., :, w:]]
+        return torch.stack([p.mean(dim=(1, 2, 3)) for p in parts], dim=-1) + 3.0
+
+
+def _wedge(side: str) -> np.ndarray:
+    """한쪽만 밝은 빨강 크롭 (경사면 방향 흉내)."""
+    img = crop("R")
+    sl = {"top": np.s_[8:20, 8:32], "left": np.s_[8:32, 8:20]}[side]
+    img[sl] = (90, 90, 255)
+    return img
+
+
+def test_register_views():
+    """register_views=1 이면 등록 임베딩 (N, D), 4 면 (N, 4, D). 인식 크롭은 회전 안 함."""
+    cfg = {**CFG, "backbone": "fake", "register_views": 1}
+    r1 = Recognizer(cfg, model=_FakeBackbone())
+    r1.register("R2x2S", [_wedge("top")] * 2, [1000] * 2)
+    assert r1.bank["R2x2S"].emb.shape == (2, 4)
+
+    r4 = Recognizer({**cfg, "register_views": 4}, model=_FakeBackbone())
+    r4.register("R2x2S", [_wedge("top")] * 2, [1000] * 2)
+    assert r4.bank["R2x2S"].emb.shape == (2, 4, 4)
+    assert r4.features([_wedge("top")]).emb.shape == (1, 4)  # 인식 쪽은 그대로
+    # 회전 보기를 넣으면 다른 방향(왼쪽 경사) 크롭과도 더 가까워진다
+    q = r4.features([_wedge("left")]).emb[0]
+    p1 = r1._flat_emb("R2x2S").mean(0)
+    p4 = r4._flat_emb("R2x2S").mean(0)
+    cos = lambda a, b: float(a @ b / np.linalg.norm(a) / np.linalg.norm(b))  # noqa: E731
+    assert cos(q, p4) > cos(q, p1)
 
 
 def test_fetch_head_md5(tmp_path):

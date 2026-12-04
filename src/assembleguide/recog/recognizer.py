@@ -7,6 +7,10 @@
 헤드는 한 가지 색으로 렌더링된 공개 데이터로 학습해 색을 거의 안 본다. 그래서 색은 HSV,
 크기는 면적, 같은 색·같은 크기 안의 모양 차이(예 R2x2 ↔ R2x2S)는 헤드가 맡는다.
 새 블록은 재학습 없이 register() 로 크롭 몇 장만 등록한다. 설정: configs/default.yaml 의 recog.
+
+register_views > 1 이면 등록 크롭을 0·90·180·270도로 돌린 보기까지 임베딩해 평균(프로토타입)에
+넣는다 (블록은 놓는 방향이 제각각이라 등록 사진 몇 장으론 방향을 다 못 덮음).
+인식할 때는 돌리지 않는다.
 """
 
 from __future__ import annotations
@@ -24,13 +28,14 @@ from assembleguide.common.types import Prediction
 from assembleguide.recog.backbone import build_transform, embed, load_backbone
 from assembleguide.recog.color import color_feature
 from assembleguide.recog.head import fetch_head, load_head
+from assembleguide.recog.views import views_of
 
 
 @dataclass
 class CropFeatures:
     """크롭 N장의 특징. 등록과 인식에 같이 쓴다."""
 
-    emb: np.ndarray | None  # (N, D) 백본(+헤드) 임베딩, L2 정규화. 백본 안 쓰면 None
+    emb: np.ndarray | None  # (N, D) 또는 등록 보기 포함 (N, V, D). L2 정규화. 백본 안 쓰면 None
     hue: np.ndarray  # (N, 2) 색상각 단위 벡터
     log_area: np.ndarray  # (N,) log(면적 mm²), 모르면 nan
 
@@ -70,9 +75,9 @@ class Recognizer:
 
     # ── 특징 ──────────────────────────────────────────────────────
     def features(
-        self, crops: list[np.ndarray], areas_mm2: list[float] | None = None
+        self, crops: list[np.ndarray], areas_mm2: list[float] | None = None, views: int = 1
     ) -> CropFeatures:
-        """BGR 크롭 목록 (+ 실측 면적) → 특징."""
+        """BGR 크롭 목록 (+ 실측 면적) → 특징. views > 1 이면 회전 보기까지 → emb (N, V, D)."""
         hue = np.stack([color_feature(c, self.cfg["color"]) for c in crops])
         if areas_mm2 is None:
             log_area = np.full(len(crops), np.nan)
@@ -80,8 +85,9 @@ class Recognizer:
             log_area = np.log(np.asarray(areas_mm2, dtype=np.float64))
         emb = None
         if self.model is not None:
+            imgs = [v for c in crops for v in views_of(c, views)] if views > 1 else crops
             x = torch.stack(
-                [self.transform(Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))) for c in crops]
+                [self.transform(Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))) for c in imgs]
             ).to(self.device)
             if self.cfg["recog_batch"]:
                 e = embed(self.model, x)
@@ -91,6 +97,8 @@ class Recognizer:
                 with torch.no_grad():
                     e = self.head(e)
             emb = e.cpu().numpy()
+            if views > 1:
+                emb = emb.reshape(len(crops), views, -1)
         return CropFeatures(emb, hue, log_area)
 
     # ── 등록 ──────────────────────────────────────────────────────
@@ -98,7 +106,8 @@ class Recognizer:
         self, block_id: str, images: list[np.ndarray], areas_mm2: list[float] | None = None
     ) -> None:
         """새 블록 등록: 크롭 3~5장(+ 면적). 재학습 없음. 같은 ID 면 덮어쓴다."""
-        self.register_features(block_id, self.features(images, areas_mm2))
+        views = self.cfg.get("register_views", 1)
+        self.register_features(block_id, self.features(images, areas_mm2, views))
 
     def register_features(self, block_id: str, feats: CropFeatures) -> None:
         """미리 계산한 특징으로 등록 (실험용: 같은 크롭을 여러 번 등록할 때)."""
@@ -131,8 +140,8 @@ class Recognizer:
             n: (np.nanmean(a) if np.isfinite(a := self.bank[n].log_area).any() else np.nan)
             for n in names
         }
-        emb_proto = (
-            {n: _unit(self.bank[n].emb.mean(0)) for n in names} if feats.emb is not None else None
+        emb_proto = (  # 등록 크롭(과 회전 보기) 전부의 평균
+            {n: _unit(self._flat_emb(n).mean(0)) for n in names} if feats.emb is not None else None
         )
 
         out = []
@@ -162,6 +171,11 @@ class Recognizer:
                 best, score = cand[0], float("nan")
             out.append(Prediction(best, score, list(cand)))
         return out
+
+    def _flat_emb(self, name: str) -> np.ndarray:
+        """등록 임베딩 (N, D) 또는 (N, V, D) → (N·V, D)."""
+        e = self.bank[name].emb
+        return e.reshape(-1, e.shape[-1])
 
     # ── 등록 저장 (data/registry/) ────────────────────────────────
     def _tag(self) -> str:
