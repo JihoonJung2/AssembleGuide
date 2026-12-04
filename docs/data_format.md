@@ -77,6 +77,7 @@ D02_P2_01,D02,P2,tune,long_hold,""
 - `split`: `tune`(조정용, 설정값 결정에만) / `test`(최종 시험, 보고 설정 고치기 금지)
 - `hand_condition`: `normal` / `long_hold`(손 오래 머무름) / `two_hands` / `fix_after`(놓고 다시 고침) / `fast`(빠른 연속) / `arm_cover`(팔이 판 대부분 가림)
 - `error_plan`: `단계:오류종류:내용`을 `;`로 연결. 비어 있으면 전부 정답 세션.
+  - 적용 규칙(회전·층 오류의 실제 위치, 뒤 단계 기준)과 물리적 가능 여부는 `scripts/check_sessions.py` 가 검사하고 세션 카드(`docs/d2_cards.md`)를 만든다. 촬영 절차: `docs/d2_shooting.md`.
   - 내용 예: `block:B2x4`(다른 블록), `position:dx+1`(설계보다 x로 1칸 밀기), `position:side=left`(반대쪽에 붙이기), `rotation:90`, `layer:1`(2층 대신 1층), `skip`.
 
 ## 4. 영상 파일 이름
@@ -118,19 +119,29 @@ step,t_place,t_hand_out,block_true,x_true,y_true,rot_true,layer_true,correct,err
 
 **D1 크롭** `data/d1/{block_id}/{block_id}_{번호:04d}.jpg` + `data/d1/meta.csv`
 ```csv
-path,block_id,area_mm2,rot,layer,light,source
-d1/R2x4/R2x4_0001.jpg,R2x4,2048,0,1,L1,TOP
+path,block_id,area_mm2,rot,layer,bg,pos,light,source,video,placement,frame,cell_x,cell_y,cells_w,cells_h
+d1/R2x4/R2x4_0001.jpg,R2x4,2048,0,1,plate,center,L1,PHONE,D1_R2x4_TOP.mp4,D1_R2x4_TOP_p00,72,4,2,4,2
 ```
+
+- 만드는 법: `python scripts/extract_d1.py --videos "<폴더>/D1_*_TOP.mp4" --out data/d1` (영상은 빈 판으로 시작). 판을 펴서(1 mm = 4 px) 블록이 차지한 칸 + 8 mm 여백으로 자동 크롭, 놓기마다 3장. 확인 그림 `data/d1/preview/`.
+- `placement`: 한 번 놓은 것 = 같은 값. **등록·시험 분할은 placement 단위**로 한다 (같은 놓기의 프레임은 거의 같은 사진).
+- `area_mm2`: 펴진 영상에서 바뀐 영역 넓이 (윗면 + 원근으로 보이는 옆면 조금). `rot`: 칸 모양으로 자동(일반 블록 0/90), 정사각형 블록은 빈칸.
+
+- `bg`: `plate`(듀플로 판 위, 메인: 학습·시험) / `white`(흰 바닥, 보조. **시험 문제에 섞지 않는다**)
+- `pos`: 판 위 9위치 `center` `left` `right` `top` `bottom` `top_left` `top_right` `bottom_left` `bottom_right` (흰 바닥은 빈칸)
+- `rot`: 일반 블록 0/90, 경사 블록은 경사 방향이 보이므로 0/90/180/270
+- `source`: 촬영 기기 (`PHONE` / `TOP` 웹캠). 등록 사진과 시험 사진은 같은 기기끼리 쓴다
 
 **분할** `splits/`
 - `kaggle_classes.yaml`: `head_train: [10종]`, `test: [6종]` — 종류 단위 분할
 - `d1_split.csv`: `path,split` (`train_yolo` / `support` / `query`)
 - `fewshot_episodes_seed0.json`: 5-way K-shot 에피소드 목록 (모든 방법이 같은 에피소드로 평가)
 
-**인식 결과** (함수 반환 `Prediction`)
+**인식 결과** (함수 반환 `Prediction`, `common/types.py`)
 ```json
-{"top1": "R2x4", "score": 0.91, "top3": [["R2x4",0.91],["R2x2",0.72],["B2x4",0.40]], "area_mm2": 2010}
+{"block_id": "R2x2S", "score": 0.91, "candidates": ["R2x2", "R2x2S"]}
 ```
+`candidates` = 색·면적으로 좁힌 뒤 남은 후보 (`recog/recognizer.py`).
 
 **블록 등록소** `data/registry/{backbone}/{block_id}.npy` (등록 사진 임베딩 평균) + `registry.yaml`(`block_id, n_images, registered_at, register_sec`)
 

@@ -1,0 +1,30 @@
+data_dirs:
+- P_data_preprocessed
+- P_data_preprocessed2
+n_per_class:
+- '5'
+- '20'
+- '50'
+- '150'
+n_classes: 6
+model: yolo11n-cls.pt
+epochs: 50
+imgsz: 224
+batch: 32
+workers: 4
+seed: 0
+out_dir: results
+work_dir: runs\yolo_cpu
+classes:
+- B2x2
+- B2x2S
+- B2x4
+- R2x2
+- R2x2S
+- R2x4
+cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+cpu_count: 8
+torch_threads: 7
+torch: 2.15.0+cpu
+ultralytics: 8.4.198
+note: 시간만 측정(정확도는 Kaggle yolo_curve.py). 크롭이 모자라면 같은 크롭 반복.

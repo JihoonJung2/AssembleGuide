@@ -11,18 +11,16 @@
 from __future__ import annotations
 
 import argparse
-import platform
 import statistics
 import time
-from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
-import yaml
 from PIL import Image
 
+from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 from assembleguide.recog.backbone import BACKBONES, build_transform, embed, load_backbone
 
 # 듀플로 2x4 크롭 크기 추정: 카메라 30 cm, 1280 px 가로 ≈ 46 cm → 약 2.8 px/mm, 64×32 mm
@@ -76,6 +74,9 @@ def bench(model, crops, tf, device, batch: bool, reps: int, warmup: int) -> list
 
 def main() -> None:
     args = parse_args()
+    git0 = git_info()  # 실행 시작 시점 코드 상태
+    stamp = timestamp()
+    set_seed(args.seed)
     if args.threads:
         torch.set_num_threads(args.threads)
     devices = args.devices or (["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"])
@@ -124,20 +125,15 @@ def main() -> None:
     ]
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"exp2_latency_{datetime.now():%y%m%d}"
+    stem = f"exp2_latency_{stamp}"
     df.to_csv(args.out_dir / f"{stem}.csv", index=False)
     cfg = {
-        **{k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
+        **run_info(args, git=git0),
         "devices": devices,
         "crop_px": list(CROP_PX),
-        "cpu": platform.processor() or platform.machine(),
         "torch_threads": torch.get_num_threads(),
-        "torch": str(torch.__version__),
-        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
     }
-    (args.out_dir / f"{stem}.yaml").write_text(
-        yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8"
-    )
+    save_yaml(args.out_dir / f"{stem}.yaml", cfg)
     print(df.to_string(index=False))
     print(f"[saved] {args.out_dir / stem}.csv / .yaml")
 

@@ -1,0 +1,41 @@
+time: '2026-12-04T19:38:51'
+command: experiments/exp2_recog/latency_bench.py --devices cpu
+args:
+  backbones:
+  - resnet18
+  - dinov2_vits14
+  frames:
+  - 3
+  - 5
+  img_size: 224
+  devices:
+  - cpu
+  reps: 30
+  warmup: 5
+  threads: null
+  out_dir: results
+  seed: 0
+git:
+  commit: f08eaf2cbb1389060b61277499d8ae4d20f20305
+  branch: feat/exp2-head
+  dirty: false
+  dirty_files: []
+data: {}
+weights: {}
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26200-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false
+devices:
+- cpu
+crop_px:
+- 180
+- 90
+torch_threads: 4

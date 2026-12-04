@@ -1,0 +1,5 @@
+method,device,n_classes,train_images_per_class,train_images_total,epochs,add_block_sec
+yolo11n_cls,laptop_cpu,6,5,30,50,58.7
+yolo11n_cls,laptop_cpu,6,20,120,50,207.2
+yolo11n_cls,laptop_cpu,6,50,300,50,436.7
+yolo11n_cls,laptop_cpu,6,150,900,50,2763.8

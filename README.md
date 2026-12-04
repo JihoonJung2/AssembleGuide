@@ -72,6 +72,15 @@ Python 3.11 기준. Kaggle 노트북에서는 `requirements-kaggle.txt`를 쓴�
 
 CLI로 돌리려면 `kaggle/exp2_backbone/kernel-metadata.json`의 `id`에 Kaggle 사용자 이름을 넣고 `kaggle kernels push -p kaggle/exp2_backbone`.
 
+### 헤드 학습 (Kaggle + D1, 학습 seed 3개)
+
+1. Import Notebook → `kaggle/exp2_head_joint/exp2_head_joint.ipynb`
+2. Add Input: D1 비공개 Dataset + `assembleguide-exp2-kaggle-emb` 노트북 출력, Settings → GPU · Internet On → Save & Run All (T4 기준 약 1.5시간)
+3. Output의 `results/*.csv·yaml` → 레포 `results/`, `heads/*.pt` → `runs/heads/` (git 제외)
+4. 합친 표: `python experiments/exp2_recog/head_joint_summary.py --inputs results/exp2_d1_head_joint_s*_{시각}.csv [--mlflow]`
+
+결과: `results/exp2_d1_head_joint_summary_261204_0904.csv` (commit 89ca75b, seed 0·1·2 평균 ± 표준편차)
+
 ## 실행
 
 ```bash

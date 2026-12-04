@@ -1,0 +1,494 @@
+time: '2026-12-04T09:03:29'
+command: experiments/exp2_recog/d1_head_joint.py --train-seed 0 --d1 /tmp/d1root/d1
+  --kaggle-emb-dir /kaggle/input/notebooks/stophoon2/assembleguide-exp2-kaggle-emb/kaggle_emb
+  --device cuda --out-dir /kaggle/working/results --heads-dir /kaggle/working/heads
+args:
+  d1: /tmp/d1root/d1
+  kaggle_emb_dir: /kaggle/input/notebooks/stophoon2/assembleguide-exp2-kaggle-emb/kaggle_emb
+  config: configs/default.yaml
+  backbones:
+  - resnet18
+  - dinov2_vits14
+  shots:
+  - 1
+  - 3
+  - 5
+  trials: 20
+  seed: 0
+  train_seed: 0
+  device: cuda
+  splits_dir: splits
+  out_dir: /kaggle/working/results
+  heads_dir: /kaggle/working/heads
+  episode_grid: null
+  mlflow: false
+  mlflow_experiment: exp2_d1_head_joint
+git:
+  commit: 89ca75bc5468a5810fb4400fd5a47f49e877061d
+  branch: feat/exp2-head
+  dirty: false
+  dirty_files: []
+data:
+  d1:
+    path: /tmp/d1root/d1
+    n_files: 408
+    total_mb: 10.6
+    md5: 76afe87aa704b32a5e2120d7ee94764d
+    method: content
+  split:
+    path: splits/d1_head_split_seed0.json
+    n_files: 1
+    md5: 79b8cfc08f85e89caafa2d6a5c45f27a
+    method: content
+  trials:
+    path: splits/d1_head_trials_seed0.json
+    n_files: 1
+    md5: 811b601abafb153cd336443d98458f83
+    method: content
+weights:
+  resnet18_kaggle_emb:
+    path: /kaggle/input/notebooks/stophoon2/assembleguide-exp2-kaggle-emb/kaggle_emb/kaggle_emb_resnet18.npz
+    md5: 77ae04b3b675a22548ab4c44d5bb4e71
+  resnet18_d1only:
+    path: /kaggle/working/heads/resnet18_d1only_s0_261204_0737.pt
+    md5: 09c3d164ea92b48958d0d12bf4a6b6b6
+  resnet18_k20only_strict:
+    path: /kaggle/working/heads/resnet18_k20only_strict_s0_261204_0737.pt
+    md5: 44ca88bdbb98486ed8c322c9448cafe5
+  resnet18_joint_strict:
+    path: /kaggle/working/heads/resnet18_joint_strict_s0_261204_0737.pt
+    md5: 55d9395b84b1b34695c4c8068f4af259
+  resnet18_k20only_diverse:
+    path: /kaggle/working/heads/resnet18_k20only_diverse_s0_261204_0737.pt
+    md5: 950835bb55c1a728e324d831a1bd3bb7
+  resnet18_joint_diverse:
+    path: /kaggle/working/heads/resnet18_joint_diverse_s0_261204_0737.pt
+    md5: a19ca81fd3624fe3e7dd487550fbef04
+  dinov2_vits14_kaggle_emb:
+    path: /kaggle/input/notebooks/stophoon2/assembleguide-exp2-kaggle-emb/kaggle_emb/kaggle_emb_dinov2_vits14.npz
+    md5: 57b4049e3e447fd7b47fbd8885ee5f15
+  dinov2_vits14_d1only:
+    path: /kaggle/working/heads/dinov2_vits14_d1only_s0_261204_0737.pt
+    md5: c3b6d96d718c915c6f33588fecb439ea
+  dinov2_vits14_k20only_strict:
+    path: /kaggle/working/heads/dinov2_vits14_k20only_strict_s0_261204_0737.pt
+    md5: 82f205ae02c1b24523dd71bf16b21504
+  dinov2_vits14_joint_strict:
+    path: /kaggle/working/heads/dinov2_vits14_joint_strict_s0_261204_0737.pt
+    md5: f69406ea04ec4999b827b29605effd19
+  dinov2_vits14_k20only_diverse:
+    path: /kaggle/working/heads/dinov2_vits14_k20only_diverse_s0_261204_0737.pt
+    md5: fb647d60749fb979fa55d433d75b380c
+  dinov2_vits14_joint_diverse:
+    path: /kaggle/working/heads/dinov2_vits14_joint_diverse_s0_261204_0737.pt
+    md5: 0a1b545cc06b055b13cb60b582c8ae14
+env:
+  python: 3.13.16
+  platform: Linux-6.18.55+-x86_64-with-glibc2.39
+  cpu: x86_64
+  numpy: 2.1.3
+  torch: 2.11.0+cu130
+  torchvision: 0.26.0+cu130
+  opencv: 4.14.0.94
+  cuda: true
+  gpu: Tesla T4
+recog:
+  backbone: dinov2_vits14
+  use_head: true
+  head_path: runs/heads/{backbone}_head.pt
+  use_color: true
+  use_area: true
+  area_tol: 0.25
+  color:
+    sat_min: 80
+    val_min: 50
+    ignore_hue:
+    - 35
+    - 85
+  shots: 5
+  img_size: 224
+  recog_frames: 3
+  recog_batch: true
+  head_train:
+    train_frac: 0.4
+    episodes: 1000
+    shot: 3
+    query: 6
+    lr: 0.001
+    weight_decay: 0.0001
+    temperature: 0.1
+    hidden: 256
+    out_dim: 128
+    dropout: 0.1
+    views: 8
+    kaggle_way: 5
+    kaggle_n_classes: 20
+    kaggle_select:
+    - strict
+    - diverse
+    exclude_words:
+    - axle
+    - bush
+    - peg
+    - beam
+    - lever
+    - connector
+    - cross
+    slope_words:
+    - slope
+    - roof
+    - '45'
+    - curved
+    - wedge
+    - arch
+    - bow
+    same_shape_words:
+    - 2x2
+    weight_grid:
+    - 0.25
+    - 0.5
+    - 0.75
+    episode_grid:
+    - 250
+    - 500
+    - 1000
+    - 2000
+    val_trials: 10
+    val_shot: 3
+    effect_threshold: 0.05
+head_train:
+  train_frac: 0.4
+  episodes: 1000
+  shot: 3
+  query: 6
+  lr: 0.001
+  weight_decay: 0.0001
+  temperature: 0.1
+  hidden: 256
+  out_dim: 128
+  dropout: 0.1
+  views: 8
+  kaggle_way: 5
+  kaggle_n_classes: 20
+  kaggle_select:
+  - strict
+  - diverse
+  exclude_words:
+  - axle
+  - bush
+  - peg
+  - beam
+  - lever
+  - connector
+  - cross
+  slope_words:
+  - slope
+  - roof
+  - '45'
+  - curved
+  - wedge
+  - arch
+  - bow
+  same_shape_words:
+  - 2x2
+  weight_grid:
+  - 0.25
+  - 0.5
+  - 0.75
+  episode_grid:
+  - 250
+  - 500
+  - 1000
+  - 2000
+  val_trials: 10
+  val_shot: 3
+  effect_threshold: 0.05
+episode_grid:
+- 250
+- 500
+- 1000
+- 2000
+chosen:
+  resnet18:
+    d1only:
+      kaggle: null
+      w: 0.0
+      episodes: 250
+      val: 0.9944
+    k20only_strict:
+      kaggle: strict
+      w: 1.0
+      episodes: 2000
+      val: 0.4433
+    joint_strict:
+      kaggle: strict
+      w: 0.25
+      episodes: 250
+      val: 0.9667
+    k20only_diverse:
+      kaggle: diverse
+      w: 1.0
+      episodes: 2000
+      val: 0.5322
+    joint_diverse:
+      kaggle: diverse
+      w: 0.25
+      episodes: 250
+      val: 0.9556
+  dinov2_vits14:
+    d1only:
+      kaggle: null
+      w: 0.0
+      episodes: 250
+      val: 1.0
+    k20only_strict:
+      kaggle: strict
+      w: 1.0
+      episodes: 500
+      val: 0.6389
+    joint_strict:
+      kaggle: strict
+      w: 0.5
+      episodes: 250
+      val: 0.9889
+    k20only_diverse:
+      kaggle: diverse
+      w: 1.0
+      episodes: 1000
+      val: 0.4667
+    joint_diverse:
+      kaggle: diverse
+      w: 0.25
+      episodes: 500
+      val: 1.0
+kaggle_classes:
+  strict:
+  - 2357 brick corner 1x2x2
+  - 2420 plate corner 2x2
+  - 27925 flat tile round 2x2
+  - 3001 brick 2x4
+  - 3002 brick 2x3
+  - 3004 brick 1x2
+  - 3005 brick 1x1
+  - 3010 brick 1x4
+  - 3020 plate 2x4
+  - 3021 plate 2x3
+  - 3022 plate 2x2
+  - 3023 plate 1x2
+  - 3062 round brick 1x1
+  - 3068 flat tile 2x2
+  - 3069 flat tile 1x2
+  - 33909 plate 2 knobs 2x2
+  - 3622 brick 1x3
+  - 3623 plate 1x3
+  - 3700 technic brick 1x2
+  - 4150 flat tile round 2x2
+  diverse:
+  - 15672 roof tile 1x2
+  - 2357 brick corner 1x2x2
+  - 3005 brick 1x1
+  - 3022 plate 2x2
+  - 3023 plate 1x2
+  - 3037 roof tile 1x4
+  - 3038 roof tile 2x3
+  - 3040 roof tile 1x2
+  - 3062 round brick 1x1
+  - 3063 curved brick 2 knobs
+  - 3068 flat tile 2x2
+  - 3298 roof tile 2x3
+  - 3659 brick bow 1x4
+  - 3675 roof tile outside 3x3
+  - 4150 flat tile round 2x2
+  - 4286 roof tile 1x3
+  - 4490 brick bow 1x3
+  - 54200 roof tile 1x1
+  - 85984 roof tile 1x2
+  - 99301 roof tile inside 3x3
+effect:
+- backbone: resnet18
+  head: d1only
+  shots: 1
+  delta_new: -0.1736
+  effect: false
+- backbone: resnet18
+  head: d1only
+  shots: 3
+  delta_new: -0.1567
+  effect: false
+- backbone: resnet18
+  head: d1only
+  shots: 5
+  delta_new: -0.1596
+  effect: false
+- backbone: resnet18
+  head: joint_diverse
+  shots: 1
+  delta_new: -0.0721
+  effect: false
+- backbone: resnet18
+  head: joint_diverse
+  shots: 3
+  delta_new: -0.0317
+  effect: false
+- backbone: resnet18
+  head: joint_diverse
+  shots: 5
+  delta_new: -0.0711
+  effect: false
+- backbone: resnet18
+  head: joint_strict
+  shots: 1
+  delta_new: -0.0603
+  effect: false
+- backbone: resnet18
+  head: joint_strict
+  shots: 3
+  delta_new: -0.03
+  effect: false
+- backbone: resnet18
+  head: joint_strict
+  shots: 5
+  delta_new: -0.0519
+  effect: false
+- backbone: resnet18
+  head: k20only_diverse
+  shots: 1
+  delta_new: -0.1383
+  effect: false
+- backbone: resnet18
+  head: k20only_diverse
+  shots: 3
+  delta_new: -0.13
+  effect: false
+- backbone: resnet18
+  head: k20only_diverse
+  shots: 5
+  delta_new: -0.1596
+  effect: false
+- backbone: resnet18
+  head: k20only_strict
+  shots: 1
+  delta_new: -0.2633
+  effect: false
+- backbone: resnet18
+  head: k20only_strict
+  shots: 3
+  delta_new: -0.2717
+  effect: false
+- backbone: resnet18
+  head: k20only_strict
+  shots: 5
+  delta_new: -0.3115
+  effect: false
+- backbone: dinov2_vits14
+  head: d1only
+  shots: 1
+  delta_new: -0.0206
+  effect: false
+- backbone: dinov2_vits14
+  head: d1only
+  shots: 3
+  delta_new: -0.0567
+  effect: false
+- backbone: dinov2_vits14
+  head: d1only
+  shots: 5
+  delta_new: -0.0847
+  effect: false
+- backbone: dinov2_vits14
+  head: joint_diverse
+  shots: 1
+  delta_new: 0.1633
+  effect: true
+- backbone: dinov2_vits14
+  head: joint_diverse
+  shots: 3
+  delta_new: 0.1283
+  effect: true
+- backbone: dinov2_vits14
+  head: joint_diverse
+  shots: 5
+  delta_new: 0.0673
+  effect: true
+- backbone: dinov2_vits14
+  head: joint_strict
+  shots: 1
+  delta_new: 0.1338
+  effect: true
+- backbone: dinov2_vits14
+  head: joint_strict
+  shots: 3
+  delta_new: 0.1067
+  effect: true
+- backbone: dinov2_vits14
+  head: joint_strict
+  shots: 5
+  delta_new: 0.0384
+  effect: false
+- backbone: dinov2_vits14
+  head: k20only_diverse
+  shots: 1
+  delta_new: 0.1912
+  effect: true
+- backbone: dinov2_vits14
+  head: k20only_diverse
+  shots: 3
+  delta_new: 0.1017
+  effect: true
+- backbone: dinov2_vits14
+  head: k20only_diverse
+  shots: 5
+  delta_new: 0.0692
+  effect: true
+- backbone: dinov2_vits14
+  head: k20only_strict
+  shots: 1
+  delta_new: 0.2044
+  effect: true
+- backbone: dinov2_vits14
+  head: k20only_strict
+  shots: 3
+  delta_new: 0.095
+  effect: true
+- backbone: dinov2_vits14
+  head: k20only_strict
+  shots: 5
+  delta_new: -0.0039
+  effect: false
+head_logs:
+  resnet18_d1only:
+  - episode: 250
+    d1: 0.0016
+  resnet18_k20only_strict:
+  - episode: 2000
+    kaggle: 0.1125
+  resnet18_joint_strict:
+  - episode: 250
+    d1: 0.0046
+    kaggle: 0.3803
+  resnet18_k20only_diverse:
+  - episode: 2000
+    kaggle: 0.3855
+  resnet18_joint_diverse:
+  - episode: 250
+    d1: 0.0091
+    kaggle: 0.4189
+  dinov2_vits14_d1only:
+  - episode: 250
+    d1: 0.0017
+  dinov2_vits14_k20only_strict:
+  - episode: 500
+    kaggle: 0.2424
+  dinov2_vits14_joint_strict:
+  - episode: 250
+    d1: 0.0117
+    kaggle: 0.1902
+  dinov2_vits14_k20only_diverse:
+  - episode: 1000
+    kaggle: 0.6051
+  dinov2_vits14_joint_diverse:
+  - episode: 500
+    d1: 0.0025
+    kaggle: 0.074
+train_seed: 0
+note: 검증=기존 6종 1종씩 빼고 뺀 블록 정답률(학습용 놓기 안). 평가 분할=d1_head.py
