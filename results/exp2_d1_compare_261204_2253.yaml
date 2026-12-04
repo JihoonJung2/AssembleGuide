@@ -1,0 +1,35 @@
+time: '2026-12-04T22:53:45'
+command: experiments/exp2_recog/d1_compare.py
+args:
+  incremental: results\exp2_d1_incremental_261204_1907_summary.csv
+  yolo_gpu: results\exp2_d1_yolo_261204_1141.csv
+  yolo_cpu: results\exp2_d1_yolo_261204_2210.csv
+  condition: base_full
+  out_dir: results
+git:
+  commit: 61aa6a56478b25268e655fc838b8dc4c25eed11e
+  branch: feat/exp2-head
+  dirty: false
+  dirty_files: []
+data: {}
+weights: {}
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26200-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false
+inputs:
+  results\exp2_d1_incremental_261204_1907_summary.csv: 1d16cfa2a7cddb9c08b556e191571c28
+  results\exp2_d1_yolo_261204_1141.csv: 132c030406fa05f7ae2330a2dc6db99a
+  results\exp2_d1_yolo_261204_2210.csv: 8f3177f41407847c7584a1689afb9faa
+figures:
+- exp2_d1_compare_261204_2253_acc.png
+- exp2_d1_compare_261204_2253_time.png
+note: '정확도: 우리·HSV = d1_incremental 현장형, YOLO = Kaggle T4 20회 평균. 시간: 노트북 CPU (YOLO
+  재학습 1회, 등록 10회 중앙값). std 의미가 방법마다 다름(std_over 열)'
