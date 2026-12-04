@@ -61,3 +61,14 @@ recog:
     out_dim: 128
     dropout: 0.1
     views: 8               # 회전 4 × 좌우 뒤집기 2 (위에서 본 블록은 돌려도 같은 블록)
+    # Kaggle + D1 공동 학습 (experiments/exp2_recog/d1_head_joint.py)
+    kaggle_way: 5          # 판마다 Kaggle 종류 몇 개로 문제를 낼지
+    kaggle_n_classes: 20   # 헤드 학습에 쓸 Kaggle 종류 수
+    kaggle_select: [strict, diverse]  # strict: 경사류 전부 제외 / diverse: 새 블록과 같은 모양만 제외
+    slope_words: [slope, roof, "45", curved, wedge, arch]  # 경사류 판단 (부품 번호 말고 이름에서)
+    same_shape_words: ["2x2"]          # 경사류 중 이 규격 = 우리 새 블록(2x2 경사)과 같은 모양 → 항상 제외
+    weight_grid: [0.25, 0.5, 0.75]       # Kaggle 손실 가중치 후보 (1-w 는 D1). 검증으로 고름
+    episode_grid: [250, 500, 1000, 2000] # 학습 판 수 후보. 검증으로 고름
+    val_trials: 10         # 검증 반복 (기존 6종 중 1종을 새 블록처럼 빼고, 학습용 놓기 안에서만)
+    val_shot: 3            # 검증 때 블록당 등록 놓기 수
+    effect_threshold: 0.05 # 새 블록 정확도가 헤드 없음보다 이만큼(5%p) 이상 높으면 "효과 있음" (미리 고정)

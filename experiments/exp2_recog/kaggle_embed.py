@@ -4,8 +4,8 @@ Kaggle GPU 에서 임베딩만 계산하고 결과 파일을 받아온다 (헤�
 데이터셋 안의 모든 이미지를 훑어 종류를 모은다:
   - 폴더 이름이 종류인 경우 (LEGO brick images v1, 16종)
   - 한 폴더에 섞여 있고 파일 이름 앞부분이 종류인 경우 (예 "3001 brick 2x4 000L.png")
-경사·지붕처럼 우리 새 블록(경사 2x2)과 비슷한 종류는 빼고, 남은 것 중 n_classes 종을
-무작위로 고른다.
+사진이 per_class 장 이상인 종류를 **전부** 임베딩한다 (종류 고르기는 d1_head_joint.py 에서:
+경사 전부 제외 strict / 우리 새 블록과 같은 2x2 경사만 제외 diverse). Kaggle 은 한 번만 돌리면 된다.
 
     python experiments/exp2_recog/kaggle_embed.py --out-dir /kaggle/working/kaggle_emb
 결과: kaggle_emb_{백본}.npz (emb (N,V,D) float16, labels, files)
@@ -35,14 +35,14 @@ IMG_EXTS = {".png", ".jpg", ".jpeg", ".bmp"}
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--data-root", type=Path, default=Path("/kaggle/input"))
-    p.add_argument("--n-classes", type=int, default=20)
+    p.add_argument("--n-classes", type=int, default=0, help="0 이면 조건에 맞는 종류 전부")
     p.add_argument("--per-class", type=int, default=200, help="종류당 사진 수")
     p.add_argument("--views", type=int, default=8, help="회전·뒤집기 보기 수 (D1 과 같게)")
     p.add_argument(
         "--exclude",
         nargs="+",
-        default=["slope", "roof", "wedge", "45", "curved", "arch"],
-        help="이 단어가 이름에 있는 종류는 제외 (새 블록 경사 2x2 와 비슷한 것)",
+        default=[],
+        help="이 단어가 이름(부품 번호 제외)에 있는 종류는 아예 임베딩하지 않음 (기본: 없음)",
     )
     p.add_argument("--backbones", nargs="+", default=list(BACKBONES), choices=BACKBONES)
     p.add_argument("--img-size", type=int, default=224)
@@ -96,13 +96,12 @@ def main() -> None:
     excluded = [n for n in groups if is_excluded(n, args.exclude)]
     small = [n for n in groups if n not in excluded and len(groups[n]) < args.per_class]
     eligible = [n for n in groups if n not in excluded and n not in small]
-    print(f"[제외] 경사·지붕 등 {excluded}")
+    print(f"[제외] 단어 {args.exclude}: {excluded}")
     print(f"[제외] 사진 {args.per_class}장 미만 {small}")
     rng = random.Random(args.seed)
-    chosen = sorted(rng.sample(eligible, min(args.n_classes, len(eligible))))
-    print(f"[선택] {len(chosen)}종: {chosen}")
-    if len(chosen) < args.n_classes:
-        print(f"[주의] 조건에 맞는 종류가 {len(chosen)}개뿐 (요청 {args.n_classes})")
+    n = args.n_classes or len(eligible)
+    chosen = sorted(rng.sample(eligible, min(n, len(eligible))))
+    print(f"[임베딩] {len(chosen)}종: {chosen}")
     files = {c: sorted(rng.sample(groups[c], args.per_class)) for c in chosen}
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
