@@ -74,6 +74,10 @@ def split_placements(df: pd.DataFrame, base_ids: set[str], frac: float, args) ->
         saved = json.loads(path.read_text(encoding="utf-8"))
         if saved["meta"] == meta:
             return saved
+        raise ValueError(
+            f"{path} 는 다른 설정({saved['meta']})으로 만든 분할. 덮어쓰지 않음 "
+            "→ 데이터가 바뀌었으면 파일을 직접 지우고, 시험 실행이면 --splits-dir 를 따로 지정"
+        )
     rng = random.Random(args.seed)
     split = {"meta": meta, "train": {}, "eval": {}}
     for b, v in pls.items():
@@ -96,6 +100,10 @@ def make_trials(df_eval: pd.DataFrame, args) -> dict[str, list[dict[str, list[st
         saved = json.loads(path.read_text(encoding="utf-8"))
         if saved["meta"] == meta and all(str(k) in saved["shots"] for k in args.shots):
             return saved["shots"]
+        raise ValueError(
+            f"{path} 는 다른 설정({saved['meta']}, K {list(saved['shots'])})으로 만든 문제 목록. "
+            "덮어쓰지 않음 → 시험 실행이면 --splits-dir 를 따로 지정"
+        )
     rng = random.Random(args.seed)
     shots = {
         str(k): [{b: sorted(rng.sample(v, k)) for b, v in pls.items()} for _ in range(args.trials)]

@@ -10,18 +10,22 @@
   - joint_{구성}    : w ∈ weight_grid 중 검증 최고
   Kaggle 구성(kaggle_select): strict = 경사류 전부 제외 / diverse = 다른 규격 경사류 포함
   (우리 새 블록과 같은 2x2 경사는 어느 쪽이든 제외)
-검증: 기존 6종 중 1종을 빼고 학습 → 학습용 놓기 안에서 그 블록을 처음 보는 블록처럼 등록·인식
-      (6종 돌아가며, 정답에 준 확률의 블록별 평균). 경사 2종과 평가용 놓기는 끝까지 보지 않는다.
+검증: 기존 6종 중 1종을 빼고 학습 → 학습용 놓기 안에서 6종 few-shot, **뺀 1종의 정답률만** 본다
+      (6종 돌아가며 평균, 모양 특징만). 경사 2종과 평가용 놓기는 끝까지 보지 않는다.
+      (261204 1차 실행은 6종 전체 정답 확률 평균이라 "학습한 5종을 외운 정도"를 재는 버그가 있었음)
+seed: --seed 는 분할·검증 문제·Kaggle 종류 선택(고정), --train-seed 는 헤드 학습 난수.
+      학습 난수에 따른 흔들림을 보려고 --train-seed 0 1 2 를 따로 돌려
+      head_joint_summary.py 로 합친다.
 판정: 새 블록 정확도(색·면적 켬)가 헤드 없음보다 effect_threshold(5%p) 이상 높으면 "효과 있음".
 필요: data/kaggle_emb/kaggle_emb_{백본}.npz (kaggle/exp2_kaggle_emb 노트북 결과)
 
-    python experiments/exp2_recog/d1_head_joint.py [--mlflow]
+    python experiments/exp2_recog/d1_head_joint.py --train-seed 0 [--device cuda] [--mlflow]
+    (Kaggle GPU: kaggle/exp2_head_joint 노트북)
 """
 
 from __future__ import annotations
 
 import argparse
-import copy
 import random
 import time
 from pathlib import Path
@@ -38,7 +42,7 @@ from d1_head import embed_views, make_trials, split_placements
 from assembleguide.common.design import load_blocks
 from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 from assembleguide.recog.backbone import BACKBONES, load_backbone
-from assembleguide.recog.head import EmbeddingHead, load_head, prototypical_loss, save_head
+from assembleguide.recog.head import EmbeddingHead, prototypical_loss, save_head
 from assembleguide.recog.recognizer import CropFeatures, Recognizer
 
 
@@ -50,7 +54,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--backbones", nargs="+", default=list(BACKBONES), choices=BACKBONES)
     p.add_argument("--shots", nargs="+", type=int, default=[1, 3, 5], help="등록 놓기 수 K")
     p.add_argument("--trials", type=int, default=20)
-    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--seed", type=int, default=0, help="분할·검증 문제·Kaggle 종류 선택 (고정)")
+    p.add_argument("--train-seed", type=int, default=0, help="헤드 학습 난수")
+    p.add_argument("--device", default="auto", help="헤드 학습·검증 장치 (auto: GPU 있으면 GPU)")
     p.add_argument("--splits-dir", type=Path, default=Path("splits"))
     p.add_argument("--out-dir", type=Path, default=Path("results"))
     p.add_argument("--heads-dir", type=Path, default=Path("runs/heads"))
@@ -151,13 +157,22 @@ def select_kaggle(classes: list[str], mode: str, hp: dict, seed: int) -> list[st
 
 
 def train_snapshots(
-    d1: D1Data | None, kag: KaggleData | None, w: float, hp: dict, grid: list[int], seed: int
+    d1: D1Data | None,
+    kag: KaggleData | None,
+    w: float,
+    hp: dict,
+    grid: list[int],
+    seed: int,
+    device: str = "cpu",
 ) -> tuple[dict[int, dict], list[dict]]:
-    """손실 = w·Kaggle + (1-w)·D1. grid 의 판 수마다 가중치를 저장 (한 번 학습으로 여러 시점)."""
+    """손실 = w·Kaggle + (1-w)·D1. grid 의 판 수마다 가중치를 저장 (한 번 학습으로 여러 시점).
+
+    D1Data·KaggleData 의 emb 는 미리 device 에 올려 둔다 (판마다 옮기지 않게).
+    """
     torch.manual_seed(seed)
     rng = random.Random(seed)
     dim = (d1 or kag).emb.shape[-1]
-    head = EmbeddingHead(dim, hp["hidden"], hp["out_dim"], hp["dropout"])
+    head = EmbeddingHead(dim, hp["hidden"], hp["out_dim"], hp["dropout"]).to(device)
     opt = torch.optim.Adam(head.parameters(), lr=hp["lr"], weight_decay=hp["weight_decay"])
     snaps, log = {}, []
     for ep in range(1, max(grid) + 1):
@@ -168,6 +183,7 @@ def train_snapshots(
             if data is None or wt <= 0:
                 continue
             s, sy, q, qy, n = data.episode(hp, rng)
+            sy, qy = sy.to(device), qy.to(device)
             part, acc = prototypical_loss(head(s), sy, head(q), qy, n, hp["temperature"])
             loss = loss + wt * part
             parts[name] = round(part.item(), 4)
@@ -175,7 +191,7 @@ def train_snapshots(
         loss.backward()
         opt.step()
         if ep in grid:
-            snaps[ep] = copy.deepcopy(head.state_dict())
+            snaps[ep] = {k: v.detach().cpu().clone() for k, v in head.state_dict().items()}
             log.append({"episode": ep, **parts})
     return snaps, log
 
@@ -190,19 +206,30 @@ def head_from(state: dict, dim: int, hp: dict) -> EmbeddingHead:
 
 
 @torch.no_grad()
-def val_score(head, emb: torch.Tensor, labels: list[str], placements: list[str], hp, seed) -> float:
-    """기존 6종 few-shot 에서 정답에 준 확률의 블록별 평균 (색·면적 없이 모양 특징만).
+def val_score(
+    head,
+    emb: torch.Tensor,
+    labels: list[str],
+    placements: list[str],
+    hp,
+    seed,
+    targets: list[str] | None = None,
+    device: str = "cpu",
+) -> float:
+    """기존 6종 few-shot (모양 특징만) 에서 targets 블록 문제의 정답률. emb 는 가운데 크롭 (M, D).
 
-    정답률은 6종이 색·크기로 쉽게 갈려 거의 100% 로 포화된다 → 정답 확률(softmax, 학습과 같은
-    temperature)로 재서 "아슬아슬하게 맞힘"과 "확실히 맞힘"을 구분한다. emb 는 가운데 크롭 (M, D).
+    targets = 헤드 학습에서 뺀 블록 (처음 보는 블록 역할). None 이면 6종 전부 (헤드 없음·Kaggle 만
+    처럼 D1 을 안 본 경우). 학습한 블록까지 섞어 재면 "외운 정도"가 점수를 지배한다.
     """
-    x = F.normalize(emb if head is None else head(emb), dim=-1)
+    emb = emb.to(device)
+    x = F.normalize(emb if head is None else head.to(device)(emb), dim=-1)
     classes = sorted(set(labels))
     lab = np.array(labels)
     pl = np.array(placements)
     pls = {c: sorted(set(pl[lab == c])) for c in classes}
     rng = random.Random(seed)
-    probs: dict[str, list[float]] = {c: [] for c in classes}
+    targets = targets or classes
+    hits: dict[str, list[float]] = {c: [] for c in targets}
     for _ in range(hp["val_trials"]):
         sup = {c: set(rng.sample(pls[c], min(hp["val_shot"], len(pls[c]) - 1))) for c in classes}
         in_sup = np.array([p in sup[c] for p, c in zip(pl, lab, strict=True)])
@@ -210,16 +237,25 @@ def val_score(head, emb: torch.Tensor, labels: list[str], placements: list[str],
             [F.normalize(x[np.flatnonzero((lab == c) & in_sup)].mean(0), dim=-1) for c in classes]
         )
         q = np.flatnonzero(~in_sup)
-        p_all = torch.softmax(x[q] @ protos.T / hp["temperature"], dim=-1)
-        for row, i in zip(p_all, q, strict=True):
-            probs[lab[i]].append(float(row[classes.index(lab[i])]))
-    return float(np.mean([np.mean(v) for v in probs.values() if v]))
+        pred = (x[q] @ protos.T).argmax(1).cpu().numpy()
+        for p_i, i in zip(pred, q, strict=True):
+            if lab[i] in hits:
+                hits[lab[i]].append(float(classes[p_i] == lab[i]))
+    return float(np.mean([np.mean(v) for v in hits.values() if v]))
 
 
 def validate(
-    w: float, d1_all: dict, kag: KaggleData | None, val: dict, hp: dict, grid: list[int], seed: int
+    w: float,
+    d1_all: dict,
+    kag: KaggleData | None,
+    val: dict,
+    hp: dict,
+    grid: list[int],
+    seed: int,
+    train_seed: int,
+    device: str,
 ) -> dict[int, float]:
-    """기존 6종 중 1종씩 빼고 학습 → 그 종류를 포함한 6종 few-shot. 판 수별 평균 점수."""
+    """기존 6종 중 1종씩 빼고 학습 → 6종 few-shot 에서 뺀 1종의 정답률. 판 수별 평균 점수."""
     scores = {ep: [] for ep in grid}
     holdouts = [None] if w >= 1 else sorted(set(d1_all["labels"]))  # Kaggle 만이면 D1 을 안 씀
     for h in holdouts:
@@ -227,17 +263,17 @@ def validate(
         d1 = None
         if w < 1:
             d1 = D1Data(
-                d1_all["emb"][keep],
+                d1_all["emb"][keep].to(device),
                 [d1_all["labels"][i] for i in keep],
                 [d1_all["placements"][i] for i in keep],
             )
-        snaps, _ = train_snapshots(d1, kag, w, hp, grid, seed)
+        snaps, _ = train_snapshots(d1, kag, w, hp, grid, train_seed, device)
         dim = d1_all["emb"].shape[-1]
+        tg = None if h is None else [h]
         for ep, st in snaps.items():
+            head = head_from(st, dim, hp)
             scores[ep].append(
-                val_score(
-                    head_from(st, dim, hp), val["emb"], val["labels"], val["placements"], hp, seed
-                )
+                val_score(head, val["emb"], val["labels"], val["placements"], hp, seed, tg, device)
             )
     return {ep: float(np.mean(v)) for ep, v in scores.items()}
 
@@ -250,6 +286,10 @@ def main() -> None:
     git0 = git_info()
     stamp = timestamp()
     set_seed(args.seed)
+    if args.device == "auto":
+        args.device = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = args.device
+    tag = f"s{args.train_seed}_{stamp}"
     base = yaml.safe_load(args.config.read_text(encoding="utf-8"))["recog"]
     hp = dict(base["head_train"])
     grid = sorted(args.episode_grid or hp["episode_grid"])
@@ -273,8 +313,14 @@ def main() -> None:
         import mlflow  # noqa: PLC0415 (선택 설치)
 
         mlflow.set_experiment(args.mlflow_experiment)
-        mlflow.start_run(run_name=f"d1_head_joint_{stamp}")
-        mlflow.set_tags({"git_commit": git0.get("commit"), "git_dirty": git0.get("dirty")})
+        mlflow.start_run(run_name=f"d1_head_joint_{tag}")
+        mlflow.set_tags(
+            {
+                "git_commit": git0.get("commit"),
+                "git_dirty": git0.get("dirty"),
+                "train_seed": args.train_seed,
+            }
+        )
         mlflow.log_params({f"head_{k}": str(v) for k, v in hp.items()})
 
     rows, weights, val_rows, chosen, logs = [], {}, [], {}, {}
@@ -336,14 +382,16 @@ def main() -> None:
             for mode in hp["kaggle_select"]:
                 cls = select_kaggle(sorted(set(all_lab.tolist())), mode, hp, args.seed)
                 mask = np.isin(all_lab, cls)
-                kag_sets[mode] = KaggleData(all_emb[mask], all_lab[mask])
+                kag_sets[mode] = KaggleData(all_emb[mask].to(dev), all_lab[mask])
                 kaggle_chosen[mode] = cls
                 print(f"[{bb}] Kaggle {mode}: {len(cls)}종 {cls}")
         else:
             print(f"[{bb}] Kaggle 임베딩 없음 ({npz}) → d1only 만")
 
         # 검증: (Kaggle 구성, w) 마다 판 수별 점수
-        proto_val = val_score(None, val["emb"], val["labels"], val["placements"], hp, args.seed)
+        proto_val = val_score(
+            None, val["emb"], val["labels"], val["placements"], hp, args.seed, None, dev
+        )
         val_rows.append(
             {"backbone": bb, "kaggle": "-", "w": "none", "episodes": 0, "val": round(proto_val, 4)}
         )
@@ -351,7 +399,9 @@ def main() -> None:
         best = {}
         for mode, w in cands:
             t0 = time.perf_counter()
-            sc = validate(w, d1_all, kag_sets.get(mode), val, hp, grid, args.seed)
+            sc = validate(
+                w, d1_all, kag_sets.get(mode), val, hp, grid, args.seed, args.train_seed, dev
+            )
             for ep, v in sc.items():
                 val_rows.append(
                     {
@@ -380,19 +430,16 @@ def main() -> None:
         }
         print(f"  [선택] {chosen[bb]}")
 
+        # 예전 Kaggle 7종 헤드는 k20only 로 대체 (Kaggle·로컬 실행의 후보를 같게)
         heads: dict[str, EmbeddingHead | None] = {"proto": None}
-        kaggle7 = Path(base["head_path"].format(backbone=bb))
-        if kaggle7.exists():
-            heads["kagglehead7"] = load_head(kaggle7)
-            weights[f"{bb}_kagglehead7"] = kaggle7
-        full_d1 = D1Data(train_emb, d1_all["labels"], d1_all["placements"])
+        full_d1 = D1Data(train_emb.to(dev), d1_all["labels"], d1_all["placements"])
         for name, (m, w) in plan.items():
             ep = best[(m, w)][0]
             snaps, log = train_snapshots(
-                full_d1 if w < 1 else None, kag_sets.get(m), w, hp, [ep], args.seed
+                full_d1 if w < 1 else None, kag_sets.get(m), w, hp, [ep], args.train_seed, dev
             )
             head = head_from(snaps[ep], train_emb.shape[-1], hp)
-            path = args.heads_dir / f"{bb}_{name}_{stamp}.pt"
+            path = args.heads_dir / f"{bb}_{name}_{tag}.pt"
             path.parent.mkdir(parents=True, exist_ok=True)
             save_head(head, train_emb.shape[-1], hp, path)
             weights[f"{bb}_{name}"] = path
@@ -428,7 +475,7 @@ def main() -> None:
     eff = pd.DataFrame(effect)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"exp2_d1_head_joint_{stamp}"
+    stem = f"exp2_d1_head_joint_{tag}"
     res.to_csv(args.out_dir / f"{stem}.csv", index=False)
     pd.DataFrame(val_rows).to_csv(args.out_dir / f"{stem}_val.csv", index=False)
     save_yaml(
@@ -451,7 +498,8 @@ def main() -> None:
             "kaggle_classes": kaggle_chosen,
             "effect": effect,
             "head_logs": logs,
-            "note": "검증=기존 6종 1종씩 빼기(학습용 놓기 안). 평가=d1_head.py 와 같은 분할.",
+            "train_seed": args.train_seed,
+            "note": "검증=기존 6종 1종씩 빼고 뺀 블록 정답률(학습용 놓기 안). 평가 분할=d1_head.py",
         },
     )
     print("\n새 블록 정확도 차이 (헤드 - 헤드 없음, 색·면적 켬). 효과 기준", hp["effect_threshold"])
