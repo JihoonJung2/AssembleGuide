@@ -108,3 +108,33 @@ def test_fetch_head_md5(tmp_path):
         fetch_head(p, {"repo_id": "x/y", "md5": {"bb": "0" * 32}}, "bb")
     with pytest.raises(FileNotFoundError):
         fetch_head(tmp_path / "none.pt")
+
+
+def test_brightness_gain_invariant():
+    """gain 정규화: 같은 크롭을 0.8배·1.2배 밝게 해도 블록 밝기가 target_l 로 같아진다."""
+    import cv2
+
+    from assembleguide.recog.brightness import block_mask, normalize_gain
+
+    img = _wedge("top")
+    outs = []
+    for g in (0.8, 1.0, 1.2):
+        lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
+        lab[..., 0] = np.clip(lab[..., 0] * g, 0, 255).astype(np.uint8)
+        c = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+        n = normalize_gain(c, 120, CFG["color"])
+        m = block_mask(n, CFG["color"])
+        outs.append(cv2.cvtColor(n, cv2.COLOR_BGR2LAB)[..., 0][m].mean())
+    assert max(outs) - min(outs) < 4 and abs(outs[1] - 120) < 4
+
+
+def test_brightness_norm_off_and_color_untouched():
+    """brightness_norm none 이면 예전과 같고, gain 이어도 색 특징은 원본 크롭으로 계산."""
+    cfg = {**CFG, "backbone": "fake", "register_views": 1, "target_l": 120}
+    crops = [_wedge("top")]
+    a = Recognizer(cfg, model=_FakeBackbone()).features(crops)
+    b = Recognizer({**cfg, "brightness_norm": "none"}, model=_FakeBackbone()).features(crops)
+    g = Recognizer({**cfg, "brightness_norm": "gain"}, model=_FakeBackbone()).features(crops)
+    assert np.allclose(a.emb, b.emb)
+    assert not np.allclose(a.emb, g.emb)
+    assert np.allclose(a.hue, g.hue)

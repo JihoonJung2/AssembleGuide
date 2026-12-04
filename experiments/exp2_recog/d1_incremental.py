@@ -12,6 +12,7 @@ K장만으로 버티는 건 신규 부품뿐이라, 그 상황을 따로 잰다.
       + --heads-glob 로 이미 학습된 헤드(.pt)를 불러 {백본}_{헤드}+color_area (재학습 없음, seed 별)
       + --register-views: 등록 회전 보기 수별로 따로 평가 (1 이 아니면 이름 끝에 +rot{V}).
         기존 고정 등록·새 블록 K장 등록 모두 같은 보기 수. 시험 크롭은 항상 회전 없이 1장
+      + --brightness-norm: 밝기 정규화별로 따로 평가 (gain 이면 이름 끝에 +bn). 등록·시험 모두 적용
 지표: 기존(acc_base) / 새(acc_new) / 전체(acc_single, 문제 수 비율) /
       블록별 평균(acc_bal, 8종 같은 비중 = 기존 6 : 새 2)
 선택: configs/default.yaml 의 recog.select 기준으로 최종 구성을 고른다 (결과 보기 전에 정한 기준).
@@ -78,6 +79,13 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="등록 회전 보기 수들 (기본: 1 과 설정 recog.register_views)",
     )
+    p.add_argument(
+        "--brightness-norm",
+        nargs="+",
+        choices=["none", "gain"],
+        default=None,
+        help="밝기 정규화들 (기본: none 과 설정 recog.brightness_norm)",
+    )
     p.add_argument("--splits-dir", type=Path, default=Path("splits"))
     p.add_argument("--out-dir", type=Path, default=Path("results"))
     p.add_argument("--mlflow", action="store_true")
@@ -123,10 +131,11 @@ def select(summ: pd.DataFrame, sel: dict) -> dict:
     top = ok[m].max()
     tie = ok[ok[m] >= top - sel["tie_margin"]]
 
-    def cost(name: str) -> tuple[int, int, int]:
+    def cost(name: str) -> tuple[int, int, int, int]:
         bb = next((b for b in sel["light_order"] if name.startswith(f"{b}_")), "none")
         has_head = "_proto" not in name and not name.startswith("hsv_area")
-        return sel["light_order"].index(bb), int(has_head), int("+rot" in name)
+        extra = (int("+rot" in name), int("+bn" in name))
+        return sel["light_order"].index(bb), int(has_head), *extra
 
     chosen = min(tie.method, key=cost)
     return {
@@ -179,29 +188,33 @@ def main() -> None:
 
     views_list = args.register_views or sorted({1, int(base.get("register_views", 1))})
     args.register_views = views_list
-    print("등록 회전 보기 수:", views_list)
+    bn_list = args.brightness_norm or sorted({"none", base.get("brightness_norm", "none")})
+    args.brightness_norm = bn_list
+    print("등록 회전 보기 수:", views_list, "/ 밝기 정규화:", bn_list)
     rows, models, cache = [], {}, {}
-    for (name0, over, h), views in ((m, v) for v in views_list for m in methods):
-        name = name0 if views == 1 else f"{name0}+rot{views}"
-        cfg = {**base, **over}
+    grid = ((m, v, bn) for bn in bn_list for v in views_list for m in methods)
+    for (name0, over, h), views, bn in grid:
+        name = name0 + ("" if views == 1 else f"+rot{views}") + ("+bn" if bn == "gain" else "")
+        cfg = {**base, **over, "brightness_norm": bn}
         bb = cfg["backbone"]
-        if bb == "none" and views > 1:  # 색·면적 규칙엔 모양 특징이 없어 회전 보기가 의미 없음
+        if bb == "none" and (views > 1 or bn != "none"):  # 색·면적 규칙엔 백본 입력이 없음
             continue
         if bb != "none" and bb not in models:
             models[bb] = load_backbone(bb, "cpu")[0]
         rec = Recognizer(cfg, "cpu", model=models.get(bb))
-        if (bb, views) not in cache:  # 백본 특징은 (백본, 보기 수)마다 한 번만 (헤드는 그 위에)
+        key = (bb, views, bn)
+        if key not in cache:  # 백본 특징은 (백본, 보기 수, 정규화)마다 한 번만 (헤드는 그 위에)
             t0 = time.perf_counter()
-            if (bb, 1) in cache:
-                fe = cache[(bb, 1)][0]
+            if (bb, 1, bn) in cache:
+                fe = cache[(bb, 1, bn)][0]
             else:
                 fe = rec.features(crops_eval, df_eval.area_mm2.tolist())
             # 등록용: 기존 고정 등록(train 크롭) + 새 블록 K장(평가 놓기 크롭) 모두 같은 보기 수
             ft = rec.features(crops_train, df_train.area_mm2.tolist(), views)
             fr = fe if views == 1 else rec.features(crops_eval, df_eval.area_mm2.tolist(), views)
-            cache[(bb, views)] = (fe, ft, fr)
-            print(f"  [{bb} 보기 {views}] 특징 {time.perf_counter() - t0:.1f}s")
-        fe, ft, fr = cache[(bb, views)]
+            cache[key] = (fe, ft, fr)
+            print(f"  [{bb} 보기 {views} 정규화 {bn}] 특징 {time.perf_counter() - t0:.1f}s")
+        fe, ft, fr = cache[key]
         if h is not None:
             head = load_head(h["path"], "cpu")
             fe, ft, fr = with_head(fe, head), with_head(ft, head), with_head(fr, head)
@@ -218,7 +231,8 @@ def main() -> None:
                 res = evaluate(
                     df_eval, fe, rec, trials[str(k)], new_ids, fixed_by_cond[cond], reg_feats=fr
                 )
-                row = {"method": name, "condition": cond, "shots": k, "register_views": views}
+                row = {"method": name, "condition": cond, "shots": k}
+                row.update(register_views=views, brightness_norm=bn)
                 row["seed"] = h["seed"] if h else -1
                 row["head_file"] = h["path"].name if h else ""
                 row.update({m: round(v[0], 4) for m, v in res.items()})

@@ -11,6 +11,9 @@
 register_views > 1 이면 등록 크롭을 0·90·180·270도로 돌린 보기까지 임베딩해 평균(프로토타입)에
 넣는다 (블록은 놓는 방향이 제각각이라 등록 사진 몇 장으론 방향을 다 못 덮음).
 인식할 때는 돌리지 않는다.
+
+brightness_norm: gain 이면 백본에 넣기 전에 블록 밝기를 target_l 로 맞춘다 (recog/brightness.py).
+등록·인식 둘 다 적용. 색·면적은 원본 크롭.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from PIL import Image
 
 from assembleguide.common.types import Prediction
 from assembleguide.recog.backbone import build_transform, embed, load_backbone
+from assembleguide.recog.brightness import normalize_gain
 from assembleguide.recog.color import color_feature
 from assembleguide.recog.head import fetch_head, load_head
 from assembleguide.recog.views import views_of
@@ -85,6 +89,8 @@ class Recognizer:
             log_area = np.log(np.asarray(areas_mm2, dtype=np.float64))
         emb = None
         if self.model is not None:
+            if self.cfg.get("brightness_norm", "none") == "gain":  # 백본 입력만 (색·면적은 원본)
+                crops = [normalize_gain(c, self.cfg["target_l"], self.cfg["color"]) for c in crops]
             imgs = [v for c in crops for v in views_of(c, views)] if views > 1 else crops
             x = torch.stack(
                 [self.transform(Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))) for c in imgs]
