@@ -48,3 +48,16 @@ recog:
   # judge_frames 와 같으면 전부 인식. 속도: experiments/exp2_recog/latency_bench.py
   recog_frames: 3
   recog_batch: true        # 고른 크롭을 한 번에 묶어 처리 (false 면 한 장씩)
+  # 헤드를 우리 블록(D1 기존 6종)으로 학습할 때 (experiments/exp2_recog/d1_head.py). 새 블록은 절대 안 씀
+  head_train:
+    train_frac: 0.4        # 기존 6종 블록마다 놓기의 40%를 헤드 학습, 나머지는 평가 (놓기 단위로 나눔)
+    episodes: 1000         # 학습 판 수 (검증으로 고르지 않고 고정 → 시험 데이터를 보고 고르는 일이 없게)
+    shot: 3                # 판마다 블록당 등록 크롭 수
+    query: 6               # 판마다 블록당 문제 크롭 수 (등록과 다른 놓기에서)
+    lr: 0.001
+    weight_decay: 0.0001
+    temperature: 0.1       # prototypical loss 온도 (Kaggle 헤드와 같게)
+    hidden: 256            # 헤드 구조 (Kaggle 헤드와 같아야 이어서 학습 가능)
+    out_dim: 128
+    dropout: 0.1
+    views: 8               # 회전 4 × 좌우 뒤집기 2 (위에서 본 블록은 돌려도 같은 블록)
