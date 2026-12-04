@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from class_sheet import make_sheet, make_thumb, thumb_name
 from PIL import Image
 
 from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
@@ -105,6 +106,15 @@ def main() -> None:
     files = {c: sorted(rng.sample(groups[c], args.per_class)) for c in chosen}
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    # 눈으로 확인용: 종류마다 샘플 3장 + 전체 목록 그림
+    (args.out_dir / "thumbs").mkdir(exist_ok=True)
+    tiles = []
+    for c in chosen:
+        im = make_thumb(files[c][:3])
+        im.save(args.out_dir / "thumbs" / thumb_name(c), quality=85)
+        tiles.append((im, f"{c} ({len(groups[c])} imgs)", "gray"))
+    make_sheet(tiles).save(args.out_dir / "classes_sheet.jpg", quality=85)
+    print(f"[saved] {args.out_dir / 'classes_sheet.jpg'}")
     tf = build_transform(args.img_size)
     paths = [p for c in chosen for p in files[c]]
     labels = np.array([c for c in chosen for _ in files[c]])
