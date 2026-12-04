@@ -7,7 +7,8 @@
     python experiments/exp2_recog/class_sheet.py --kaggle-emb-dir data/kaggle_emb
 
 색: 초록 = strict·diverse 둘 다 / 파랑 = diverse 에만(다른 규격 경사류) / 주황 = strict 에만
-    빨강 = 우리 새 블록과 같은 모양이라 항상 제외 / 회색 = 안 뽑힘
+    빨강 = 우리 새 블록과 같은 모양이라 항상 제외
+    회색 = 안 뽑힘 / 테크닉 제외 / 같은 부품 번호로 합쳐짐
 (그림 글자는 영어: 기본 글꼴에 한글 없음)
 """
 
@@ -54,7 +55,8 @@ def make_sheet(items: list[tuple[Image.Image, str, str]], cols: int = 4) -> Imag
 
 
 def main() -> None:
-    from d1_head_joint import _desc, select_kaggle  # 노트북에서만 (torch 등 무거운 import)
+    import numpy as np
+    from d1_head_joint import _desc, merge_same_part, select_kaggle  # 노트북에서만 (torch 등)
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--kaggle-emb-dir", type=Path, default=Path("data/kaggle_emb"))
@@ -64,7 +66,9 @@ def main() -> None:
 
     hp = yaml.safe_load(args.config.read_text(encoding="utf-8"))["recog"]["head_train"]
     info = yaml.safe_load((args.kaggle_emb_dir / "kaggle_emb.yaml").read_text(encoding="utf-8"))
-    classes = sorted(info["chosen"])
+    raw = sorted(info["chosen"])
+    canon = dict(zip(raw, merge_same_part(np.array(raw)).tolist(), strict=True))
+    classes = sorted(set(canon.values()))
     picked = {m: set(select_kaggle(classes, m, hp, args.seed)) for m in ("strict", "diverse")}
     same = {
         c
@@ -72,9 +76,15 @@ def main() -> None:
         if any(w in _desc(c) for w in hp["slope_words"])
         and any(w in _desc(c) for w in hp["same_shape_words"])
     }
+    technic = {c for c in classes if any(w in _desc(c) for w in hp["exclude_words"])}
     items = []
-    for c in classes:
-        if c in same:
+    for r in raw:
+        c = canon[r]
+        if r != c:
+            color, tag = "gray", f"MERGED -> {c.split()[0]}"
+        elif c in technic:
+            color, tag = "gray", "EXCLUDED technic"
+        elif c in same:
             color, tag = "red", "EXCLUDED same shape"
         elif c in picked["strict"] and c in picked["diverse"]:
             color, tag = "green", "strict+diverse"
@@ -84,19 +94,20 @@ def main() -> None:
             color, tag = "orange", "strict"
         else:
             color, tag = "gray", "-"
-        thumb = args.kaggle_emb_dir / "thumbs" / thumb_name(c)
+        thumb = args.kaggle_emb_dir / "thumbs" / thumb_name(r)
         im = (
             Image.open(thumb).convert("RGB")
             if thumb.exists()
             else Image.new("RGB", (TILE_W, TILE_H), "white")
         )
-        items.append((im, f"{c}  [{tag}]", color))
-        print(f"  {tag:16s} {c}")
+        items.append((im, f"{r}  [{tag}]", color))
+        print(f"  {tag:20s} {r}")
     out = args.kaggle_emb_dir / "selection_preview.jpg"
     make_sheet(items).save(out, quality=90)
     print(f"[saved] {out}")
     print(f"strict {len(picked['strict'])}종, diverse {len(picked['diverse'])}종")
     print(f"같은 모양이라 제외: {sorted(same)}")
+    print(f"테크닉이라 제외 {len(technic)}종, 종류 합침 {len(raw)} → {len(classes)}")
 
 
 if __name__ == "__main__":

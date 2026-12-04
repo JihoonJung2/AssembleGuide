@@ -65,7 +65,9 @@ recog:
     kaggle_way: 5          # 판마다 Kaggle 종류 몇 개로 문제를 낼지
     kaggle_n_classes: 20   # 헤드 학습에 쓸 Kaggle 종류 수
     kaggle_select: [strict, diverse]  # strict: 경사류 전부 제외 / diverse: 새 블록과 같은 모양만 제외
-    slope_words: [slope, roof, "45", curved, wedge, arch]  # 경사류 판단 (부품 번호 말고 이름에서)
+    # 테크닉 부품(차축·부싱·핀·빔·레버 등)은 위에서 본 일반 브릭과 너무 달라 아예 제외
+    exclude_words: [axle, bush, peg, beam, lever, connector, cross]
+    slope_words: [slope, roof, "45", curved, wedge, arch, bow]  # 경사류 판단 (부품 번호 말고 이름에서, bow = 아치)
     same_shape_words: ["2x2"]          # 경사류 중 이 규격 = 우리 새 블록(2x2 경사)과 같은 모양 → 항상 제외
     weight_grid: [0.25, 0.5, 0.75]       # Kaggle 손실 가중치 후보 (1-w 는 D1). 검증으로 고름
     episode_grid: [250, 500, 1000, 2000] # 학습 판 수 후보. 검증으로 고름

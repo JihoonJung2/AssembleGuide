@@ -114,12 +114,26 @@ def _desc(name: str) -> str:
     return name.split(" ", 1)[1] if " " in name else name
 
 
+def merge_same_part(labels: np.ndarray) -> np.ndarray:
+    """부품 번호(첫 단어)가 같은 종류를 하나로 합친다 (예 '3040 roof tile 1x2' 와 '...1x2x45deg').
+
+    합치지 않으면 같은 모양을 '다른 블록'으로 가르치게 된다. 대표 이름 = 정렬 순 첫 이름.
+    """
+    names: dict[str, list[str]] = {}
+    for c in sorted(set(labels.tolist())):
+        names.setdefault(c.split(" ", 1)[0], []).append(c)
+    canon = {c: group[0] for group in names.values() for c in group}
+    return np.array([canon[c] for c in labels.tolist()])
+
+
 def select_kaggle(classes: list[str], mode: str, hp: dict, seed: int) -> list[str]:
     """헤드 학습에 쓸 Kaggle 종류. 우리 새 블록과 같은 모양(2x2 경사)은 어느 모드든 제외.
 
+    exclude_words(테크닉 부품 등 우리 블록과 너무 다른 것)는 먼저 뺀다.
     strict : 경사류 전부 제외 → 경사라는 개념을 처음 봄
     diverse: 다른 규격 경사류는 전부 넣고 나머지를 채움 → 같은 계열의 신규 규격이 들어온 상황
     """
+    classes = [c for c in classes if not any(w in _desc(c) for w in hp["exclude_words"])]
     slope = [c for c in classes if any(w in _desc(c) for w in hp["slope_words"])]
     same = [c for c in slope if any(w in _desc(c) for w in hp["same_shape_words"])]
     others = [c for c in classes if c not in slope]
@@ -316,7 +330,7 @@ def main() -> None:
         if npz.exists():
             z = np.load(npz)
             assert z["emb"].shape[1] == hp["views"], "Kaggle 임베딩 보기 수가 설정과 다름"
-            all_lab = z["labels"]
+            all_lab = merge_same_part(z["labels"])
             all_emb = torch.from_numpy(z["emb"].astype(np.float32))
             weights[f"{bb}_kaggle_emb"] = npz
             for mode in hp["kaggle_select"]:
