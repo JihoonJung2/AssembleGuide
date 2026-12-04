@@ -39,6 +39,7 @@ from assembleguide.common.run_info import git_info, run_info, save_yaml, set_see
 from assembleguide.recog.backbone import BACKBONES, build_transform, embed, load_backbone
 from assembleguide.recog.head import EmbeddingHead, load_head, prototypical_loss, save_head
 from assembleguide.recog.recognizer import CropFeatures, Recognizer
+from assembleguide.recog.views import views_of
 
 
 def parse_args() -> argparse.Namespace:
@@ -106,15 +107,6 @@ def make_trials(df_eval: pd.DataFrame, args) -> dict[str, list[dict[str, list[st
 
 
 # ── 헤드 학습 ─────────────────────────────────────────────────────
-
-
-def views_of(img: np.ndarray, n: int) -> list[np.ndarray]:
-    """회전 4 × 좌우 뒤집기 2 중 앞 n 개."""
-    out = []
-    for flip in (False, True):
-        base = img[:, ::-1] if flip else img
-        out += [np.ascontiguousarray(np.rot90(base, k)) for k in range(4)]
-    return out[:n]
 
 
 @torch.no_grad()
