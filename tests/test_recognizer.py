@@ -138,3 +138,21 @@ def test_brightness_norm_off_and_color_untouched():
     assert np.allclose(a.emb, b.emb)
     assert not np.allclose(a.emb, g.emb)
     assert np.allclose(a.hue, g.hue)
+
+
+def test_proto_per_view():
+    """per_view: 블록마다 회전 보기별 대표값 V개. 다른 방향 경사 크롭이 평균 1개보다 더 가깝다."""
+    cfg = {**CFG, "backbone": "fake", "register_views": 4}
+    rm = Recognizer({**cfg, "proto": "mean"}, model=_FakeBackbone())
+    rp = Recognizer({**cfg, "proto": "per_view"}, model=_FakeBackbone())
+    for r in (rm, rp):
+        r.register("R2x2S", [_wedge("top")] * 2, [1000] * 2)
+    assert rm._protos("R2x2S").shape == (1, 4)
+    assert rp._protos("R2x2S").shape == (4, 4)
+    q = rm.features([_wedge("left")]).emb[0]
+    q = q / np.linalg.norm(q)
+    assert (rp._protos("R2x2S") @ q).max() > (rm._protos("R2x2S") @ q).max()
+    # 회전 보기 없이 등록했으면 per_view 도 평균 1개
+    r1 = Recognizer({**cfg, "register_views": 1, "proto": "per_view"}, model=_FakeBackbone())
+    r1.register("R2x2S", [_wedge("top")] * 2, [1000] * 2)
+    assert r1._protos("R2x2S").shape == (1, 4)

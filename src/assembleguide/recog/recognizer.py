@@ -12,6 +12,10 @@ register_views > 1 이면 등록 크롭을 0·90·180·270도로 돌린 보기�
 넣는다 (블록은 놓는 방향이 제각각이라 등록 사진 몇 장으론 방향을 다 못 덮음).
 인식할 때는 돌리지 않는다.
 
+proto: per_view 면 블록마다 회전 방향별 대표값 V개(보기마다 등록 크롭 평균)를 두고 가장 가까운 것의
+점수를 쓴다. mean 이면 전부 평균 1개 (경사 블록은 방향이 섞여 흐려짐).
+모든 블록이 V개라 등록 사진 수와 무관.
+
 brightness_norm: gain 이면 백본에 넣기 전에 블록 밝기를 target_l 로 맞춘다 (recog/brightness.py).
 등록·인식 둘 다 적용. 색·면적은 원본 크롭.
 """
@@ -146,8 +150,8 @@ class Recognizer:
             n: (np.nanmean(a) if np.isfinite(a := self.bank[n].log_area).any() else np.nan)
             for n in names
         }
-        emb_proto = (  # 등록 크롭(과 회전 보기) 전부의 평균
-            {n: _unit(self._flat_emb(n).mean(0)) for n in names} if feats.emb is not None else None
+        emb_proto = (  # 블록마다 (P, D): mean = 전부 평균 1개, per_view = 회전 보기별 평균 V개
+            {n: self._protos(n) for n in names} if feats.emb is not None else None
         )
 
         out = []
@@ -167,7 +171,7 @@ class Recognizer:
                     lim = min(area_d.values()) + self.cfg["area_tol"]
                     cand = [n for n in cand if area_d.get(n, 0.0) <= lim]  # 면적 모르는 블록은 남김
             if emb_proto is not None:
-                s = {n: float(feats.emb[i] @ emb_proto[n]) for n in cand}
+                s = {n: float((emb_proto[n] @ feats.emb[i]).max()) for n in cand}
                 best = max(s, key=s.get)
                 score = s[best]
             elif area_d:
@@ -177,6 +181,13 @@ class Recognizer:
                 best, score = cand[0], float("nan")
             out.append(Prediction(best, score, list(cand)))
         return out
+
+    def _protos(self, name: str) -> np.ndarray:
+        """블록 대표값 (P, D): per_view + 회전 보기 등록이면 보기별 평균, 아니면 전체 평균 1개."""
+        e = self.bank[name].emb
+        if self.cfg.get("proto", "mean") == "per_view" and e.ndim == 3:
+            return _unit(e.mean(0))
+        return _unit(self._flat_emb(name).mean(0))[None]
 
     def _flat_emb(self, name: str) -> np.ndarray:
         """등록 임베딩 (N, D) 또는 (N, V, D) → (N·V, D)."""
