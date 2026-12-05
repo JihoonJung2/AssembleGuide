@@ -1,0 +1,6 @@
+video,step,hand_in_frame,hand_out_frame,t_hand_in,t_hand_out,label_source
+D01_P1_01_TOP.mp4,1,,,4.23,6.14,recovered_original_gt
+D01_P1_01_TOP.mp4,2,,,8.03,9.40,recovered_original_gt
+D01_P1_01_TOP.mp4,3,,,10.63,12.29,recovered_original_gt
+D01_P1_01_TOP.mp4,4,,,15.30,16.93,recovered_original_gt
+D01_P1_01_TOP.mp4,5,,,18.20,19.86,recovered_original_gt
