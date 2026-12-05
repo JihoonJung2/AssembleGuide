@@ -1,0 +1,291 @@
+"""Integration of board, change and layer geometry."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from assembleguide.board.pose import (
+    RectifyGrid,
+    estimate_pose,
+    rectify,
+)
+
+from assembleguide.board.pose3d import (
+    CameraIntrinsics,
+    BoardPose3D,
+    estimate_pose3d,
+    pixel_to_board,
+    layer_top_height,
+)
+
+from assembleguide.change.block import (
+    BlockObservation,
+    observe_new_block,
+)
+
+from assembleguide.layer.estimate import (
+    LayerConfig,
+    LayerResult,
+    estimate_layer,
+)
+
+from assembleguide.common.types import BoardPose
+from assembleguide.common.design import Placement
+
+from assembleguide.ar.overlay import (
+    project_points,
+    draw,
+)
+
+
+@dataclass
+class GeometryObservation:
+    pose: BoardPose
+    pose3d: BoardPose3D | None = None
+    block: BlockObservation | None = None
+    layer_result: LayerResult | None = None
+    corrected_center_mm: tuple[float, float] | None = None
+    reason: str = "pending"
+
+    @property
+    def ok(self) -> bool:
+        return self.reason == "ok"
+
+    @property
+    def layer(self) -> int | None:
+        if self.layer_result is None:
+            return None
+
+        return self.layer_result.layer
+
+    @property
+    def center_mm(self) -> tuple[float, float] | None:
+        return self.corrected_center_mm
+
+    @property
+    def angle_deg(self) -> float | None:
+        if self.block is None:
+            return None
+
+        return self.block.angle_deg
+
+    @property
+    def crop(self) -> np.ndarray | None:
+        if self.block is None:
+            return None
+
+        return self.block.crop
+
+    @property
+    def area_mm2(self) -> float | None:
+        if self.block is None:
+            return None
+
+        return self.block.region.area_mm2
+
+
+def correct_center(
+    center_mm: tuple[float, float],
+    layer: int,
+    pose: BoardPose,
+    pose3d: BoardPose3D,
+    camera: CameraIntrinsics,
+    block_height_mm: float = 19.2,
+    plate_surface_z_mm: float = 0.0,
+) -> tuple[float, float]:
+    """Correct a planar observation using measured layer."""
+
+    if not pose.ok or pose.stale:
+        raise ValueError("Board pose unavailable")
+
+    if not pose3d.ok:
+        raise ValueError("3D pose unavailable")
+
+    points = np.array(
+        [center_mm],
+        dtype=np.float64,
+    )
+
+    pixel = project_points(
+        points, pose
+    )[0]
+
+    height = layer_top_height(
+        layer,
+        block_height_mm,
+        plate_surface_z_mm,
+    )
+
+    return pixel_to_board(
+        tuple(pixel),
+        height,
+        pose3d,
+        camera,
+    )
+
+
+def observe_geometry(
+    ref_top: np.ndarray,
+    cur_top: np.ndarray,
+    ref_side: np.ndarray,
+    cur_side: np.ndarray,
+    layer_cfg: LayerConfig,
+    camera: CameraIntrinsics | None = None,
+    grid: RectifyGrid | None = None,
+    side_roi: tuple[int, int, int, int] | None = None,
+    plate_surface_z_mm: float = 0.0,
+    max_reprojection_error_px: float = 2.0,
+) -> GeometryObservation:
+    """Observe geometry from synchronized stable frames."""
+
+    if grid is None:
+        grid = RectifyGrid()
+
+    ref_pose = estimate_pose(ref_top)
+    cur_pose = estimate_pose(cur_top)
+
+    result = GeometryObservation(
+        pose=cur_pose
+    )
+
+    if not ref_pose.ok or not cur_pose.ok:
+        result.reason = "board_not_tracked"
+        return result
+
+    ref_rect = rectify(
+        ref_top, ref_pose, grid
+    )
+
+    cur_rect = rectify(
+        cur_top, cur_pose, grid
+    )
+
+    result.block = observe_new_block(
+        ref_rect, cur_rect, grid
+    )
+
+    if result.block is None:
+        result.reason = "no_new_block"
+        return result
+
+    result.layer_result = estimate_layer(
+        ref_side,
+        cur_side,
+        layer_cfg,
+        roi=side_roi,
+    )
+
+    if result.layer is None:
+        result.reason = "layer_unknown"
+        return result
+
+    if camera is None:
+        result.reason = "camera_not_calibrated"
+        return result
+
+    result.pose3d = estimate_pose3d(
+        cur_top, camera
+    )
+
+    if not result.pose3d.ok:
+        result.reason = "pose3d_unavailable"
+        return result
+
+    error = result.pose3d.reprojection_error_px
+
+    if error is None or not np.isfinite(error):
+        result.reason = "pose3d_unreliable"
+        return result
+
+    if error > max_reprojection_error_px:
+        result.reason = "pose3d_unreliable"
+        return result
+
+    try:
+        result.corrected_center_mm = correct_center(
+            result.block.center_mm,
+            result.layer,
+            cur_pose,
+            result.pose3d,
+            camera,
+            layer_cfg.block_height_mm,
+            plate_surface_z_mm,
+        )
+    except ValueError:
+        result.reason = "correction_failed"
+        return result
+
+    result.reason = "ok"
+
+    return result
+
+
+def render_guidance(
+    frame: np.ndarray,
+    observation: GeometryObservation,
+    placement: Placement | None,
+    total_steps: int,
+    status: str = "pending",
+    camera: CameraIntrinsics | None = None,
+    block_height_mm: float = 19.2,
+    plate_surface_z_mm: float = 0.0,
+    max_reprojection_error_px: float = 2.0,
+) -> np.ndarray:
+    """Render height-aware guidance with 2D fallback."""
+
+    from assembleguide.ar.overlay3d import (
+        placement_polygon_3d,
+    )
+
+    if not observation.ok:
+        status = "pending"
+
+    polygon = None
+    projection_mode = "2D"
+
+    if (
+        camera is not None
+        and placement is not None
+        and observation.pose.ok
+        and not observation.pose.stale
+    ):
+        pose3d = observation.pose3d
+
+        if pose3d is None:
+            pose3d = estimate_pose3d(
+                frame, camera
+            )
+
+        error = pose3d.reprojection_error_px
+
+        if (
+            pose3d.ok
+            and error is not None
+            and np.isfinite(error)
+            and error <= max_reprojection_error_px
+        ):
+            try:
+                polygon = placement_polygon_3d(
+                    placement,
+                    pose3d,
+                    camera,
+                    block_height_mm=block_height_mm,
+                    plate_surface_z_mm=plate_surface_z_mm,
+                )
+
+                projection_mode = "3D"
+
+            except ValueError:
+                polygon = None
+
+    return draw(
+        frame,
+        observation.pose,
+        placement,
+        total_steps,
+        status=status,
+        polygon_override=polygon,
+        projection_mode=projection_mode,
+    )

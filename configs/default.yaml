@@ -12,8 +12,23 @@ judge:
   pos_tol_mm: 4
   rot_tol_deg: 15
 
+board:
+  config: configs/board.yaml
+  min_markers: 2
+  pad_px: 40
+  rectify_px_per_mm: 4
+  margin_mm: 24
+
 change:
+  diff_thresh: 20
+  l_weight: 0.4
+  open_mm: 2
   min_area_mm2: 50
+  color:
+    plate_hue: [35, 90]
+    sat_min: 70
+    val_min: 50
+    plate_pad_mm: 6
 
 recog:
   backbone: dinov2_vits14  # 또는 resnet18
