@@ -1,0 +1,17 @@
+# Provisional estimates supplied by member A, 2026-12-06.
+# Not measured using a dedicated calibration capture. Original resolutions only.
+status: provisional_d2_estimate
+top:
+  resolution_wh: [1080, 1920]
+  camera_matrix: [[1200.0, 0.0, 540.0], [0.0, 1200.0, 960.0], [0.0, 0.0, 1.0]]
+  dist_coeffs: [0, 0, 0, 0, 0]
+side:
+  resolution_wh: [1920, 1080]
+  base_y: 470.0
+  px_per_mm: 3.4
+  block_height_mm: 19.2
+  tolerance_mm: 6.0
+  roi: [950, 310, 1710, 580]
+# Not supplied by A; 0.0 is the existing function default, NOT a measurement.
+plate_surface_z_mm: null
+max_reprojection_error_px: 2.0
