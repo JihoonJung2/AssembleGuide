@@ -42,6 +42,9 @@ recog:
     md5:
       dinov2_vits14: f69406ea04ec4999b827b29605effd19
       resnet18: 55d9395b84b1b34695c4c8068f4af259
+  # 기존 6종 미리 등록 파일 (scripts/build_registry.py 로 만듦, D1 헤드 학습용 놓기 크롭).
+  # 앱: rec.load_registry() → 새 블록만 rec.register(). 파일이 없으면 head_hub 저장소에서 받음
+  registry_path: data/registry/base6_{backbone}.npz
   use_color: true
   use_area: true
   # 등록 크롭 1장당 회전 보기 수 (0·90·180·270도). 1 = 끔. 인식할 땐 안 돌림 (속도 그대로)
@@ -50,7 +53,9 @@ recog:
   register_views: 4
   # 블록 대표값: mean = 등록 크롭·회전 보기 전부 평균 1개 / per_view = 회전 방향별 평균 V개 중 가장 가까운 것
   # (경사 블록은 방향별 생김새가 달라 평균하면 흐려짐. 블록마다 V개로 같아 등록 사진 수에 안 휘둘림)
-  proto: mean
+  # 12/5 미리 정한 채택 규칙(기존 ≥95%, 블록별 평균 1%p 넘게 안 떨어짐, R2x2S 상승)을 넘어 채택
+  # (results/exp2_d1_incremental_261205_0949.yaml). D1 시험지 3번째 사용 → 재촬영 시험지에서 최종 확인
+  proto: per_view
   # 밝기 정규화 (none / gain): 백본 입력 크롭의 블록 픽셀 평균 밝기(Lab L)를 target_l 로 맞춤
   # 영상마다 자동 노출이 달라 같은 블록도 밝기가 다름 → 밝기가 블록 구분 단서로 새지 않게. 색·면적은 원본
   brightness_norm: gain

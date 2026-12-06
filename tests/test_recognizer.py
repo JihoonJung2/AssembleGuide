@@ -156,3 +156,16 @@ def test_proto_per_view():
     r1 = Recognizer({**cfg, "register_views": 1, "proto": "per_view"}, model=_FakeBackbone())
     r1.register("R2x2S", [_wedge("top")] * 2, [1000] * 2)
     assert r1._protos("R2x2S").shape == (1, 4)
+
+
+def test_registry_tag_mismatch(tmp_path):
+    """밝기 정규화·회전 보기 설정이 다르면 등록 파일을 못 읽는다 (조용히 틀리지 않게)."""
+    cfg = {**CFG, "backbone": "fake", "register_views": 1, "target_l": 120}
+    r = Recognizer({**cfg, "brightness_norm": "none"}, model=_FakeBackbone())
+    r.register("R2x2", [crop("R")] * 2, [1000] * 2)
+    path = tmp_path / "reg.npz"
+    r.save_registry(path)
+    assert Recognizer(cfg, model=_FakeBackbone()).load_registry(path) == ["R2x2"]
+    for over in ({"brightness_norm": "gain"}, {"register_views": 4}):
+        with pytest.raises(ValueError):
+            Recognizer({**cfg, **over}, model=_FakeBackbone()).load_registry(path)

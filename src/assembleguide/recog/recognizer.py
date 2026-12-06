@@ -196,10 +196,16 @@ class Recognizer:
 
     # ── 등록 저장 (data/registry/) ────────────────────────────────
     def _tag(self) -> str:
-        return f"{self.cfg['backbone']}|head={bool(self.head is not None)}"
+        """등록 숫자를 바꾸는 설정 전부. 다르면 등록 파일을 못 읽게 (조용히 틀리는 걸 막음)."""
+        c = self.cfg
+        head = Path(c["head_path"].format(backbone=c["backbone"])).name if self.head else "none"
+        bn = c.get("brightness_norm", "none")
+        bn = f"gain{c['target_l']}" if bn == "gain" else bn
+        views = c.get("register_views", 1)
+        return f"{c['backbone']}|head={head}|bn={bn}|views={views}|img={c['img_size']}"
 
     def save_registry(self, path: str | Path) -> None:
-        """등록 내용을 .npz 로 저장. 같은 백본·헤드 설정에서만 다시 읽을 수 있다."""
+        """등록 내용을 .npz 로 저장 (블록마다 등록 크롭 특징 전부). 같은 설정에서만 다시 읽힌다."""
         arrays = {"_tag": np.array(self._tag())}
         for n, f in self.bank.items():
             arrays[f"{n}/hue"], arrays[f"{n}/log_area"] = f.hue, f.log_area
@@ -208,11 +214,24 @@ class Recognizer:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, **arrays)
 
-    def load_registry(self, path: str | Path) -> None:
-        """save_registry 로 저장한 등록 불러오기."""
+    def load_registry(self, path: str | Path | None = None) -> list[str]:
+        """save_registry 로 저장한 등록 불러오기 → 불러온 블록 ID 목록.
+
+        path 없으면 설정 recog.registry_path (기존 6종 미리 등록).
+        그 파일이 없으면 head_hub 저장소에서 받는다.
+        """
+        if path is None:
+            path = self.cfg["registry_path"].format(backbone=self.cfg["backbone"])
+            hub = self.cfg.get("head_hub")
+            path = fetch_head(path, {"repo_id": hub["repo_id"]} if hub else None)
         data = np.load(path, allow_pickle=False)
         if str(data["_tag"]) != self._tag():
-            raise ValueError(f"등록 설정이 다름: 파일 {data['_tag']} vs 지금 {self._tag()}")
-        for n in sorted({k.split("/")[0] for k in data.files if k != "_tag"}):
+            raise ValueError(
+                f"등록 설정이 다름: 파일 {data['_tag']} vs 지금 {self._tag()}"
+                " → scripts/build_registry.py 로 다시 만들기"
+            )
+        names = sorted({k.split("/")[0] for k in data.files if k != "_tag"})
+        for n in names:
             emb = data[f"{n}/emb"] if f"{n}/emb" in data.files else None
             self.bank[n] = CropFeatures(emb, data[f"{n}/hue"], data[f"{n}/log_area"])
+        return names
