@@ -190,3 +190,221 @@ def check_detected_pose(layer):
     )
 
     assert error < 1.0
+
+
+@pytest.mark.parametrize("marker_ids", [
+    [0, 1, 2],
+    [0, 1, 3],
+    [0, 2, 3],
+    [1, 2, 3],
+])
+def test_three_marker_combinations(marker_ids):
+    camera = make_camera()
+    actual = make_pose()
+
+    frame = make_marker_frame(
+        camera, actual, marker_ids
+    )
+
+    estimated = estimate_pose3d(
+        frame, camera
+    )
+
+    assert estimated.ok
+    assert estimated.markers == tuple(marker_ids)
+    assert estimated.reprojection_error_px < 2.0
+
+
+@pytest.mark.parametrize("marker_ids", [
+    [0, 1],
+    [0, 2],
+    [0, 3],
+    [1, 2],
+    [1, 3],
+    [2, 3],
+])
+def test_two_marker_combinations(marker_ids):
+    camera = make_camera()
+    actual = make_pose()
+
+    frame = make_marker_frame(
+        camera, actual, marker_ids
+    )
+
+    estimated = estimate_pose3d(
+        frame, camera
+    )
+
+    assert estimated.ok
+    assert estimated.markers == tuple(marker_ids)
+    assert estimated.reprojection_error_px < 2.0
+
+
+def test_all_markers_hidden():
+    camera = make_camera()
+
+    frame = make_marker_frame(
+        camera, make_pose(), []
+    )
+
+    estimated = estimate_pose3d(
+        frame, camera
+    )
+
+    assert not estimated.ok
+    assert estimated.markers == ()
+
+
+def make_tilted_pose(angle_deg):
+    angle_rad = np.deg2rad(angle_deg)
+
+    rvec = np.array([
+        [angle_rad],
+        [0.0],
+        [0.0],
+    ])
+
+    rotation, _ = cv2.Rodrigues(rvec)
+
+    center = np.array([
+        [96.0],
+        [48.0],
+        [0.0],
+    ])
+
+    camera_center = np.array([
+        [0.0],
+        [0.0],
+        [550.0],
+    ])
+
+    tvec = camera_center - rotation @ center
+
+    return BoardPose3D(
+        rvec=rvec,
+        tvec=tvec,
+    )
+
+
+@pytest.mark.parametrize(
+    "angle_deg", [0, 10, 20, 30, 40]
+)
+def test_tilted_board_detection(angle_deg):
+    camera = make_camera()
+    actual = make_tilted_pose(angle_deg)
+
+    frame = make_marker_frame(
+        camera, actual, [0, 1, 2, 3]
+    )
+
+    estimated = estimate_pose3d(
+        frame, camera
+    )
+
+    assert estimated.ok
+    assert estimated.markers == (0, 1, 2, 3)
+    assert estimated.reprojection_error_px < 2.0
+
+
+@pytest.mark.parametrize(
+    "angle_deg", [0, 10, 20, 30, 40]
+)
+@pytest.mark.parametrize("layer", [1, 2])
+def test_tilted_height_correction(
+    angle_deg, layer
+):
+    camera = make_camera()
+    actual = make_tilted_pose(angle_deg)
+
+    frame = make_marker_frame(
+        camera, actual, [0, 1, 2, 3]
+    )
+
+    estimated = estimate_pose3d(
+        frame, camera
+    )
+
+    assert estimated.ok
+
+    height = layer_top_height(layer)
+
+    target = np.array([160.0, 64.0])
+
+    xyz = np.array([
+        [target[0], target[1], -height]
+    ])
+
+    pixel = project_board_points(
+        xyz, actual, camera
+    )[0]
+
+    corrected = pixel_to_board(
+        tuple(pixel),
+        height,
+        estimated,
+        camera,
+    )
+
+    error = np.linalg.norm(
+        np.array(corrected) - target
+    )
+
+    assert error < 2.0, (
+        f"Angle={angle_deg}, "
+        f"layer={layer}, "
+        f"error={error:.3f} mm"
+    )
+
+
+@pytest.mark.parametrize("angle_deg", [20, 40])
+@pytest.mark.parametrize("marker_ids", [
+    [0, 2],
+    [0, 1, 3],
+])
+def test_tilt_with_marker_occlusion(
+    angle_deg, marker_ids
+):
+    camera = make_camera()
+    actual = make_tilted_pose(angle_deg)
+
+    frame = make_marker_frame(
+        camera, actual, marker_ids
+    )
+
+    estimated = estimate_pose3d(
+        frame, camera
+    )
+
+    assert estimated.ok
+    assert estimated.markers == tuple(marker_ids)
+    assert estimated.reprojection_error_px < 2.0
+
+    for layer in [1, 2]:
+        height = layer_top_height(layer)
+
+        xyz = np.array([
+            [160.0, 64.0, -height]
+        ])
+
+        pixel = project_board_points(
+            xyz, actual, camera
+        )[0]
+
+        corrected = pixel_to_board(
+            tuple(pixel),
+            height,
+            estimated,
+            camera,
+        )
+
+        error = np.linalg.norm(
+            np.array(corrected)
+            - np.array([160.0, 64.0])
+        )
+
+        assert error < 3.0, (
+            f"Angle={angle_deg}, "
+            f"markers={marker_ids}, "
+            f"layer={layer}, "
+            f"error={error:.3f} mm"
+        )

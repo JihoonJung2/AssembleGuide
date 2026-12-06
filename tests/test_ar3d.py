@@ -261,3 +261,174 @@ def test_render_board_missing(render_scene):
     assert captured["projection_mode"] == "2D"
     assert captured["polygon_override"] is None
     assert captured["status"] == "pending"
+
+
+def test_fallback_behind_camera(render_scene):
+    frame, observation, captured = render_scene
+
+    observation.pose3d.tvec[2, 0] = 10.0
+
+    geo.render_guidance(
+        frame,
+        observation,
+        make_placement(2),
+        total_steps=5,
+        camera=make_camera(),
+    )
+
+    assert captured["projection_mode"] == "2D"
+    assert captured["polygon_override"] is None
+
+
+def test_fallback_camera_plane(render_scene):
+    frame, observation, captured = render_scene
+
+    observation.pose3d.tvec[2, 0] = 19.2
+
+    geo.render_guidance(
+        frame,
+        observation,
+        make_placement(1),
+        total_steps=5,
+        camera=make_camera(),
+    )
+
+    assert captured["projection_mode"] == "2D"
+    assert captured["polygon_override"] is None
+
+
+def test_fallback_nan_rotation(render_scene):
+    frame, observation, captured = render_scene
+
+    observation.pose3d.rvec[0, 0] = np.nan
+
+    geo.render_guidance(
+        frame,
+        observation,
+        make_placement(),
+        total_steps=5,
+        camera=make_camera(),
+    )
+
+    assert captured["projection_mode"] == "2D"
+    assert captured["polygon_override"] is None
+
+
+def test_fallback_infinite_translation(render_scene):
+    frame, observation, captured = render_scene
+
+    observation.pose3d.tvec[2, 0] = np.inf
+
+    geo.render_guidance(
+        frame,
+        observation,
+        make_placement(),
+        total_steps=5,
+        camera=make_camera(),
+    )
+
+    assert captured["projection_mode"] == "2D"
+    assert captured["polygon_override"] is None
+
+
+def test_fallback_invalid_block_height(render_scene):
+    frame, observation, captured = render_scene
+
+    geo.render_guidance(
+        frame,
+        observation,
+        make_placement(),
+        total_steps=5,
+        camera=make_camera(),
+        block_height_mm=0.0,
+    )
+
+    assert captured["projection_mode"] == "2D"
+    assert captured["polygon_override"] is None
+
+
+def test_fallback_nan_reprojection_error(render_scene):
+    frame, observation, captured = render_scene
+
+    observation.pose3d.reprojection_error_px = np.nan
+
+    geo.render_guidance(
+        frame,
+        observation,
+        make_placement(),
+        total_steps=5,
+        camera=make_camera(),
+    )
+
+    assert captured["projection_mode"] == "2D"
+    assert captured["polygon_override"] is None
+
+
+def test_stale_board_blocks_3d(render_scene):
+    frame, observation, captured = render_scene
+
+    observation.pose.stale = True
+    observation.reason = "board_not_tracked"
+
+    geo.render_guidance(
+        frame,
+        observation,
+        make_placement(),
+        total_steps=5,
+        camera=make_camera(),
+    )
+
+    assert captured["projection_mode"] == "2D"
+    assert captured["polygon_override"] is None
+    assert captured["status"] == "pending"
+
+
+def test_valid_projection_after_safety_checks(render_scene):
+    frame, observation, captured = render_scene
+
+    geo.render_guidance(
+        frame,
+        observation,
+        make_placement(2),
+        total_steps=5,
+        camera=make_camera(),
+    )
+
+    assert captured["projection_mode"] == "3D"
+
+    polygon = captured["polygon_override"]
+
+    assert polygon is not None
+    assert polygon.shape == (4, 2)
+    assert np.all(np.isfinite(polygon))
+
+
+def test_real_render_after_projection_failure():
+    frame = np.zeros(
+        (720, 1280, 3), dtype=np.uint8
+    )
+
+    pose3d = make_pose3d()
+    pose3d.tvec[2, 0] = 10.0
+
+    observation = geo.GeometryObservation(
+        pose=make_pose(),
+        pose3d=pose3d,
+        reason="ok",
+    )
+
+    result = geo.render_guidance(
+        frame,
+        observation,
+        make_placement(2),
+        total_steps=5,
+        camera=make_camera(),
+    )
+
+    assert isinstance(result, np.ndarray)
+    assert result.dtype == np.uint8
+    assert result.shape[0] >= frame.shape[0]
+    assert result.shape[1] == frame.shape[1]
+    assert result.shape[2] == 3
+    assert np.any(result != 0)
+    assert np.all(frame == 0)

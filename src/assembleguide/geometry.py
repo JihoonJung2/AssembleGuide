@@ -25,6 +25,10 @@ from assembleguide.change.block import (
     observe_new_block,
 )
 
+from assembleguide.change.correction import (
+    correct_block_geometry,
+)
+
 from assembleguide.layer.estimate import (
     LayerConfig,
     LayerResult,
@@ -48,6 +52,9 @@ class GeometryObservation:
     layer_result: LayerResult | None = None
     corrected_center_mm: tuple[float, float] | None = None
     reason: str = "pending"
+    corrected_area_mm2: float | None = None
+    corrected_size_mm: tuple[float, float] | None = None
+    corrected_angle_deg: float | None = None
 
     @property
     def ok(self) -> bool:
@@ -166,16 +173,20 @@ def observe_geometry(
         ref_rect, cur_rect, grid
     )
 
-    if result.block is None:
-        result.reason = "no_new_block"
-        return result
-
     result.layer_result = estimate_layer(
         ref_side,
         cur_side,
         layer_cfg,
         roi=side_roi,
     )
+
+    if result.block is None:
+        if result.layer is not None:
+            result.reason = "top_change_ambiguous"
+        else:
+            result.reason = "no_new_block"
+
+        return result
 
     if result.layer is None:
         result.reason = "layer_unknown"
@@ -216,6 +227,27 @@ def observe_geometry(
     except ValueError:
         result.reason = "correction_failed"
         return result
+
+    try:
+        corrected = correct_block_geometry(
+            result.block,
+            grid,
+            result.layer,
+            cur_pose,
+            result.pose3d,
+            camera,
+            layer_cfg.block_height_mm,
+            plate_surface_z_mm,
+        )
+
+        result.corrected_area_mm2 = corrected.area_mm2
+        result.corrected_size_mm = corrected.size_mm
+        result.corrected_angle_deg = corrected.angle_deg
+
+    except ValueError:
+        result.corrected_area_mm2 = None
+        result.corrected_size_mm = None
+        result.corrected_angle_deg = None
 
     result.reason = "ok"
 

@@ -29,6 +29,8 @@ change:
     sat_min: 70
     val_min: 50
     plate_pad_mm: 6
+    shadow_hue_tol: 5
+    shadow_sat_tol: 25
 
 recog:
   backbone: dinov2_vits14  # 또는 resnet18

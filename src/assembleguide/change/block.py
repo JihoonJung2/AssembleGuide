@@ -97,7 +97,46 @@ def find_new_block(
         max(0, u0):u1,
     ] = True
 
-    mask = diff_mask & color_mask & roi
+    # Suppress brightness-only changes.
+    ref_hsv = cv2.cvtColor(
+        ref_img, cv2.COLOR_BGR2HSV
+    ).astype(np.int16)
+
+    cur_hsv = hsv.astype(np.int16)
+
+    hue_diff = np.abs(
+        ref_hsv[..., 0] - cur_hsv[..., 0]
+    )
+
+    hue_diff = np.minimum(
+        hue_diff, 180 - hue_diff
+    )
+
+    sat_diff = np.abs(
+        ref_hsv[..., 1] - cur_hsv[..., 1]
+    )
+
+    hue_tol = color_cfg.get(
+        "shadow_hue_tol", 5
+    )
+
+    sat_tol = color_cfg.get(
+        "shadow_sat_tol", 25
+    )
+
+    same_color = (
+        (hue_diff <= hue_tol)
+        & (sat_diff <= sat_tol)
+        & (ref_hsv[..., 1] >= color_cfg["sat_min"])
+        & (ref_hsv[..., 2] >= color_cfg["val_min"])
+    )
+
+    mask = (
+        diff_mask
+        & color_mask
+        & roi
+        & ~same_color
+    )
 
     return _largest(mask, grid, cfg)
 

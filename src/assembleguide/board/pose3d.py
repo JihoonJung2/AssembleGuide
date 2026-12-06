@@ -193,6 +193,31 @@ def project_board_points(
         points_xyz, dtype=np.float64
     ).reshape(-1, 3)
 
+    if len(points) == 0:
+        raise ValueError("No points to project")
+
+    if not np.all(np.isfinite(points)):
+        raise ValueError("Invalid 3D points")
+
+    if not np.all(np.isfinite(pose.rvec)):
+        raise ValueError("Invalid rotation")
+
+    if not np.all(np.isfinite(pose.tvec)):
+        raise ValueError("Invalid translation")
+
+    rotation, _ = cv2.Rodrigues(pose.rvec)
+
+    camera_points = (
+        rotation @ points.T
+        + pose.tvec.reshape(3, 1)
+    )
+
+    if not np.all(np.isfinite(camera_points)):
+        raise ValueError("Invalid camera points")
+
+    if np.any(camera_points[2] <= 1e-6):
+        raise ValueError("Point behind or on camera plane")
+
     projected, _ = cv2.projectPoints(
         points,
         pose.rvec,
@@ -201,7 +226,12 @@ def project_board_points(
         camera.dist_coeffs,
     )
 
-    return projected.reshape(-1, 2)
+    projected = projected.reshape(-1, 2)
+
+    if not np.all(np.isfinite(projected)):
+        raise ValueError("Invalid projection")
+
+    return projected
 
 
 def pixel_to_board(
@@ -219,8 +249,20 @@ def pixel_to_board(
     if not pose.ok:
         raise ValueError("3D board pose unavailable")
 
+    if not np.isfinite(height_mm):
+        raise ValueError("Invalid height")
+
     if height_mm < 0:
         raise ValueError("Height must be non-negative")
+
+    if not np.all(np.isfinite(pixel_xy)):
+        raise ValueError("Invalid pixel coordinates")
+
+    if not np.all(np.isfinite(pose.rvec)):
+        raise ValueError("Invalid rotation")
+
+    if not np.all(np.isfinite(pose.tvec)):
+        raise ValueError("Invalid translation")
 
     pixel = np.asarray(
         pixel_xy, dtype=np.float64
@@ -262,6 +304,9 @@ def pixel_to_board(
 
     point = origin + scale * direction
 
+    if not np.all(np.isfinite(point)):
+        raise ValueError("Invalid board intersection")
+
     return (
         float(point[0]),
         float(point[1]),
@@ -277,6 +322,15 @@ def layer_top_height(
 
     if layer not in (1, 2):
         raise ValueError("Unsupported layer")
+
+    if not np.isfinite(block_height_mm):
+        raise ValueError("Invalid block height")
+
+    if block_height_mm <= 0:
+        raise ValueError("Block height must be positive")
+
+    if not np.isfinite(plate_surface_z_mm):
+        raise ValueError("Invalid plate surface height")
 
     return (
         plate_surface_z_mm

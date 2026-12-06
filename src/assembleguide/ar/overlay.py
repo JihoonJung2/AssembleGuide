@@ -70,7 +70,7 @@ def draw(
     placement: Placement | None,
     total_steps: int,
     status: str = "pending",
-    alpha: float = 0.35,
+    alpha: float = 0.20,
     polygon_override: np.ndarray | None = None,
     projection_mode: str = "2D",
 ) -> np.ndarray:
@@ -148,13 +148,75 @@ def draw(
         0,
     )
 
+    # Dark outline for contrast.
     cv2.polylines(
         output,
         [polygon],
         True,
-        color,
-        3,
+        (0, 0, 0),
+        6,
+        cv2.LINE_AA,
     )
+
+    # Cyan target boundary.
+    target_color = (255, 255, 0)
+
+    cv2.polylines(
+        output,
+        [polygon],
+        True,
+        target_color,
+        3,
+        cv2.LINE_AA,
+    )
+
+    # Target label.
+    label = "TARGET"
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    font_scale = 0.55
+    thickness = 2
+
+    (tw, th), baseline = cv2.getTextSize(
+        label, font, font_scale, thickness
+    )
+
+    frame_h, frame_w = output.shape[:2]
+
+    if frame_w >= tw + 12 and frame_h >= th + baseline + 12:
+        label_x = max(
+            6,
+            min(
+                int(polygon[:, 0].min()),
+                frame_w - tw - 6,
+            ),
+        )
+
+        label_y = max(
+            th + 6,
+            min(
+                int(polygon[:, 1].min()) - 10,
+                frame_h - baseline - 6,
+            ),
+        )
+
+        cv2.rectangle(
+            output,
+            (label_x - 4, label_y - th - 4),
+            (label_x + tw + 4, label_y + baseline + 2),
+            (20, 20, 20),
+            -1,
+        )
+
+        cv2.putText(
+            output,
+            label,
+            (label_x, label_y),
+            font,
+            font_scale,
+            target_color,
+            thickness,
+            cv2.LINE_AA,
+        )
 
     center = polygon.mean(axis=0).astype(int)
 

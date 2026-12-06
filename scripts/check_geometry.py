@@ -48,7 +48,7 @@ def paint_block(frame, pose, camera, height, color):
     )
 
 
-def make_scene(layer):
+def make_scene(layer, same_color=False):
     camera = helpers["make_camera"]()
     pose = helpers["make_pose"]()
 
@@ -78,15 +78,18 @@ def make_scene(layer):
     )
 
     if layer == 2:
+        if same_color:
+            lower_color = (0, 0, 255)
+        else:
+            lower_color = (255, 0, 0)
+
         paint_block(
             ref_top, pose, camera,
             layer_top_height(1),
-            (255, 0, 0),
+            lower_color,
         )
 
-        ref_side[204:300, 200:360] = (
-            255, 0, 0
-        )
+        ref_side[204:300, 200:360] = lower_color
 
     cur_top = ref_top.copy()
     cur_side = ref_side.copy()
@@ -163,6 +166,10 @@ def main():
         if name == "no_change":
             scene["cur_top"] = (
                 scene["ref_top"].copy()
+            )
+
+            scene["cur_side"] = (
+                scene["ref_side"].copy()
             )
 
         elif name == "side_missing":
