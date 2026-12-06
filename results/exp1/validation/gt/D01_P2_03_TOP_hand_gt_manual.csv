@@ -1,0 +1,6 @@
+video,step,hand_in_frame,hand_out_frame,t_hand_in,t_hand_out,label_source
+D01_P2_03_TOP.mp4,1,100,214,3.334,7.134,human_video_review
+D01_P2_03_TOP.mp4,2,274,368,9.134,12.267,human_video_review
+D01_P2_03_TOP.mp4,3,412,533,13.734,17.768,human_video_review
+D01_P2_03_TOP.mp4,4,603,715,20.101,23.835,human_video_review
+D01_P2_03_TOP.mp4,5,765,879,25.501,29.302,human_video_review
