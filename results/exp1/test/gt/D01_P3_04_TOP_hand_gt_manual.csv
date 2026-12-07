@@ -1,0 +1,11 @@
+video,step,hand_in_frame,hand_out_frame,t_hand_in,t_hand_out,label_source
+D01_P3_04_TOP.mp4,1,61,100,2.033,3.334,human_video_review
+D01_P3_04_TOP.mp4,2,162,196,5.400,6.534,human_video_review
+D01_P3_04_TOP.mp4,3,246,279,8.200,9.301,human_video_review
+D01_P3_04_TOP.mp4,4,351,380,11.701,12.667,human_video_review
+D01_P3_04_TOP.mp4,5,415,433,13.834,14.434,human_video_review
+D01_P3_04_TOP.mp4,6,450,494,15.001,16.468,human_video_review
+D01_P3_04_TOP.mp4,7,538,582,17.934,19.401,human_video_review
+D01_P3_04_TOP.mp4,8,616,658,20.535,21.935,human_video_review
+D01_P3_04_TOP.mp4,9,718,759,23.935,25.301,human_video_review
+D01_P3_04_TOP.mp4,10,793,835,26.435,27.835,human_video_review

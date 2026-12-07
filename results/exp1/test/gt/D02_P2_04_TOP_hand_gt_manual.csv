@@ -1,0 +1,8 @@
+video,step,hand_in_frame,hand_out_frame,t_hand_in,t_hand_out,label_source
+D02_P2_04_TOP.mp4,1,79,181,2.633,6.034,human_video_review
+D02_P2_04_TOP.mp4,2,203,243,6.767,8.100,human_video_review
+D02_P2_04_TOP.mp4,3,261,300,8.700,10.001,human_video_review
+D02_P2_04_TOP.mp4,4,326,373,10.867,12.434,human_video_review
+D02_P2_04_TOP.mp4,5,398,428,13.267,14.267,human_video_review
+D02_P2_04_TOP.mp4,6,447,476,14.901,15.868,human_video_review
+D02_P2_04_TOP.mp4,7,496,560,16.534,18.668,human_video_review
