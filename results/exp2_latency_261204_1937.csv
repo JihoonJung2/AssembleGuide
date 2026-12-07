@@ -1,0 +1,9 @@
+backbone,device,img_size,frames,mode,ms_median,ms_p90,ms_per_crop,vs_5seq
+resnet18,cpu,224,3,sequential,109.3,113.0,36.4,0.62
+resnet18,cpu,224,3,batch,94.9,99.2,31.6,0.53
+resnet18,cpu,224,5,sequential,177.5,186.1,35.5,1.0
+resnet18,cpu,224,5,batch,147.0,155.2,29.4,0.83
+dinov2_vits14,cpu,224,3,sequential,287.2,296.3,95.7,0.59
+dinov2_vits14,cpu,224,3,batch,257.2,278.0,85.7,0.53
+dinov2_vits14,cpu,224,5,sequential,483.7,492.7,96.7,1.0
+dinov2_vits14,cpu,224,5,batch,416.9,431.0,83.4,0.86

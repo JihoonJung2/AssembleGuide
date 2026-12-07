@@ -1,0 +1,15 @@
+{
+  "id": "<kaggle-username>/assembleguide-exp2-yolo",
+  "title": "assembleguide-exp2-yolo",
+  "code_file": "exp2_yolo.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "joosthazelzet/lego-brick-images"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}

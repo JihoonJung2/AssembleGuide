@@ -1,9 +1,12 @@
-# ── 현재 폴더의 개인 자료 (발표·녹화물, 레포에 안 올림) ──
-assembleGuide유튜브.mp4
-녹화_2026_10_24_21_24_12_546.mp4
-사전발표_전체_v2.pptx
-사전발표_후반_대본.md
-CLAUDE.md
+# ── 개인 파일은 각자 .git/info/exclude 에 (이름이 팀 레포에 안 보이게) ──
+CLAUDE.local.md
+mlflow.db
+
+# ── 촬영 데이터 전처리본 (공유 드라이브에서 관리) ──
+P_data_preprocessed/
+P_data_preprocessed2/
+P_data_preprocessed.zip
+P_data_preprocessed2.zip
 
 # ── 큰 파일: 영상·가중치·데이터 (CLAUDE.md 규칙) ──
 data/
