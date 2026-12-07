@@ -129,14 +129,22 @@ def score(q: pd.DataFrame, new_ids: set[str]) -> dict[str, float]:
 
 
 def evaluate(
-    df, feats, rec: Recognizer, trials: list[dict], new_ids: set[str], fixed: dict | None = None
+    df,
+    feats,
+    rec: Recognizer,
+    trials: list[dict],
+    new_ids: set[str],
+    fixed: dict | None = None,
+    reg_feats=None,
 ) -> dict:
     """한 방법·한 K 의 trial 평균 지표.
 
     fixed: {블록: CropFeatures 또는 None} 이면 그 블록은 trial 의 K장 대신 이 특징으로 등록
     (None = 등록 안 함). 시험 문제(남은 놓기)는 fixed 와 상관없이 같다.
+    reg_feats: trial 등록에 쓸 특징 (feats 와 같은 크롭 순서, 예: 회전 보기 포함). 없으면 feats.
     """
     fixed = fixed or {}
+    reg_feats = feats if reg_feats is None else reg_feats
     sums: dict[str, list[float]] = {}
     for tr in trials:
         rec.bank = {}
@@ -147,7 +155,7 @@ def evaluate(
                     rec.register_features(b, fixed[b])
                 continue
             idx = df.index[df.placement.isin(pl) & df.is_mid].tolist()
-            rec.register_features(b, feats.take(idx))
+            rec.register_features(b, reg_feats.take(idx))
         q = df[~df.placement.isin(sup_pl)]
         preds = rec.predict_features(feats.take(q.index.tolist()))
         m = score(q.assign(pred=[p.block_id for p in preds]), new_ids)

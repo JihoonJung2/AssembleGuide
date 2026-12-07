@@ -143,7 +143,10 @@ d1/R2x4/R2x4_0001.jpg,R2x4,2048,0,1,plate,center,L1,PHONE,D1_R2x4_TOP.mp4,D1_R2x
 ```
 `candidates` = 색·면적으로 좁힌 뒤 남은 후보 (`recog/recognizer.py`).
 
-**블록 등록소** `data/registry/{backbone}/{block_id}.npy` (등록 사진 임베딩 평균) + `registry.yaml`(`block_id, n_images, registered_at, register_sec`)
+**블록 등록소** `data/registry/base6_{backbone}.npz` (기존 6종 미리 등록, `scripts/build_registry.py`) + 같은 이름 `.yaml`(블록별 크롭 수, 설정 태그, md5, git)
+- `.npz` 안: 블록마다 `{id}/emb` (등록 크롭 N × 회전 보기 V × 128, 헤드 출력), `{id}/hue` (N × 2 색상각), `{id}/log_area` (N), 그리고 `_tag`
+- `_tag` = 등록 숫자를 바꾸는 설정 (`백본|head=파일|bn=정규화|views=V|img=크기`). 지금 설정과 다르면 `load_registry()` 가 에러 → 다시 만들기
+- 앱: `rec = Recognizer.from_config(); rec.load_registry()` (파일 없으면 HF `recog.head_hub` 저장소에서 받음) → 신규 부품만 `rec.register(id, 크롭들, 면적들)` → `rec.save_registry(경로)` 로 저장 가능
 
 ## 8. 실험 결과 CSV `results/{실험}_{YYMMDD}.csv` + 같은 이름 `.yaml`(사용한 설정)
 

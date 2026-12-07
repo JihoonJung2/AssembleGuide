@@ -56,7 +56,13 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--shots", nargs="+", type=int, default=[1, 3, 5], help="새 블록 사진 수 K")
     p.add_argument("--trials", type=int, default=20, help="trial 파일 설정 (d1_head 와 같아야 함)")
     p.add_argument("--trial-ids", nargs="+", type=int, default=None, help="돌릴 trial (기본 전부)")
-    p.add_argument("--variants", nargs="+", default=list(VARIANTS), choices=VARIANTS)
+    p.add_argument(
+        "--variants",
+        nargs="*",
+        default=list(VARIANTS),
+        choices=VARIANTS,
+        help="YOLO 방식. 값 없이 --variants 만 주면 YOLO 학습 안 함 (등록 시간만 잴 때)",
+    )
     p.add_argument("--skip-before", action="store_true", help="A(추가 전) 학습 생략")
     p.add_argument("--register-time", action="store_true", help="우리 등록 시간도 잼")
     p.add_argument("--epochs", type=int, default=None, help="없으면 설정값 (시험 실행용)")
@@ -143,7 +149,9 @@ def register_time(df_eval, trials, new_ids, base_cfg, k_list, tid) -> list[dict]
         ("dinov2_vits14_joint_strict+color_area", {"backbone": "dinov2_vits14", "use_head": True}),
         ("resnet18_proto+color_area", {"backbone": "resnet18", "use_head": False}),
     ]
-    for name, over in cases:
+    views = int(base_cfg.get("register_views", 1))
+    for name0, over in cases:
+        name = name0 if views == 1 else f"{name0}+rot{views}"  # d1_incremental 과 같은 이름
         rec = Recognizer({**base_cfg, **over, "use_color": True, "use_area": True}, "cpu")
         for k in k_list:
             tr = trials[str(k)][tid]

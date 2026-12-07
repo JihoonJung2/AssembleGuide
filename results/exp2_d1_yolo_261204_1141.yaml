@@ -1,0 +1,195 @@
+time: '2026-12-04T12:47:43'
+command: experiments/exp2_recog/d1_yolo.py --d1 /tmp/d1root/d1 --device 0 --out-dir
+  /kaggle/working/results --work-dir /tmp/yolo_d1
+args:
+  d1: /tmp/d1root/d1
+  config: configs/default.yaml
+  shots:
+  - 1
+  - 3
+  - 5
+  trials: 20
+  trial_ids: null
+  variants:
+  - full
+  - fc
+  skip_before: false
+  register_time: false
+  epochs: null
+  device: '0'
+  seed: 0
+  splits_dir: splits
+  out_dir: /kaggle/working/results
+  work_dir: /tmp/yolo_d1
+git:
+  commit: 15dc813e85735848c64cc62a6279a529fe316b75
+  branch: feat/exp2-head
+  dirty: false
+  dirty_files: []
+data:
+  d1:
+    path: /tmp/d1root/d1
+    n_files: 408
+    total_mb: 10.6
+    md5: 76afe87aa704b32a5e2120d7ee94764d
+    method: content
+  split:
+    path: splits/d1_head_split_seed0.json
+    n_files: 1
+    md5: 79b8cfc08f85e89caafa2d6a5c45f27a
+    method: content
+  trials:
+    path: splits/d1_head_trials_seed0.json
+    n_files: 1
+    md5: 811b601abafb153cd336443d98458f83
+    method: content
+weights:
+  pretrained:
+    path: yolo11n-cls.pt
+    md5: 92f33da109b0bf100829e81258b57015
+env:
+  python: 3.13.16
+  platform: Linux-6.18.55+-x86_64-with-glibc2.39
+  cpu: x86_64
+  numpy: 2.1.3
+  torch: 2.11.0+cu130
+  torchvision: 0.26.0+cu130
+  opencv: 4.14.0.94
+  ultralytics: 8.4.226
+  cuda: true
+  gpu: Tesla T4
+yolo:
+  model: yolo11n-cls.pt
+  epochs: 50
+  imgsz: 224
+  batch: 32
+  freeze_fc: 10
+trained_md5:
+  full_before: b1602013d0d41ebc98dc32d6e0aecd88
+  full_K1_t0: 85ad164f91b05477ee27ea0d5a7cc568
+  full_K1_t1: 8b7da57a84a05639cbc3c31c70074599
+  full_K1_t2: 2954aa0b671077be68e0b42f73809e60
+  full_K1_t3: e050af49eeeb1c6d2c474b4e6a707712
+  full_K1_t4: 87eeb3bb754e4b9061bccae11483c49c
+  full_K1_t5: a67fd79cdc64edcd7e65160e6c55294a
+  full_K1_t6: dd8516f2939f1b3688c36d6478a78aad
+  full_K1_t7: 53c8c7fda398f3a28b9bf38a6d4c9bde
+  full_K1_t8: f227e8a3f3d996c9a56687114abdccd6
+  full_K1_t9: ed1b6c05f417eb34259c326d1448ccba
+  full_K1_t10: 03e9d4313b28cfb553825f9d7330577f
+  full_K1_t11: 2d03b9cca9314c44ad8f8ad2cd030137
+  full_K1_t12: 9a499d2fa3257e863e20515dd6379b35
+  full_K1_t13: c71d76058efdadc381434d3709f4ec09
+  full_K1_t14: 040b62ad1b95068f4b48fbcfc3c13402
+  full_K1_t15: 1b4c08ecdd5d6665f46fad990d158790
+  full_K1_t16: cadca237cd54bbf54b731c62b8f3292e
+  full_K1_t17: 52910ec9edbddef7c75a5088d957f7c2
+  full_K1_t18: 0b507187b590fc512c58eb959c9f3e98
+  full_K1_t19: 29ae2bf59d14284af2d8131ebf4edb57
+  full_K3_t0: 9887060d24f9a8dbd8b5ab245f355b21
+  full_K3_t1: 043af2ebdc7dfedd8c715ae54c46572b
+  full_K3_t2: 8daf4d1c6ef4563029498e418191feee
+  full_K3_t3: 1b62815f7ac33de0ffa1c9688fe95b6c
+  full_K3_t4: 11152f4948a5b9577e4d4856c2e4a685
+  full_K3_t5: c1cbada6971f022b7f6563f723cf97a4
+  full_K3_t6: c73bc0c4212662c6f30a759dbe000628
+  full_K3_t7: 443fdaec111a11bbbada76b74b88773a
+  full_K3_t8: 3dd504b2b82662a40b6bcacb5a7ee8b7
+  full_K3_t9: a5199bd3a0f80275ce393c67a76f109a
+  full_K3_t10: f9748c6a38fa64deee33b4426d7767fd
+  full_K3_t11: c5139bd7b2832fc6b088d87484dddbb9
+  full_K3_t12: 3b9a12860bc411ab8a690a78ae18c888
+  full_K3_t13: 8c5650ae2821537ac79ea943aa9420d4
+  full_K3_t14: 2c94b8e5c5c731069e2211f155f50bbe
+  full_K3_t15: 8696804649c84c9b1f618f26f1596a2b
+  full_K3_t16: 5011d0033d494656d37bc50876d8d187
+  full_K3_t17: 562837d3b883f105909a6fd421e76124
+  full_K3_t18: cf405d099fc4dd1ef84da0eee954fa44
+  full_K3_t19: 60e61b48b941b18f2517aa879e25b202
+  full_K5_t0: 51af927cf88b7b71354b2ca47bfab7d7
+  full_K5_t1: d89d1429c04abaf5f8fe2b15e762774e
+  full_K5_t2: 2c7fa9b58ebd556854ca534d7ae7003f
+  full_K5_t3: 3e1f4c377eafc8b788f82d4dec6b0751
+  full_K5_t4: 6f25965bdd7df72c35cb09b51a205ab9
+  full_K5_t5: f12ef961d5a9f1235396e3674bd5fd44
+  full_K5_t6: c10cacc1f7332d8ef266c31eb7301703
+  full_K5_t7: 1805e670dd897fb470574c02f0191b6a
+  full_K5_t8: 475a6b16a3a1c47712723e6a9d36f872
+  full_K5_t9: 415f668ee26db4298d22742e7bacb315
+  full_K5_t10: ab1baedc67d3c7507ad027fe263ac59c
+  full_K5_t11: 47b6a0efbe49cf1ab4c7a62034687f59
+  full_K5_t12: 7a43d1098b2d204fee71a178cc86453b
+  full_K5_t13: 5f84bb3e0be1103e4c81346284116159
+  full_K5_t14: 972278b159514a32d400386b3e51b634
+  full_K5_t15: 8eaeec7491dfddc775dc80ea5ebdfdbd
+  full_K5_t16: af34d2b4f3310c471fcf6c0436597261
+  full_K5_t17: 5d0e82927340fa70df045fcfced6664b
+  full_K5_t18: 7c70bfcb24a1ea560f097f56049678f0
+  full_K5_t19: fd1de429545e7a23e5ec53810dcdb7a5
+  fc_before: 19cfad26a9064a8be4c27e334f25f8f1
+  fc_K1_t0: d6a818a3bc2cbc410ce58b1309645d62
+  fc_K1_t1: d36691be440471686ba528534d443a05
+  fc_K1_t2: 07e41a16ba531e5a8981c1efa4e821fa
+  fc_K1_t3: 58239a62e06016ac5f48e1b87f4430c1
+  fc_K1_t4: 13fe8456f479676ec6643bd0e7f83162
+  fc_K1_t5: c43e38756a50880a8785ebf1c53f1da0
+  fc_K1_t6: 4e6bbe4d3ea52a1b938af048f4cc5b8b
+  fc_K1_t7: 40f81ba3c30a643abcc6d8e9c06607c3
+  fc_K1_t8: 3e22d47f9314712321cd019d1be3fd25
+  fc_K1_t9: e9270c689f61e4e7b27423def2cd1bc5
+  fc_K1_t10: 567453423a832d7c232259383dfd0be4
+  fc_K1_t11: 0729bd86e51908336d84b68a6bc38aeb
+  fc_K1_t12: a94fe12586054dddff501335446f0ec2
+  fc_K1_t13: 405390a397126321b08d6cb3dcc2ddcc
+  fc_K1_t14: f7e8a7caaaa4a231fa6a5a3c37249d21
+  fc_K1_t15: 05e6c1d326af823838bf19bdf54fedab
+  fc_K1_t16: ea7666d586485532cc99b7f95bf2ca78
+  fc_K1_t17: 8ac5aa66c8414054314f89cca123011c
+  fc_K1_t18: 7fae97c7d1fce1d264df7e35eeae6815
+  fc_K1_t19: 9ecc7926ba194d1c2fa61d4df56bf7d2
+  fc_K3_t0: 1b1619d2586f84b3c2a4f7fe8d6ef12a
+  fc_K3_t1: 8e84dc2673d7adfc15d75641755fe661
+  fc_K3_t2: 3866ebca2dd5796d43d98cef693f1692
+  fc_K3_t3: da4b24803394649d6bc1b6bc393eb815
+  fc_K3_t4: 4751ba7930738e3502d222c627447746
+  fc_K3_t5: 79c24c9a02e30afde5fec2e5f51cd23f
+  fc_K3_t6: d90613e445a001a9e8aaf91b163bf2f6
+  fc_K3_t7: 9090ec26c54a3dbbf9a8c72b1d041dc8
+  fc_K3_t8: 5e61ad783c37016e682537defc950a95
+  fc_K3_t9: c1755af11f8365af488855cc9bced9be
+  fc_K3_t10: 02f0baf06e127f2ccda7cc2e78e05dc1
+  fc_K3_t11: 5b22848e0bee8e659360ef654eb242e4
+  fc_K3_t12: 57157cd6057e98235078bce4d5c2c40e
+  fc_K3_t13: 881a3ed950a92bfbad6e59c65f2e295d
+  fc_K3_t14: a629b0e6f6df78c02c215e6f981c6ab1
+  fc_K3_t15: 059571bf6147a3953c0d475547798f18
+  fc_K3_t16: 358a4aa65d424e20b8dfe53d486c6621
+  fc_K3_t17: f910128d0f0953da439525ca27aa6af9
+  fc_K3_t18: 21d8a507b8fab40bed41f253ea124b4b
+  fc_K3_t19: 3d1b7561fedc688e34f8e6216c1dd8b8
+  fc_K5_t0: 0b863e15428b9e3cce34b765d93fd44b
+  fc_K5_t1: a0e3bd29cf060e32bcf8f4f7bc91fbb6
+  fc_K5_t2: e0e391a0543a32e221dd97976e50b880
+  fc_K5_t3: a62d14d33b40f636e8148da237f651dd
+  fc_K5_t4: 724f72d1fc9dd3596b8b47edccd008ab
+  fc_K5_t5: b5e8203f53c11785d446674c00330636
+  fc_K5_t6: 6e1a9c04d55e77b116604927e7afb63d
+  fc_K5_t7: dc069e13fff55e0c567525cc33e8a97c
+  fc_K5_t8: 73cf435dda255c7d43c873ef0f2678ab
+  fc_K5_t9: 6a31d709d067a254b848902dbc7b87d3
+  fc_K5_t10: 31222b748acd41e74d7ca4bad4012c5d
+  fc_K5_t11: 51421be39f7b58c5a37cf2bf46573a2c
+  fc_K5_t12: ca878866ef5a4516c4787e66c8ad50a8
+  fc_K5_t13: 169476b10a4c2bdc2742217fa43ed505
+  fc_K5_t14: 005d90f5c6e385d17fb679b1a8630744
+  fc_K5_t15: 2a834ed53dffe5ce560ddf2cebaf1c87
+  fc_K5_t16: a4d85ae85e280deb0a455dfe834c2149
+  fc_K5_t17: 56c2984ddeff599be9962179e2b7da45
+  fc_K5_t18: fc852db23bfc6fffe5eb892f5a2907be
+  fc_K5_t19: adabf3562385f2b6812fc2dfa7cc65aa
+new_blocks:
+- B2x2S
+- R2x2S
+note: before = 기존 6종만 학습한 모델(새·전체·블록별 평균 nan). after = 8종 재학습. add_sec = YOLO 학습 시간(새
+  블록 추가 시간, 학습 끝의 Ultralytics 자동 검증 몇 초 포함) / register = 우리 등록 시간. 시험 문제는 d1_incremental
+  과 같음.

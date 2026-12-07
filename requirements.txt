@@ -25,6 +25,7 @@ tqdm
 
 # 도구
 kaggle          # Kaggle CLI (kernels push / output)
+huggingface_hub # 헤드 가중치 올리기·받기 (hf CLI)
 black
 ruff
 pytest

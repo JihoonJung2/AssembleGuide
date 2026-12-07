@@ -1,0 +1,279 @@
+time: '2026-12-05T10:22:56'
+command: experiments/exp2_recog/d1_incremental.py --heads-glob runs/heads/*_s*_261204_0737.pt
+  --register-views 4 --brightness-norm gain --proto mean per_view
+args:
+  d1: data\d1
+  config: configs\default.yaml
+  backbones:
+  - resnet18
+  - dinov2_vits14
+  shots:
+  - 1
+  - 3
+  - 5
+  trials: 20
+  seed: 0
+  base_crops: all
+  heads_glob: runs/heads/*_s*_261204_0737.pt
+  register_views:
+  - 4
+  brightness_norm:
+  - gain
+  proto:
+  - mean
+  - per_view
+  splits_dir: splits
+  out_dir: results
+  mlflow: false
+  mlflow_experiment: exp2_d1_incremental
+git:
+  commit: 6dc12861951a54470ddc93ee44160991b3096c7d
+  branch: exp/register-aug
+  dirty: false
+  dirty_files: []
+data:
+  d1:
+    path: data\d1
+    n_files: 408
+    total_mb: 10.6
+    md5: 2d952631c84f32883478a696ccb8e403
+    method: content
+  split:
+    path: splits\d1_head_split_seed0.json
+    n_files: 1
+    md5: cef9dcff95263644f0ac95e15e636694
+    method: content
+  trials:
+    path: splits\d1_head_trials_seed0.json
+    n_files: 1
+    md5: 65cb3907f01d7197ecb312ce69138945
+    method: content
+weights:
+  dinov2_vits14_d1only_s0_261204_0737:
+    path: runs\heads\dinov2_vits14_d1only_s0_261204_0737.pt
+    md5: c3b6d96d718c915c6f33588fecb439ea
+  dinov2_vits14_d1only_s1_261204_0737:
+    path: runs\heads\dinov2_vits14_d1only_s1_261204_0737.pt
+    md5: 30996c6d85883bf406018b8d4f7d5fc0
+  dinov2_vits14_d1only_s2_261204_0737:
+    path: runs\heads\dinov2_vits14_d1only_s2_261204_0737.pt
+    md5: 68727fc3eead91f139f36ff8e03c3223
+  dinov2_vits14_joint_diverse_s0_261204_0737:
+    path: runs\heads\dinov2_vits14_joint_diverse_s0_261204_0737.pt
+    md5: 0a1b545cc06b055b13cb60b582c8ae14
+  dinov2_vits14_joint_diverse_s1_261204_0737:
+    path: runs\heads\dinov2_vits14_joint_diverse_s1_261204_0737.pt
+    md5: 656d81ca7ec3b499c57d575d54fde851
+  dinov2_vits14_joint_diverse_s2_261204_0737:
+    path: runs\heads\dinov2_vits14_joint_diverse_s2_261204_0737.pt
+    md5: 0fe6a8f9b90f78ed5beae0711693f3c8
+  dinov2_vits14_joint_strict_s0_261204_0737:
+    path: runs\heads\dinov2_vits14_joint_strict_s0_261204_0737.pt
+    md5: f69406ea04ec4999b827b29605effd19
+  dinov2_vits14_joint_strict_s1_261204_0737:
+    path: runs\heads\dinov2_vits14_joint_strict_s1_261204_0737.pt
+    md5: a96c0cf7f7068a573532667e591ec53a
+  dinov2_vits14_joint_strict_s2_261204_0737:
+    path: runs\heads\dinov2_vits14_joint_strict_s2_261204_0737.pt
+    md5: 451a82daa3db44989db8e98e8f6f574c
+  dinov2_vits14_k20only_diverse_s0_261204_0737:
+    path: runs\heads\dinov2_vits14_k20only_diverse_s0_261204_0737.pt
+    md5: fb647d60749fb979fa55d433d75b380c
+  dinov2_vits14_k20only_diverse_s1_261204_0737:
+    path: runs\heads\dinov2_vits14_k20only_diverse_s1_261204_0737.pt
+    md5: 4cd3ee60ccdffa44857999ee87c6504e
+  dinov2_vits14_k20only_diverse_s2_261204_0737:
+    path: runs\heads\dinov2_vits14_k20only_diverse_s2_261204_0737.pt
+    md5: a32fa0f5d8939994be86d2cd52ab006c
+  dinov2_vits14_k20only_strict_s0_261204_0737:
+    path: runs\heads\dinov2_vits14_k20only_strict_s0_261204_0737.pt
+    md5: 82f205ae02c1b24523dd71bf16b21504
+  dinov2_vits14_k20only_strict_s1_261204_0737:
+    path: runs\heads\dinov2_vits14_k20only_strict_s1_261204_0737.pt
+    md5: b9840269a0b0dfe8c758d086b00eec32
+  dinov2_vits14_k20only_strict_s2_261204_0737:
+    path: runs\heads\dinov2_vits14_k20only_strict_s2_261204_0737.pt
+    md5: c2558427d2fe5a7102ab8b13050d3fef
+  resnet18_d1only_s0_261204_0737:
+    path: runs\heads\resnet18_d1only_s0_261204_0737.pt
+    md5: 09c3d164ea92b48958d0d12bf4a6b6b6
+  resnet18_d1only_s1_261204_0737:
+    path: runs\heads\resnet18_d1only_s1_261204_0737.pt
+    md5: f68f5e9b659bcd5fa19200a76e761e39
+  resnet18_d1only_s2_261204_0737:
+    path: runs\heads\resnet18_d1only_s2_261204_0737.pt
+    md5: a58154909c519789d47f13fb9022cb2f
+  resnet18_joint_diverse_s0_261204_0737:
+    path: runs\heads\resnet18_joint_diverse_s0_261204_0737.pt
+    md5: a19ca81fd3624fe3e7dd487550fbef04
+  resnet18_joint_diverse_s1_261204_0737:
+    path: runs\heads\resnet18_joint_diverse_s1_261204_0737.pt
+    md5: c15e662f40d472131fd207bef368996a
+  resnet18_joint_diverse_s2_261204_0737:
+    path: runs\heads\resnet18_joint_diverse_s2_261204_0737.pt
+    md5: c62952499af49b2b04329e4ceadfd482
+  resnet18_joint_strict_s0_261204_0737:
+    path: runs\heads\resnet18_joint_strict_s0_261204_0737.pt
+    md5: 55d9395b84b1b34695c4c8068f4af259
+  resnet18_joint_strict_s1_261204_0737:
+    path: runs\heads\resnet18_joint_strict_s1_261204_0737.pt
+    md5: cbdfafca41f54bd9355df3dd9224456e
+  resnet18_joint_strict_s2_261204_0737:
+    path: runs\heads\resnet18_joint_strict_s2_261204_0737.pt
+    md5: 59eb9a94fad9067cd0b47e1c35d3c354
+  resnet18_k20only_diverse_s0_261204_0737:
+    path: runs\heads\resnet18_k20only_diverse_s0_261204_0737.pt
+    md5: 950835bb55c1a728e324d831a1bd3bb7
+  resnet18_k20only_diverse_s1_261204_0737:
+    path: runs\heads\resnet18_k20only_diverse_s1_261204_0737.pt
+    md5: d9e0323cd29219112a1c7d47636857c1
+  resnet18_k20only_diverse_s2_261204_0737:
+    path: runs\heads\resnet18_k20only_diverse_s2_261204_0737.pt
+    md5: b761fa56f474c3301d40fb5d4589afec
+  resnet18_k20only_strict_s0_261204_0737:
+    path: runs\heads\resnet18_k20only_strict_s0_261204_0737.pt
+    md5: 44ca88bdbb98486ed8c322c9448cafe5
+  resnet18_k20only_strict_s1_261204_0737:
+    path: runs\heads\resnet18_k20only_strict_s1_261204_0737.pt
+    md5: 62e7453f0863368b16e12479ed22c596
+  resnet18_k20only_strict_s2_261204_0737:
+    path: runs\heads\resnet18_k20only_strict_s2_261204_0737.pt
+    md5: c3054160fe9d284b847350b5e0127b5e
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26200-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false
+recog:
+  backbone: dinov2_vits14
+  use_head: true
+  head_path: runs/heads/{backbone}_joint_strict_s0_261204_0737.pt
+  head_hub:
+    repo_id: JihoonJung2/assembleguide-recog-head
+    md5:
+      dinov2_vits14: f69406ea04ec4999b827b29605effd19
+      resnet18: 55d9395b84b1b34695c4c8068f4af259
+  use_color: true
+  use_area: true
+  register_views: 4
+  proto: mean
+  brightness_norm: gain
+  target_l: 123
+  area_tol: 0.25
+  color:
+    sat_min: 80
+    val_min: 50
+    ignore_hue:
+    - 35
+    - 85
+  shots: 5
+  img_size: 224
+  recog_frames: 3
+  recog_batch: true
+  head_train:
+    train_frac: 0.4
+    episodes: 1000
+    shot: 3
+    query: 6
+    lr: 0.001
+    weight_decay: 0.0001
+    temperature: 0.1
+    hidden: 256
+    out_dim: 128
+    dropout: 0.1
+    views: 8
+    kaggle_way: 5
+    kaggle_n_classes: 20
+    kaggle_select:
+    - strict
+    - diverse
+    exclude_words:
+    - axle
+    - bush
+    - peg
+    - beam
+    - lever
+    - connector
+    - cross
+    slope_words:
+    - slope
+    - roof
+    - '45'
+    - curved
+    - wedge
+    - arch
+    - bow
+    same_shape_words:
+    - 2x2
+    weight_grid:
+    - 0.25
+    - 0.5
+    - 0.75
+    episode_grid:
+    - 250
+    - 500
+    - 1000
+    - 2000
+    val_trials: 10
+    val_shot: 3
+    effect_threshold: 0.05
+  yolo:
+    model: yolo11n-cls.pt
+    epochs: 50
+    imgsz: 224
+    batch: 32
+    freeze_fc: 10
+  select:
+    metric: acc_bal_single
+    condition: base_full
+    shots: 5
+    min_base_acc: 0.95
+    tie_margin: 0.01
+    light_order:
+    - none
+    - resnet18
+    - dinov2_vits14
+new_blocks:
+- B2x2S
+- R2x2S
+base_register_crops:
+  B2x2: 18
+  B2x4: 18
+  R2x2: 18
+  R2x4: 18
+  Y2x2: 18
+  Y2x8: 24
+select:
+  metric: acc_bal_single
+  condition: base_full
+  shots: 5
+  min_base_acc: 0.95
+  tie_margin: 0.01
+  light_order:
+  - none
+  - resnet18
+  - dinov2_vits14
+  chosen: dinov2_vits14_joint_strict+color_area+rot4+bn
+  score: 0.9559
+  top: 0.9613
+  tie:
+  - dinov2_vits14_joint_strict+color_area+rot4+bn
+  - dinov2_vits14_joint_strict+color_area+rot4+bn+pv
+  candidates: 20
+  excluded_base_acc:
+  - dinov2_vits14_k20only_diverse+color_area+rot4+bn
+  - dinov2_vits14_k20only_diverse+color_area+rot4+bn+pv
+  - dinov2_vits14_proto+color_area+rot4+bn
+  - dinov2_vits14_proto+rot4+bn
+  - dinov2_vits14_proto+rot4+bn+pv
+  - resnet18_k20only_diverse+color_area+rot4+bn+pv
+  - resnet18_proto+rot4+bn
+  - resnet18_proto+rot4+bn+pv
+note: 시험 문제는 세 조건 모두 같음 (d1_head 평가 놓기 중 trial 등록에 안 쓴 놓기). base_only 는 새 블록 미등록이라
+  새·전체·블록별 평균 nan. D1 헤드는 기존 블록 등록 사진(train 놓기)을 학습 때 이미 봤다.
