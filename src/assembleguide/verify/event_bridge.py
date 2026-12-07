@@ -5,14 +5,15 @@ No observed data => UNKNOWN, never CORRECT. A caller advances an expected step o
 when verify_majority returns CORRECT. This program is an offline replay tool, not
 an integrated real-time pipeline.
 """
+
 from __future__ import annotations
 
 import argparse
 import csv
 import json
-from dataclasses import asdict, dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 from .core import ExpectedStep, Observation, Verdict, verify_majority
 
@@ -31,8 +32,10 @@ def load_requests(path: Path) -> list[Event]:
         events = [Event(int(r["frame"]), float(r["time_s"])) for r in reader]
     if len({e.frame for e in events}) != len(events):
         raise ValueError("Repeated VERIFY_REQUEST frame")
-    if any(events[i].frame >= events[i + 1].frame or
-           events[i].time_s >= events[i + 1].time_s for i in range(len(events) - 1)):
+    if any(
+        events[i].frame >= events[i + 1].frame or events[i].time_s >= events[i + 1].time_s
+        for i in range(len(events) - 1)
+    ):
         raise ValueError("VERIFY_REQUEST timestamps must be strictly increasing")
     return events
 
@@ -90,31 +93,47 @@ def replay(
         advanced = verdict.status == "CORRECT"
         if advanced:
             next_step_index += 1
-        rows.append({
-            "request_frame": event.frame,
-            "request_time_s": event.time_s,
-            "expected_step_id": step_id,
-            "status": verdict.status,
-            "errors": ";".join(verdict.errors),
-            "winning_votes": verdict.winning_votes,
-            "total_frames": verdict.total_frames,
-            "advanced": int(advanced),
-            "details": verdict.details,
-            "completed_steps": next_step_index,
-        })
+        rows.append(
+            {
+                "request_frame": event.frame,
+                "request_time_s": event.time_s,
+                "expected_step_id": step_id,
+                "status": verdict.status,
+                "errors": ";".join(verdict.errors),
+                "winning_votes": verdict.winning_votes,
+                "total_frames": verdict.total_frames,
+                "advanced": int(advanced),
+                "details": verdict.details,
+                "completed_steps": next_step_index,
+            }
+        )
     return rows
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Offline VERIFY_REQUEST replay for B verification core")
+    parser = argparse.ArgumentParser(
+        description="Offline VERIFY_REQUEST replay for B verification core"
+    )
     parser.add_argument("--requests", required=True, type=Path)
-    parser.add_argument("--expected", required=True, type=Path,
-                        help="Team's expected step sequence; sample file is MOCK ONLY")
-    parser.add_argument("--observations", required=True, type=Path,
-                        help="A/C observations keyed by VERIFY_REQUEST frame; sample is MOCK ONLY")
+    parser.add_argument(
+        "--expected",
+        required=True,
+        type=Path,
+        help="Team's expected step sequence; sample file is MOCK ONLY",
+    )
+    parser.add_argument(
+        "--observations",
+        required=True,
+        type=Path,
+        help="A/C observations keyed by VERIFY_REQUEST frame; sample is MOCK ONLY",
+    )
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--source", choices=["MOCK", "AC_EXTERNAL"], default="MOCK",
-                        help="Label provenance; AC_EXTERNAL only for genuinely measured A/C results")
+    parser.add_argument(
+        "--source",
+        choices=["MOCK", "AC_EXTERNAL"],
+        default="MOCK",
+        help="Label provenance; AC_EXTERNAL only for genuinely measured A/C results",
+    )
     a = parser.parse_args()
     events = load_requests(a.requests)
     steps = load_expected(a.expected)
@@ -122,8 +141,19 @@ def main() -> None:
     rows = replay(events, steps, obs)
     a.output.mkdir(parents=True, exist_ok=True)
     output = a.output / "verification_events.csv"
-    fields = ["request_frame", "request_time_s", "expected_step_id", "status", "errors",
-              "winning_votes", "total_frames", "advanced", "details", "completed_steps", "source"]
+    fields = [
+        "request_frame",
+        "request_time_s",
+        "expected_step_id",
+        "status",
+        "errors",
+        "winning_votes",
+        "total_frames",
+        "advanced",
+        "details",
+        "completed_steps",
+        "source",
+    ]
     with output.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
@@ -132,7 +162,9 @@ def main() -> None:
     counts: dict[str, int] = {}
     for r in rows:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
-    print(f"VERIFY_REQUEST 입력: {len(events)} / 조립 단계 완료: {sum(r['advanced'] for r in rows)}/{len(steps)}")
+    print(
+        f"VERIFY_REQUEST 입력: {len(events)} / 조립 단계 완료: {sum(r['advanced'] for r in rows)}/{len(steps)}"
+    )
     print("판정 분포:", ", ".join(f"{k}={v}" for k, v in counts.items()) or "없음")
     print(f"출력: {output}")
     if a.source == "MOCK":

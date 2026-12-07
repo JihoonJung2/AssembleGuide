@@ -9,10 +9,11 @@ Usage:
     python -u ~/Downloads/hand_detection_csv_only.py \
       ~/Downloads/AssembleGuide_D2/d2_top/D01_P3_01_TOP.mp4
 """
-from pathlib import Path
+
 import argparse
 import csv
 import sys
+from pathlib import Path
 
 import cv2
 import mediapipe as mp
@@ -82,13 +83,15 @@ def main() -> int:
                 hand_detected = bool(landmarks)
                 hand_frames += int(hand_detected)
                 fallback_frames += int(used_rotation)
-                writer.writerow({
-                    "frame": frame_idx,
-                    "timestamp_ms": timestamp_ms,
-                    "hand_detected": int(hand_detected),
-                    "hand_count": len(landmarks),
-                    "rotated_fallback": int(used_rotation),
-                })
+                writer.writerow(
+                    {
+                        "frame": frame_idx,
+                        "timestamp_ms": timestamp_ms,
+                        "hand_detected": int(hand_detected),
+                        "hand_count": len(landmarks),
+                        "rotated_fallback": int(used_rotation),
+                    }
+                )
                 frame_idx += 1
                 if frame_idx % 100 == 0:
                     print(f"진행: {frame_idx} 프레임 처리", flush=True)

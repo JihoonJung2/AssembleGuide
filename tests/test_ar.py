@@ -2,15 +2,15 @@ import numpy as np
 
 from assembleguide.ar.overlay import (
     draw,
-    project_points,
     placement_polygon,
+    project_points,
 )
-from assembleguide.common.types import BoardPose
 from assembleguide.common.design import (
     load_blocks,
     load_design,
     resolve,
 )
+from assembleguide.common.types import BoardPose
 
 
 def make_pose():
@@ -28,22 +28,30 @@ def get_placements(design_id="D01"):
 
 def test_project_points():
     pose = BoardPose(
-        H=np.array([
-            [0.5, 0, -10],
-            [0, 0.5, -20],
-            [0, 0, 1],
-        ], dtype=np.float64)
+        H=np.array(
+            [
+                [0.5, 0, -10],
+                [0, 0.5, -20],
+                [0, 0, 1],
+            ],
+            dtype=np.float64,
+        )
     )
 
-    points = np.array([
-        [0, 0],
-        [16, 32],
-    ], dtype=np.float32)
+    points = np.array(
+        [
+            [0, 0],
+            [16, 32],
+        ],
+        dtype=np.float32,
+    )
 
-    expected = np.array([
-        [20, 40],
-        [52, 104],
-    ])
+    expected = np.array(
+        [
+            [20, 40],
+            [52, 104],
+        ]
+    )
 
     result = project_points(points, pose)
 
@@ -56,12 +64,14 @@ def test_placement_polygon():
 
     polygon = placement_polygon(placement, pose)
 
-    expected = np.array([
-        [16, 16],
-        [80, 16],
-        [80, 48],
-        [16, 48],
-    ])
+    expected = np.array(
+        [
+            [16, 16],
+            [80, 16],
+            [80, 48],
+            [16, 48],
+        ]
+    )
 
     assert np.allclose(polygon, expected)
 
@@ -72,12 +82,14 @@ def test_rotated_placement():
 
     polygon = placement_polygon(placement, pose)
 
-    expected = np.array([
-        [0, 32],
-        [32, 32],
-        [32, 96],
-        [0, 96],
-    ])
+    expected = np.array(
+        [
+            [0, 32],
+            [32, 32],
+            [32, 96],
+            [0, 96],
+        ]
+    )
 
     assert placement.rot == 90
     assert np.allclose(polygon, expected)
@@ -89,12 +101,14 @@ def test_layer2_placement():
 
     polygon = placement_polygon(placement, pose)
 
-    expected = np.array([
-        [32, 0],
-        [64, 0],
-        [64, 64],
-        [32, 64],
-    ])
+    expected = np.array(
+        [
+            [32, 0],
+            [64, 0],
+            [64, 64],
+            [32, 64],
+        ]
+    )
 
     assert placement.layer == 2
     assert np.allclose(polygon, expected)

@@ -6,11 +6,12 @@ and C (recognized brick and confidence). This module performs no image inference
 All thresholds are demonstration defaults, not measured accuracy claims.
 No assembly step advances automatically: the caller owns sequence updates.
 """
+
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 
 @dataclass(frozen=True)
@@ -66,11 +67,15 @@ def verify_frame(
         return Verdict("UNKNOWN", details="Missing A change result")
     if observed.confidence is not None and not 0.0 <= observed.confidence <= 1.0:
         raise ValueError("observation.confidence must be between 0 and 1")
-    if (observed.brick_id is None or observed.confidence is None or
-            observed.confidence < min_confidence or
-            observed.stud_x is None or observed.stud_y is None or
-            observed.layer is None or
-            (expected.orientation is not None and observed.orientation is None)):
+    if (
+        observed.brick_id is None
+        or observed.confidence is None
+        or observed.confidence < min_confidence
+        or observed.stud_x is None
+        or observed.stud_y is None
+        or observed.layer is None
+        or (expected.orientation is not None and observed.orientation is None)
+    ):
         return Verdict("UNKNOWN", details="Missing or low-confidence A/C result")
 
     errors = []
@@ -106,16 +111,20 @@ def verify_majority(
     if not frames:
         return Verdict("UNKNOWN", total_frames=0, details="No observations")
 
-    decisions = [verify_frame(expected, f, min_confidence=min_confidence)
-                 for f in frames]
+    decisions = [verify_frame(expected, f, min_confidence=min_confidence) for f in frames]
     counted = Counter((d.status, d.errors) for d in decisions if d.status != "UNKNOWN")
     if not counted:
-        return Verdict("UNKNOWN", total_frames=len(frames),
-                       details="No sufficiently complete observations")
+        return Verdict(
+            "UNKNOWN", total_frames=len(frames), details="No sufficiently complete observations"
+        )
     (status, errors), n = counted.most_common(1)[0]
     if n < min_agreeing_frames or n / len(frames) < min_agreement_fraction:
-        return Verdict("UNKNOWN", winning_votes=n, total_frames=len(frames),
-                       details="No sufficiently strong consistent majority")
+        return Verdict(
+            "UNKNOWN",
+            winning_votes=n,
+            total_frames=len(frames),
+            details="No sufficiently strong consistent majority",
+        )
     return Verdict(status, errors, winning_votes=n, total_frames=len(frames))
 
 

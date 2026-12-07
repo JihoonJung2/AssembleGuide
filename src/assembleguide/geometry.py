@@ -6,41 +6,35 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from assembleguide.ar.overlay import (
+    draw,
+    project_points,
+)
 from assembleguide.board.pose import (
     RectifyGrid,
     estimate_pose,
     rectify,
 )
-
 from assembleguide.board.pose3d import (
-    CameraIntrinsics,
     BoardPose3D,
+    CameraIntrinsics,
     estimate_pose3d,
-    pixel_to_board,
     layer_top_height,
+    pixel_to_board,
 )
-
 from assembleguide.change.block import (
     BlockObservation,
     observe_new_block,
 )
-
 from assembleguide.change.correction import (
     correct_block_geometry,
 )
-
+from assembleguide.common.design import Placement
+from assembleguide.common.types import BoardPose
 from assembleguide.layer.estimate import (
     LayerConfig,
     LayerResult,
     estimate_layer,
-)
-
-from assembleguide.common.types import BoardPose
-from assembleguide.common.design import Placement
-
-from assembleguide.ar.overlay import (
-    project_points,
-    draw,
 )
 
 
@@ -115,9 +109,7 @@ def correct_center(
         dtype=np.float64,
     )
 
-    pixel = project_points(
-        points, pose
-    )[0]
+    pixel = project_points(points, pose)[0]
 
     height = layer_top_height(
         layer,
@@ -153,25 +145,17 @@ def observe_geometry(
     ref_pose = estimate_pose(ref_top)
     cur_pose = estimate_pose(cur_top)
 
-    result = GeometryObservation(
-        pose=cur_pose
-    )
+    result = GeometryObservation(pose=cur_pose)
 
     if not ref_pose.ok or not cur_pose.ok:
         result.reason = "board_not_tracked"
         return result
 
-    ref_rect = rectify(
-        ref_top, ref_pose, grid
-    )
+    ref_rect = rectify(ref_top, ref_pose, grid)
 
-    cur_rect = rectify(
-        cur_top, cur_pose, grid
-    )
+    cur_rect = rectify(cur_top, cur_pose, grid)
 
-    result.block = observe_new_block(
-        ref_rect, cur_rect, grid
-    )
+    result.block = observe_new_block(ref_rect, cur_rect, grid)
 
     result.layer_result = estimate_layer(
         ref_side,
@@ -196,9 +180,7 @@ def observe_geometry(
         result.reason = "camera_not_calibrated"
         return result
 
-    result.pose3d = estimate_pose3d(
-        cur_top, camera
-    )
+    result.pose3d = estimate_pose3d(cur_top, camera)
 
     if not result.pose3d.ok:
         result.reason = "pose3d_unavailable"
@@ -286,9 +268,7 @@ def render_guidance(
         pose3d = observation.pose3d
 
         if pose3d is None:
-            pose3d = estimate_pose3d(
-                frame, camera
-            )
+            pose3d = estimate_pose3d(frame, camera)
 
         error = pose3d.reprojection_error_px
 

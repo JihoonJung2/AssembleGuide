@@ -41,9 +41,7 @@ def visualize(frame, result, cfg):
     for layer in range(3):
         height = layer * cfg.block_height_mm
 
-        y = round(
-            cfg.base_y - height * cfg.px_per_mm
-        )
+        y = round(cfg.base_y - height * cfg.px_per_mm)
 
         cv2.line(
             output,
@@ -121,13 +119,9 @@ def main():
 
     empty = make_frame()
 
-    layer1 = add_block(
-        empty, 1, (0, 0, 255)
-    )
+    layer1 = add_block(empty, 1, (0, 0, 255))
 
-    layer2 = add_block(
-        layer1, 2, (255, 0, 0)
-    )
+    layer2 = add_block(layer1, 2, (255, 0, 0))
 
     uncertain = empty.copy()
     uncertain[156:252, 200:360] = (255, 0, 0)

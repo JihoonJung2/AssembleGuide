@@ -113,3 +113,9 @@
 ### 13. 레포 안에 영상을 넣으면 OneDrive 용량이 찬다
 - **원인**: 레포가 OneDrive 바탕 화면 안에 있어서 `data/` 도 클라우드로 동기화된다 (git 에는 안 올라감).
 - **해결**: 원본 영상은 OneDrive 밖 `C:\AssembleGuide_data\raw\` (`d1/`, `d2_top/`, `d2_side/`, `extra/`). 크롭(`data/d1/`)처럼 작은 것만 레포 `data/` 에.
+
+### 19. black·ruff 가 Kaggle 노트북까지 고침
+- **증상**: `black .`, `ruff check --fix .` 후 `kaggle/*.ipynb` 7개가 바뀜 (셀마다 랜덤 `id` 추가, 키 순서 변경, import 쪼개기).
+- **원인**: 요즘 ruff 는 `.ipynb` 도 기본으로 검사·수정한다. 노트북은 JSON 이라 코드 몇 줄만 바뀌어도 diff 가 크게 나옴.
+- **해결**: `pyproject.toml` 의 black·ruff 설정에 `extend-exclude` 로 `.ipynb` 제외. 이미 바뀐 노트북은 `git restore kaggle/` 로 되돌림.
+- **관련**: `pyproject.toml`

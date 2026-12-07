@@ -14,10 +14,15 @@ where = ["src"]
 [tool.black]
 line-length = 100
 target-version = ["py311"]
+extend-exclude = '\.ipynb$'  # Kaggle 노트북은 포맷 안 함 (셀 id·구조가 바뀌어 diff 만 커짐)
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+extend-exclude = ["*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+# E501: 줄 길이는 black 이 맡음 (남는 건 긴 문자열·주석)
+# B905: zip(strict=) 는 길이 다르면 에러로 동작이 바뀜 → 포맷 정리와 분리, 필요한 곳만 따로 고침
+ignore = ["E501", "B905"]

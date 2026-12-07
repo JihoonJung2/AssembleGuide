@@ -7,16 +7,13 @@ from time import perf_counter
 
 import cv2
 import numpy as np
-
 from check_geometry import make_scene
 
+from assembleguide.common.design import Placement
 from assembleguide.geometry import (
     observe_geometry,
     render_guidance,
 )
-
-from assembleguide.common.design import Placement
-
 
 WARMUP = 5
 REPEATS = 50
@@ -77,21 +74,13 @@ def benchmark(name, layer, same_color=False):
         if i < WARMUP:
             continue
 
-        geometry_times.append(
-            (middle - start) * 1000
-        )
+        geometry_times.append((middle - start) * 1000)
 
-        ar_times.append(
-            (end - middle) * 1000
-        )
+        ar_times.append((end - middle) * 1000)
 
-        total_times.append(
-            (end - start) * 1000
-        )
+        total_times.append((end - start) * 1000)
 
-        reasons[result.reason] = (
-            reasons.get(result.reason, 0) + 1
-        )
+        reasons[result.reason] = reasons.get(result.reason, 0) + 1
 
     print("\n" + "=" * 60)
     print("CASE:", name)
@@ -115,12 +104,14 @@ def benchmark(name, layer, same_color=False):
         for key, value in stats.items():
             print(f"{key}: {value:.3f}")
 
-        rows.append({
-            "case": name,
-            "stage": stage,
-            "iterations": REPEATS,
-            **stats,
-        })
+        rows.append(
+            {
+                "case": name,
+                "stage": stage,
+                "iterations": REPEATS,
+                **stats,
+            }
+        )
 
     if same_color:
         expected = "top_change_ambiguous"
@@ -159,27 +150,21 @@ def main():
     ]
 
     for name, layer, same_color in cases:
-        rows, passed = benchmark(
-            name, layer, same_color
-        )
+        rows, passed = benchmark(name, layer, same_color)
 
         all_rows.extend(rows)
 
         if not passed:
             all_passed = False
 
-    output = Path(
-        "results/benchmark/geometry_latency.csv"
-    )
+    output = Path("results/benchmark/geometry_latency.csv")
 
     output.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    with output.open(
-        "w", newline="", encoding="utf-8"
-    ) as file:
+    with output.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(
             file,
             fieldnames=[
@@ -204,9 +189,7 @@ def main():
     for row in all_rows:
         if row["stage"] == "Total":
             print(
-                f'{row["case"]}: '
-                f'Mean={row["mean_ms"]:.3f} ms, '
-                f'P95={row["p95_ms"]:.3f} ms'
+                f'{row["case"]}: ' f'Mean={row["mean_ms"]:.3f} ms, ' f'P95={row["p95_ms"]:.3f} ms'
             )
 
     print("\nSaved:", output)

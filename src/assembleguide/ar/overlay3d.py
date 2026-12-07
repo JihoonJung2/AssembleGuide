@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from assembleguide.common.design import Placement, STUD_MM
-
 from assembleguide.board.pose3d import (
-    CameraIntrinsics,
     BoardPose3D,
-    project_board_points,
+    CameraIntrinsics,
     layer_top_height,
+    project_board_points,
 )
+from assembleguide.common.design import STUD_MM, Placement
 
 
 def placement_polygon_3d(
@@ -38,16 +37,17 @@ def placement_polygon_3d(
     x1 = (placement.x + placement.sx) * stud_mm
     y1 = (placement.y + placement.sy) * stud_mm
 
-    corners = np.array([
-        [x0, y0, -height],
-        [x1, y0, -height],
-        [x1, y1, -height],
-        [x0, y1, -height],
-    ], dtype=np.float64)
-
-    polygon = project_board_points(
-        corners, pose, camera
+    corners = np.array(
+        [
+            [x0, y0, -height],
+            [x1, y0, -height],
+            [x1, y1, -height],
+            [x0, y1, -height],
+        ],
+        dtype=np.float64,
     )
+
+    polygon = project_board_points(corners, pose, camera)
 
     if not np.all(np.isfinite(polygon)):
         raise ValueError("Invalid projection")

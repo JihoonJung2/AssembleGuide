@@ -24,11 +24,13 @@ Known limitations:
 - End-of-video pending work is NOT counted as a verified step.
 - Do NOT tune against evaluation/hold-out sessions or assume 1.5% is optimal.
 """
+
 from __future__ import annotations
 
 import argparse
 import csv
 from pathlib import Path
+
 import cv2
 import numpy as np
 
@@ -56,8 +58,9 @@ def color_mask(frame, roi):
     red = ((h < 14) | (h > 169)) & (s > 65) & (v > 55)
     blue = (h > 92) & (h < 136) & (s > 65) & (v > 45)
     yellow = (h > 14) & (h < 42) & (s > 60) & (v > 70)
-    return cv2.morphologyEx((red | blue | yellow).astype(np.uint8), cv2.MORPH_OPEN,
-                            np.ones((5, 5), np.uint8))
+    return cv2.morphologyEx(
+        (red | blue | yellow).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)
+    )
 
 
 def main():
@@ -71,12 +74,23 @@ def main():
     ap.add_argument("--stable-frames", type=int, default=10)
     ap.add_argument("--motion-confirm-frames", type=int, default=3)
     ap.add_argument("--cooldown-frames", type=int, default=5)
-    ap.add_argument("--deferred-quiet-ms", type=int, default=300,
-                    help="COOLDOWN 중 새 작업 후보를 마지막 활동 이후 대기시키는 시간(실험값)")
-    ap.add_argument("--min-change-ratio", type=float, default=0.010,
-                    help="임시 HSV 변화 게이트: 최종 판정/정오 결과 아님")
+    ap.add_argument(
+        "--deferred-quiet-ms",
+        type=int,
+        default=300,
+        help="COOLDOWN 중 새 작업 후보를 마지막 활동 이후 대기시키는 시간(실험값)",
+    )
+    ap.add_argument(
+        "--min-change-ratio",
+        type=float,
+        default=0.010,
+        help="임시 HSV 변화 게이트: 최종 판정/정오 결과 아님",
+    )
     a = ap.parse_args()
-    if min(a.stable_frames, a.motion_confirm_frames, a.cooldown_frames) < 1 or min(a.hold_ms, a.deferred_quiet_ms) < 0:
+    if (
+        min(a.stable_frames, a.motion_confirm_frames, a.cooldown_frames) < 1
+        or min(a.hold_ms, a.deferred_quiet_ms) < 0
+    ):
         ap.error("시간/프레임 파라미터를 확인하세요")
     if not 0 < a.min_change_ratio < 1:
         ap.error("min-change-ratio must be in (0,1)")
@@ -90,8 +104,7 @@ def main():
         raise FileNotFoundError(a.video)
     w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    roi = tuple(round(c * (w / BASE_W if i % 2 == 0 else h / BASE_H))
-                for i, c in enumerate(a.roi))
+    roi = tuple(round(c * (w / BASE_W if i % 2 == 0 else h / BASE_H)) for i, c in enumerate(a.roi))
     x1, y1, x2, y2 = roi
     if x1 < 0 or y1 < 0 or x2 > w or y2 > h or x1 >= x2 or y1 >= y2:
         cap.release()
@@ -133,7 +146,6 @@ def main():
             active = moving or held
             motion_streak = motion_streak + 1 if moving else 0
             event = ""
-            event_reason = ""
 
             if state == "READY":
                 if held or motion_streak >= a.motion_confirm_frames:
@@ -152,8 +164,13 @@ def main():
                 else:
                     stable_n += 1
                     if stable_n >= a.stable_frames:
-                        row = {"frame": idx, "time_s": round(t/1000,3), "origin": origin,
-                               "change_ratio": round(change,6), "from_cooldown": 0}
+                        row = {
+                            "frame": idx,
+                            "time_s": round(t / 1000, 3),
+                            "origin": origin,
+                            "change_ratio": round(change, 6),
+                            "from_cooldown": 0,
+                        }
                         if change >= a.min_change_ratio:
                             event = "VERIFY_REQUEST"
                             requests.append(row)
@@ -174,8 +191,15 @@ def main():
                     last_active = t
                     stable_n = 0
                     event = "DEFERRED_START"
-                    deferred.append({"frame": idx, "time_s": round(t/1000,3), "event": event,
-                                     "reason": origin, "change_ratio": round(change,6)})
+                    deferred.append(
+                        {
+                            "frame": idx,
+                            "time_s": round(t / 1000, 3),
+                            "event": event,
+                            "reason": origin,
+                            "change_ratio": round(change, 6),
+                        }
+                    )
                 else:
                     cooldown_still = cooldown_still + 1 if not active else 0
                     if cooldown_still >= a.cooldown_frames:
@@ -190,8 +214,13 @@ def main():
                 elif last_active is not None and t - last_active >= a.deferred_quiet_ms:
                     stable_n += 1
                     if stable_n >= a.stable_frames:
-                        row = {"frame": idx, "time_s": round(t/1000,3), "origin": origin,
-                               "change_ratio": round(change,6), "from_cooldown": 1}
+                        row = {
+                            "frame": idx,
+                            "time_s": round(t / 1000, 3),
+                            "origin": origin,
+                            "change_ratio": round(change, 6),
+                            "from_cooldown": 1,
+                        }
                         if change >= a.min_change_ratio:
                             event = "VERIFY_REQUEST"
                             requests.append(row)
@@ -199,8 +228,15 @@ def main():
                         else:
                             event = "SKIP_NO_CHANGE"
                             skipped.append(row)
-                        deferred.append({"frame": idx, "time_s": round(t/1000,3), "event": event,
-                                         "reason": "post_cooldown_stable", "change_ratio": round(change,6)})
+                        deferred.append(
+                            {
+                                "frame": idx,
+                                "time_s": round(t / 1000, 3),
+                                "event": event,
+                                "reason": "post_cooldown_stable",
+                                "change_ratio": round(change, 6),
+                            }
+                        )
                         state = "COOLDOWN"
                         cooldown_still = 0
                         stable_n = 0
@@ -208,11 +244,20 @@ def main():
             else:
                 raise RuntimeError(f"Unexpected state: {state}")
 
-            frame_rows.append({"frame": idx, "timestamp_ms": t, "hand_detected": int(raw_hand),
-                               "hand_held": int(held), "motion_active": int(moving),
-                               "motion_ratio": mr["motion_ratio"],
-                               "change_ratio": round(change,6), "state": state,
-                               "event": event, "stable_count": stable_n})
+            frame_rows.append(
+                {
+                    "frame": idx,
+                    "timestamp_ms": t,
+                    "hand_detected": int(raw_hand),
+                    "hand_held": int(held),
+                    "motion_active": int(moving),
+                    "motion_ratio": mr["motion_ratio"],
+                    "change_ratio": round(change, 6),
+                    "state": state,
+                    "event": event,
+                    "stable_count": stable_n,
+                }
+            )
         if cap.read()[0]:
             raise ValueError("Video has extra frames beyond detection CSV")
     finally:
@@ -220,28 +265,45 @@ def main():
 
     pending = []
     if state in ("WORK_ACTIVE", "STABILIZING", "DEFERRED_WORK"):
-        pending.append({"frame": frame_rows[-1]["frame"],
-                        "time_s": round(frame_rows[-1]["timestamp_ms"]/1000,3),
-                        "state": state, "change_ratio": frame_rows[-1]["change_ratio"]})
+        pending.append(
+            {
+                "frame": frame_rows[-1]["frame"],
+                "time_s": round(frame_rows[-1]["timestamp_ms"] / 1000, 3),
+                "state": state,
+                "change_ratio": frame_rows[-1]["change_ratio"],
+            }
+        )
     a.output.mkdir(parents=True, exist_ok=True)
     fields = ["frame", "time_s", "origin", "change_ratio", "from_cooldown"]
     write_csv(a.output / "state_machine_frames.csv", frame_rows, list(frame_rows[0]))
     write_csv(a.output / "verify_requests.csv", requests, fields)
     write_csv(a.output / "skipped_requests.csv", skipped, fields)
-    write_csv(a.output / "deferred_activity.csv", deferred,
-              ["frame", "time_s", "event", "reason", "change_ratio"])
-    write_csv(a.output / "pending_at_end.csv", pending, ["frame", "time_s", "state", "change_ratio"])
+    write_csv(
+        a.output / "deferred_activity.csv",
+        deferred,
+        ["frame", "time_s", "event", "reason", "change_ratio"],
+    )
+    write_csv(
+        a.output / "pending_at_end.csv", pending, ["frame", "time_s", "state", "change_ratio"]
+    )
 
     print(f"전체 프레임: {len(frame_rows)} / ROI: {roi}")
-    print(f"설정: hold={a.hold_ms}ms / stable={a.stable_frames}fr / deferred_quiet={a.deferred_quiet_ms}ms / min_change={a.min_change_ratio:.3f}")
+    print(
+        f"설정: hold={a.hold_ms}ms / stable={a.stable_frames}fr / deferred_quiet={a.deferred_quiet_ms}ms / min_change={a.min_change_ratio:.3f}"
+    )
     print(f"VERIFY_REQUEST 후보: {len(requests)}건")
     for x in requests:
-        print(f"  {x['time_s']:.3f}s, change={x['change_ratio']:.3%}, from_cooldown={x['from_cooldown']}")
-    print(f"보류: {len(skipped)}건 / COOLDOWN에서 추적한 작업 후보: "
-          f"{sum(x['event']=='DEFERRED_START' for x in deferred)}건")
+        print(
+            f"  {x['time_s']:.3f}s, change={x['change_ratio']:.3%}, from_cooldown={x['from_cooldown']}"
+        )
+    print(
+        f"보류: {len(skipped)}건 / COOLDOWN에서 추적한 작업 후보: "
+        f"{sum(x['event']=='DEFERRED_START' for x in deferred)}건"
+    )
     print(f"종료 시 미완료 후보: {len(pending)}건")
     print(f"결과 폴더: {a.output}")
     print("주의: 후보 요청만 기록. A·C 연동 및 GT 검증 전이므로 정식 조립 판정이 아님.")
+
 
 if __name__ == "__main__":
     main()

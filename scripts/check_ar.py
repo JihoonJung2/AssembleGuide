@@ -2,13 +2,13 @@ from pathlib import Path
 
 import cv2
 
+from assembleguide.ar.overlay import draw
 from assembleguide.board.pose import estimate_pose
 from assembleguide.common.design import (
     load_blocks,
     load_design,
     resolve,
 )
-from assembleguide.ar.overlay import draw
 
 
 def main():
@@ -44,9 +44,7 @@ def main():
                 status="pending",
             )
 
-            path = output_dir / (
-                f"{design['id']}_step{placement.step}.png"
-            )
+            path = output_dir / (f"{design['id']}_step{placement.step}.png")
 
             if not cv2.imwrite(str(path), output):
                 raise RuntimeError(f"Save failed: {path}")
