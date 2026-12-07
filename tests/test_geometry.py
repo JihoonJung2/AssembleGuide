@@ -3,26 +3,28 @@ import numpy as np
 import pytest
 
 import assembleguide.geometry as geo
-
-from assembleguide.common.types import BoardPose
-from assembleguide.common.design import Placement
 from assembleguide.board.pose import RectifyGrid
 from assembleguide.board.pose3d import (
-    CameraIntrinsics,
     BoardPose3D,
+    CameraIntrinsics,
     project_board_points,
 )
 from assembleguide.change.block import observe_new_block
+from assembleguide.common.design import Placement
+from assembleguide.common.types import BoardPose
 from assembleguide.layer.estimate import LayerConfig
 
 
 def make_camera():
     return CameraIntrinsics(
-        matrix=np.array([
-            [800, 0, 320],
-            [0, 800, 240],
-            [0, 0, 1],
-        ], dtype=np.float64),
+        matrix=np.array(
+            [
+                [800, 0, 320],
+                [0, 800, 240],
+                [0, 0, 1],
+            ],
+            dtype=np.float64,
+        ),
         dist_coeffs=np.zeros(5),
     )
 
@@ -30,11 +32,13 @@ def make_camera():
 def make_pose3d():
     return BoardPose3D(
         rvec=np.zeros((3, 1)),
-        tvec=np.array([
-            [-96.0],
-            [-48.0],
-            [400.0],
-        ]),
+        tvec=np.array(
+            [
+                [-96.0],
+                [-48.0],
+                [400.0],
+            ]
+        ),
         markers=(0, 1, 2, 3),
         reprojection_error_px=0.1,
     )
@@ -44,20 +48,19 @@ def make_pose():
     camera = make_camera()
     pose3d = make_pose3d()
 
-    points = np.array([
-        [0, 0, 0],
-        [192, 0, 0],
-        [192, 96, 0],
-        [0, 96, 0],
-    ], dtype=np.float64)
-
-    pixels = project_board_points(
-        points, pose3d, camera
+    points = np.array(
+        [
+            [0, 0, 0],
+            [192, 0, 0],
+            [192, 96, 0],
+            [0, 96, 0],
+        ],
+        dtype=np.float64,
     )
 
-    H, _ = cv2.findHomography(
-        pixels, points[:, :2]
-    )
+    pixels = project_board_points(points, pose3d, camera)
+
+    H, _ = cv2.findHomography(pixels, points[:, :2])
 
     return BoardPose(
         H=H,
@@ -73,18 +76,16 @@ def test_correct_center(layer):
 
     expected = (160.0, 64.0)
 
-    point = np.array([
-        [160.0, 64.0, -19.2 * layer]
-    ])
+    point = np.array([[160.0, 64.0, -19.2 * layer]])
 
-    pixel = project_board_points(
-        point, pose3d, camera
-    )
+    pixel = project_board_points(point, pose3d, camera)
 
     apparent = cv2.perspectiveTransform(
         pixel.reshape(-1, 1, 2),
         pose.H,
-    ).reshape(-1, 2)[0]
+    ).reshape(
+        -1, 2
+    )[0]
 
     corrected = geo.correct_center(
         tuple(apparent),
@@ -94,42 +95,30 @@ def test_correct_center(layer):
         camera,
     )
 
-    assert np.allclose(
-        corrected, expected, atol=0.01
-    )
+    assert np.allclose(corrected, expected, atol=0.01)
 
 
 @pytest.fixture
 def scene(monkeypatch):
     grid = RectifyGrid()
 
-    ref_top = np.zeros(
-        (576, 960, 3), dtype=np.uint8
-    )
+    ref_top = np.zeros((576, 960, 3), dtype=np.uint8)
 
     ref_top[:] = (0, 150, 0)
 
     cur_top = ref_top.copy()
 
-    cur_top[160:288, 224:480] = (
-        0, 0, 255
-    )
+    cur_top[160:288, 224:480] = (0, 0, 255)
 
-    block = observe_new_block(
-        ref_top, cur_top, grid
-    )
+    block = observe_new_block(ref_top, cur_top, grid)
 
     assert block is not None
 
-    ref_side = np.zeros(
-        (400, 640, 3), dtype=np.uint8
-    )
+    ref_side = np.zeros((400, 640, 3), dtype=np.uint8)
 
     cur_side = ref_side.copy()
 
-    cur_side[204:300, 200:360] = (
-        0, 0, 255
-    )
+    cur_side[204:300, 200:360] = (0, 0, 255)
 
     cfg = LayerConfig(
         base_y=300,
@@ -137,17 +126,20 @@ def scene(monkeypatch):
     )
 
     monkeypatch.setattr(
-        geo, "estimate_pose",
+        geo,
+        "estimate_pose",
         lambda frame: make_pose(),
     )
 
     monkeypatch.setattr(
-        geo, "rectify",
+        geo,
+        "rectify",
         lambda frame, pose, grid: frame,
     )
 
     monkeypatch.setattr(
-        geo, "estimate_pose3d",
+        geo,
+        "estimate_pose3d",
         lambda frame, camera: make_pose3d(),
     )
 
@@ -164,7 +156,8 @@ def scene(monkeypatch):
 
 def test_board_not_tracked(scene, monkeypatch):
     monkeypatch.setattr(
-        geo, "estimate_pose",
+        geo,
+        "estimate_pose",
         lambda frame: BoardPose(H=None),
     )
 
@@ -207,7 +200,8 @@ def test_camera_not_calibrated(scene):
 
 def test_pose3d_unavailable(scene, monkeypatch):
     monkeypatch.setattr(
-        geo, "estimate_pose3d",
+        geo,
+        "estimate_pose3d",
         lambda frame, camera: BoardPose3D(),
     )
 
@@ -222,7 +216,8 @@ def test_pose3d_unreliable(scene, monkeypatch):
     pose3d.reprojection_error_px = 5.0
 
     monkeypatch.setattr(
-        geo, "estimate_pose3d",
+        geo,
+        "estimate_pose3d",
         lambda frame, camera: pose3d,
     )
 
@@ -260,9 +255,7 @@ def test_render_guidance(scene):
         layer=1,
     )
 
-    frame = np.zeros(
-        (480, 640, 3), dtype=np.uint8
-    )
+    frame = np.zeros((480, 640, 3), dtype=np.uint8)
 
     output = geo.render_guidance(
         frame,
@@ -294,15 +287,11 @@ def test_top_missing_side_layer1(scene):
 def test_same_color_stack_layer2(scene):
     scene["ref_top"] = scene["cur_top"].copy()
 
-    scene["ref_side"][204:300, 200:360] = (
-        0, 0, 255
-    )
+    scene["ref_side"][204:300, 200:360] = (0, 0, 255)
 
     scene["cur_side"] = scene["ref_side"].copy()
 
-    scene["cur_side"][108:204, 200:360] = (
-        0, 0, 255
-    )
+    scene["cur_side"][108:204, 200:360] = (0, 0, 255)
 
     result = geo.observe_geometry(**scene)
 
@@ -318,9 +307,7 @@ def test_top_missing_uncertain_side_height(scene):
     scene["cur_top"] = scene["ref_top"].copy()
     scene["cur_side"] = scene["ref_side"].copy()
 
-    scene["cur_side"][150:300, 200:360] = (
-        0, 0, 255
-    )
+    scene["cur_side"][150:300, 200:360] = (0, 0, 255)
 
     result = geo.observe_geometry(**scene)
 
@@ -331,18 +318,14 @@ def test_top_missing_uncertain_side_height(scene):
     assert result.layer_result is not None
 
 
-def test_ambiguous_geometry_keeps_pending(
-    scene, monkeypatch
-):
+def test_ambiguous_geometry_keeps_pending(scene, monkeypatch):
     scene["cur_top"] = scene["ref_top"].copy()
 
     result = geo.observe_geometry(**scene)
 
     captured = {}
 
-    def fake_draw(
-        frame, pose, placement, total_steps, **kwargs
-    ):
+    def fake_draw(frame, pose, placement, total_steps, **kwargs):
         captured.update(kwargs)
         return frame.copy()
 
@@ -380,10 +363,7 @@ def test_corrected_geometry_available(scene):
     assert result.corrected_area_mm2 > 0
 
     assert result.corrected_size_mm is not None
-    assert all(
-        size > 0
-        for size in result.corrected_size_mm
-    )
+    assert all(size > 0 for size in result.corrected_size_mm)
 
     assert result.corrected_angle_deg is not None
 
@@ -391,9 +371,7 @@ def test_corrected_geometry_available(scene):
     assert result.angle_deg is not None
 
 
-def test_geometry_correction_failure(
-    scene, monkeypatch
-):
+def test_geometry_correction_failure(scene, monkeypatch):
     def fail_correction(*args, **kwargs):
         raise ValueError("Invalid contour")
 

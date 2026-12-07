@@ -5,9 +5,8 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from assembleguide.common.design import STUD_MM, Placement
 from assembleguide.common.types import BoardPose
-from assembleguide.common.design import Placement, STUD_MM
-
 
 COLORS = {
     "R": (0, 0, 255),
@@ -27,13 +26,9 @@ def project_points(
 
     inverse_h = np.linalg.inv(pose.H)
 
-    points = np.asarray(
-        points_mm, dtype=np.float32
-    ).reshape(-1, 1, 2)
+    points = np.asarray(points_mm, dtype=np.float32).reshape(-1, 1, 2)
 
-    projected = cv2.perspectiveTransform(
-        points, inverse_h
-    )
+    projected = cv2.perspectiveTransform(points, inverse_h)
 
     return projected.reshape(-1, 2)
 
@@ -119,15 +114,11 @@ def draw(
         return np.vstack((panel, output))
 
     if polygon_override is None:
-        polygon = placement_polygon(
-            placement, pose
-        )
+        polygon = placement_polygon(placement, pose)
     else:
         polygon = polygon_override
 
-    polygon = np.round(
-        polygon
-    ).astype(np.int32)
+    polygon = np.round(polygon).astype(np.int32)
 
     color = COLORS.get(
         placement.block[0],
@@ -136,9 +127,7 @@ def draw(
 
     overlay = output.copy()
 
-    cv2.fillConvexPoly(
-        overlay, polygon, color
-    )
+    cv2.fillConvexPoly(overlay, polygon, color)
 
     output = cv2.addWeighted(
         overlay,
@@ -176,9 +165,7 @@ def draw(
     font_scale = 0.55
     thickness = 2
 
-    (tw, th), baseline = cv2.getTextSize(
-        label, font, font_scale, thickness
-    )
+    (tw, th), baseline = cv2.getTextSize(label, font, font_scale, thickness)
 
     frame_h, frame_w = output.shape[:2]
 

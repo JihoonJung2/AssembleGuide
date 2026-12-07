@@ -1,16 +1,13 @@
-
-from pathlib import Path
 import csv
 import sys
+from pathlib import Path
 
 import cv2
 import numpy as np
 
 # 1. 입력 영상
 if len(sys.argv) != 2:
-    raise SystemExit(
-        "사용법: python scripts/board_motion_demo.py 영상경로"
-    )
+    raise SystemExit("사용법: python scripts/board_motion_demo.py 영상경로")
 
 video_path = Path(sys.argv[1]).expanduser()
 
@@ -27,7 +24,7 @@ output_preview = output_dir / f"{video_path.stem}_roi_preview.jpg"
 
 # 3.  D2 상단 영상의 조립판 영역
 # BOARD_ROI = (324, 216, 726, 1015)
-#임시변경
+# 임시변경
 BOARD_ROI = (324, 216, 726, 1015)  # D01
 # BOARD_ROI = (347, 206, 746, 1009)  # D02
 
@@ -84,22 +81,16 @@ try:
         # 조립판 영역만 추출
         board = frame[y1:y2, x1:x2]
 
-        gray = cv2.cvtColor(
-            board, cv2.COLOR_BGR2GRAY
-        )
+        gray = cv2.cvtColor(board, cv2.COLOR_BGR2GRAY)
 
         # 작은 노이즈 제거
-        gray = cv2.GaussianBlur(
-            gray, (5, 5), 0
-        )
+        gray = cv2.GaussianBlur(gray, (5, 5), 0)
 
         motion_ratio = 0.0
 
         if previous_gray is not None:
             # 이전 프레임과 현재 프레임 비교
-            difference = cv2.absdiff(
-                previous_gray, gray
-            )
+            difference = cv2.absdiff(previous_gray, gray)
 
             _, motion_mask = cv2.threshold(
                 difference,
@@ -115,30 +106,20 @@ try:
                 kernel,
             )
 
-            changed_pixels = cv2.countNonZero(
-                motion_mask
-            )
+            changed_pixels = cv2.countNonZero(motion_mask)
 
-            motion_ratio = (
-                changed_pixels / motion_mask.size
-            )
+            motion_ratio = changed_pixels / motion_mask.size
 
         previous_gray = gray
 
         # 움직임 상태 판단
-        motion_active = (
-            motion_ratio >= MOTION_RATIO_THRESHOLD
-        )
+        motion_active = motion_ratio >= MOTION_RATIO_THRESHOLD
 
         if motion_active:
             motion_frames += 1
 
         # 조립판 위치 표시
-        color = (
-            (0, 0, 255)
-            if motion_active
-            else (0, 200, 0)
-        )
+        color = (0, 0, 255) if motion_active else (0, 200, 0)
 
         cv2.rectangle(
             frame,
@@ -148,9 +129,7 @@ try:
             5,
         )
 
-        status = (
-            "MOTION" if motion_active else "STILL"
-        )
+        status = "MOTION" if motion_active else "STILL"
 
         # 상태 및 움직임 비율 표시
         cv2.rectangle(
@@ -189,18 +168,14 @@ try:
             )
 
         # 프레임별 움직임 기록
-        records.append({
-            "frame": frame_idx,
-            "timestamp_ms": round(
-                frame_idx * 1000 / fps
-            ),
-            "motion_ratio": round(
-                motion_ratio, 6
-            ),
-            "motion_active": int(
-                motion_active
-            ),
-        })
+        records.append(
+            {
+                "frame": frame_idx,
+                "timestamp_ms": round(frame_idx * 1000 / fps),
+                "motion_ratio": round(motion_ratio, 6),
+                "motion_active": int(motion_active),
+            }
+        )
 
         writer.write(frame)
         frame_idx += 1
@@ -210,9 +185,7 @@ finally:
     writer.release()
 
 # 6. CSV 저장
-with output_csv.open(
-    "w", newline="", encoding="utf-8"
-) as f:
+with output_csv.open("w", newline="", encoding="utf-8") as f:
     csv_writer = csv.DictWriter(
         f,
         fieldnames=[

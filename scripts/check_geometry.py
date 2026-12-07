@@ -1,26 +1,23 @@
 """End-to-end synthetic geometry demonstration."""
 
-from pathlib import Path
 import runpy
+from pathlib import Path
 
 import cv2
 import numpy as np
 
+from assembleguide.board.pose3d import (
+    layer_top_height,
+    project_board_points,
+)
+from assembleguide.common.design import Placement
 from assembleguide.geometry import (
     observe_geometry,
     render_guidance,
 )
-from assembleguide.board.pose3d import (
-    project_board_points,
-    layer_top_height,
-)
 from assembleguide.layer.estimate import LayerConfig
-from assembleguide.common.design import Placement
 
-
-helpers = runpy.run_path(
-    "tests/test_board3d_detection.py"
-)
+helpers = runpy.run_path("tests/test_board3d_detection.py")
 
 
 def paint_polygon(frame, points, pose, camera, color):
@@ -43,18 +40,14 @@ def paint_block(frame, pose, camera, height, color):
         [128, 80, -height],
     ]
 
-    paint_polygon(
-        frame, points, pose, camera, color
-    )
+    paint_polygon(frame, points, pose, camera, color)
 
 
 def make_scene(layer, same_color=False):
     camera = helpers["make_camera"]()
     pose = helpers["make_pose"]()
 
-    ref_top = helpers["make_marker_frame"](
-        camera, pose, [0, 1, 2, 3]
-    )
+    ref_top = helpers["make_marker_frame"](camera, pose, [0, 1, 2, 3])
 
     plate = [
         [0, 0, 0],
@@ -64,13 +57,14 @@ def make_scene(layer, same_color=False):
     ]
 
     paint_polygon(
-        ref_top, plate, pose, camera,
+        ref_top,
+        plate,
+        pose,
+        camera,
         (0, 150, 0),
     )
 
-    ref_side = np.zeros(
-        (400, 640, 3), dtype=np.uint8
-    )
+    ref_side = np.zeros((400, 640, 3), dtype=np.uint8)
 
     cfg = LayerConfig(
         base_y=300,
@@ -84,7 +78,9 @@ def make_scene(layer, same_color=False):
             lower_color = (255, 0, 0)
 
         paint_block(
-            ref_top, pose, camera,
+            ref_top,
+            pose,
+            camera,
             layer_top_height(1),
             lower_color,
         )
@@ -97,22 +93,18 @@ def make_scene(layer, same_color=False):
     height = layer_top_height(layer)
 
     paint_block(
-        cur_top, pose, camera,
-        height, (0, 0, 255),
+        cur_top,
+        pose,
+        camera,
+        height,
+        (0, 0, 255),
     )
 
-    y0 = round(
-        cfg.base_y - height * cfg.px_per_mm
-    )
+    y0 = round(cfg.base_y - height * cfg.px_per_mm)
 
-    y1 = round(
-        cfg.base_y
-        - (height - 19.2) * cfg.px_per_mm
-    )
+    y1 = round(cfg.base_y - (height - 19.2) * cfg.px_per_mm)
 
-    cur_side[y0:y1, 200:360] = (
-        0, 0, 255
-    )
+    cur_side[y0:y1, 200:360] = (0, 0, 255)
 
     return {
         "ref_top": ref_top,
@@ -148,9 +140,7 @@ def add_panel(frame, lines):
 
 def main():
     output_dir = Path("results/geometry")
-    output_dir.mkdir(
-        parents=True, exist_ok=True
-    )
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     cases = [
         ("layer1", 1, "ok"),
@@ -164,18 +154,12 @@ def main():
         scene = make_scene(layer)
 
         if name == "no_change":
-            scene["cur_top"] = (
-                scene["ref_top"].copy()
-            )
+            scene["cur_top"] = scene["ref_top"].copy()
 
-            scene["cur_side"] = (
-                scene["ref_side"].copy()
-            )
+            scene["cur_side"] = scene["ref_side"].copy()
 
         elif name == "side_missing":
-            scene["cur_side"] = (
-                scene["ref_side"].copy()
-            )
+            scene["cur_side"] = scene["ref_side"].copy()
 
         elif name == "board_missing":
             scene["cur_top"][:] = 255
@@ -216,29 +200,18 @@ def main():
         if result.block is not None:
             before = result.block.center_mm
 
-            lines.append(
-                f"RAW CENTER: {before[0]:.2f}, "
-                f"{before[1]:.2f} mm"
-            )
+            lines.append(f"RAW CENTER: {before[0]:.2f}, " f"{before[1]:.2f} mm")
 
             print("Raw center:", before)
 
         if result.center_mm is not None:
             after = result.center_mm
 
-            error = np.linalg.norm(
-                np.array(after)
-                - np.array([160.0, 64.0])
-            )
+            error = np.linalg.norm(np.array(after) - np.array([160.0, 64.0]))
 
-            lines.append(
-                f"CORRECTED: {after[0]:.2f}, "
-                f"{after[1]:.2f} mm"
-            )
+            lines.append(f"CORRECTED: {after[0]:.2f}, " f"{after[1]:.2f} mm")
 
-            lines.append(
-                f"POSITION ERROR: {error:.3f} mm"
-            )
+            lines.append(f"POSITION ERROR: {error:.3f} mm")
 
             print("Corrected center:", after)
             print(f"Position error: {error:.3f} mm")
@@ -251,9 +224,7 @@ def main():
             raise RuntimeError(f"Save failed: {path}")
 
         side_path = output_dir / f"{name}_side.png"
-        cv2.imwrite(
-            str(side_path), scene["cur_side"]
-        )
+        cv2.imwrite(str(side_path), scene["cur_side"])
 
         if result.reason == expected:
             print("STATUS CHECK: PASS")

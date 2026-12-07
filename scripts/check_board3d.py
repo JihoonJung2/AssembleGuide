@@ -6,44 +6,50 @@ import cv2
 import numpy as np
 
 from assembleguide.board.pose import RectifyGrid
-
 from assembleguide.board.pose3d import (
-    CameraIntrinsics,
     BoardPose3D,
-    project_board_points,
-    pixel_to_board,
+    CameraIntrinsics,
     layer_top_height,
+    pixel_to_board,
+    project_board_points,
 )
 
 
 def make_camera():
     return CameraIntrinsics(
-        matrix=np.array([
-            [900, 0, 640],
-            [0, 900, 360],
-            [0, 0, 1],
-        ], dtype=np.float64),
+        matrix=np.array(
+            [
+                [900, 0, 640],
+                [0, 900, 360],
+                [0, 0, 1],
+            ],
+            dtype=np.float64,
+        ),
         dist_coeffs=np.zeros(5),
     )
 
 
 def make_pose(tilted=False):
     if tilted:
-        rvec = np.array([
-            [0.15],
-            [-0.12],
-            [0.05],
-        ])
+        rvec = np.array(
+            [
+                [0.15],
+                [-0.12],
+                [0.05],
+            ]
+        )
     else:
         rvec = np.zeros((3, 1))
 
     return BoardPose3D(
         rvec=rvec,
-        tvec=np.array([
-            [-96.0],
-            [-48.0],
-            [350.0],
-        ]),
+        tvec=np.array(
+            [
+                [-96.0],
+                [-48.0],
+                [350.0],
+            ]
+        ),
     )
 
 
@@ -58,13 +64,9 @@ def make_board(grid):
 
     pw, ph = grid.plate_mm
 
-    u0, v0 = map(
-        round, grid.mm_to_px(0, 0)
-    )
+    u0, v0 = map(round, grid.mm_to_px(0, 0))
 
-    u1, v1 = map(
-        round, grid.mm_to_px(pw, ph)
-    )
+    u1, v1 = map(round, grid.mm_to_px(pw, ph))
 
     frame[v0:v1, u0:u1] = (0, 130, 0)
 
@@ -94,14 +96,18 @@ def make_board(grid):
 
 
 def to_pixel(point, grid):
-    return tuple(
-        map(round, grid.mm_to_px(*point))
-    )
+    return tuple(map(round, grid.mm_to_px(*point)))
 
 
 def visualize(
-    grid, actual, before, after,
-    layer, height, error_before, error_after,
+    grid,
+    actual,
+    before,
+    after,
+    layer,
+    height,
+    error_before,
+    error_after,
     name,
 ):
     frame = make_board(grid)
@@ -111,10 +117,7 @@ def visualize(
     p0 = to_pixel((x - 16, y - 16), grid)
     p1 = to_pixel((x + 16, y + 16), grid)
 
-    cv2.rectangle(
-        frame, p0, p1,
-        (255, 0, 0), -1
-    )
+    cv2.rectangle(frame, p0, p1, (255, 0, 0), -1)
 
     p_actual = to_pixel(actual, grid)
     p_before = to_pixel(before, grid)
@@ -129,15 +132,9 @@ def visualize(
         tipLength=0.25,
     )
 
-    cv2.circle(
-        frame, p_actual, 13,
-        (255, 255, 255), 2
-    )
+    cv2.circle(frame, p_actual, 13, (255, 255, 255), 2)
 
-    cv2.circle(
-        frame, p_before, 6,
-        (0, 0, 255), -1
-    )
+    cv2.circle(frame, p_before, 6, (0, 0, 255), -1)
 
     cv2.drawMarker(
         frame,
@@ -199,37 +196,23 @@ def main():
     ]
 
     output_dir = Path("results/board3d")
-    output_dir.mkdir(
-        parents=True, exist_ok=True
-    )
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     for name, layer, tilted in cases:
         pose = make_pose(tilted)
         height = layer_top_height(layer)
 
-        point = np.array([
-            [actual[0], actual[1], -height]
-        ])
+        point = np.array([[actual[0], actual[1], -height]])
 
-        pixel = project_board_points(
-            point, pose, camera
-        )[0]
+        pixel = project_board_points(point, pose, camera)[0]
 
-        before = pixel_to_board(
-            tuple(pixel), 0, pose, camera
-        )
+        before = pixel_to_board(tuple(pixel), 0, pose, camera)
 
-        after = pixel_to_board(
-            tuple(pixel), height, pose, camera
-        )
+        after = pixel_to_board(tuple(pixel), height, pose, camera)
 
-        error_before = np.linalg.norm(
-            np.array(before) - actual
-        )
+        error_before = np.linalg.norm(np.array(before) - actual)
 
-        error_after = np.linalg.norm(
-            np.array(after) - actual
-        )
+        error_after = np.linalg.norm(np.array(after) - actual)
 
         output = visualize(
             grid,
@@ -246,9 +229,7 @@ def main():
         path = output_dir / f"{name}.png"
 
         if not cv2.imwrite(str(path), output):
-            raise RuntimeError(
-                f"Save failed: {path}"
-            )
+            raise RuntimeError(f"Save failed: {path}")
 
         print(f"\n[{name}]")
         print("Actual:", actual)

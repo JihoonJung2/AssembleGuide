@@ -1,8 +1,8 @@
 """Compare raw and height-corrected block geometry."""
 
 import numpy as np
-
 from check_geometry import make_scene
+
 from assembleguide.geometry import observe_geometry
 
 
@@ -36,34 +36,21 @@ def main():
         raw_area = result.area_mm2
         corrected_area = result.corrected_area_mm2
 
-        raw_area_error = error_percent(
-            raw_area, expected_area
-        )
+        raw_area_error = error_percent(raw_area, expected_area)
 
-        corrected_area_error = error_percent(
-            corrected_area, expected_area
-        )
+        corrected_area_error = error_percent(corrected_area, expected_area)
 
         print("\n[AREA]")
         print(f"Expected: {expected_area:.2f} mm2")
         print(f"Raw: {raw_area:.2f} mm2")
         print(f"Corrected: {corrected_area:.2f} mm2")
         print(f"Raw error: {raw_area_error:.2f}%")
-        print(
-            f"Corrected error: "
-            f"{corrected_area_error:.2f}%"
-        )
+        print(f"Corrected error: " f"{corrected_area_error:.2f}%")
 
         if raw_area_error > 0:
-            reduction = (
-                (raw_area_error - corrected_area_error)
-                / raw_area_error * 100
-            )
+            reduction = (raw_area_error - corrected_area_error) / raw_area_error * 100
 
-            print(
-                f"Area error reduction: "
-                f"{reduction:.2f}%"
-            )
+            print(f"Area error reduction: " f"{reduction:.2f}%")
 
         print("\n[SIZE]")
         print("Expected:", expected_size)
@@ -75,25 +62,13 @@ def main():
         print("Raw:", result.angle_deg)
         print("Corrected:", result.corrected_angle_deg)
 
-        raw_position_error = np.linalg.norm(
-            np.array(result.block.center_mm)
-            - expected_center
-        )
+        raw_position_error = np.linalg.norm(np.array(result.block.center_mm) - expected_center)
 
-        corrected_position_error = np.linalg.norm(
-            np.array(result.center_mm)
-            - expected_center
-        )
+        corrected_position_error = np.linalg.norm(np.array(result.center_mm) - expected_center)
 
         print("\n[POSITION]")
-        print(
-            f"Raw error: "
-            f"{raw_position_error:.3f} mm"
-        )
-        print(
-            f"Corrected error: "
-            f"{corrected_position_error:.3f} mm"
-        )
+        print(f"Raw error: " f"{raw_position_error:.3f} mm")
+        print(f"Corrected error: " f"{corrected_position_error:.3f} mm")
 
         print("\n[AREA CHECK]")
 

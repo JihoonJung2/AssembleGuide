@@ -4,11 +4,12 @@ File timestamps use index / nominal FPS (CFR approximation, matching the D2
 candidate extractor). Live timestamps use the host monotonic clock after grab,
 not sensor exposure time. Pairing is not proof of physical synchronization.
 """
-from dataclasses import dataclass
-from pathlib import Path
+
 import math
 import time
-from typing import Iterator
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -48,7 +49,7 @@ class PairStats:
 
 def _validate(offset, tolerance_ms):
     if not math.isfinite(offset) or not math.isfinite(tolerance_ms) or tolerance_ms <= 0:
-        raise ValueError('Offset must be finite and max skew must be positive and finite')
+        raise ValueError("Offset must be finite and max skew must be positive and finite")
 
 
 class FileSource:
@@ -59,11 +60,11 @@ class FileSource:
         self.cap = cv2.VideoCapture(str(self.path))
         if not self.cap.isOpened():
             self.cap.release()
-            raise RuntimeError(f'Cannot open {self.path}')
+            raise RuntimeError(f"Cannot open {self.path}")
         self.fps = float(self.cap.get(cv2.CAP_PROP_FPS))
         if not math.isfinite(self.fps) or self.fps <= 0:
             self.cap.release()
-            raise ValueError(f'Invalid FPS: {self.path}')
+            raise ValueError(f"Invalid FPS: {self.path}")
         self.index = 0
 
     def read(self):
@@ -105,8 +106,8 @@ def pair_files(top, side, stats, offset=0.0, tolerance_ms=40.0) -> Iterator[Fram
         while upcoming is not None and upcoming.time_s < target:
             previous, upcoming = upcoming, read_side()
         options = [f for f in (previous, upcoming) if f is not None and f.index > last_used]
-        best = min(options, key=lambda f: (abs(f.time_s-target), f.index), default=None)
-        if best is None or abs(best.time_s-target) > tolerance + 1e-9:
+        best = min(options, key=lambda f: (abs(f.time_s - target), f.index), default=None)
+        if best is None or abs(best.time_s - target) > tolerance + 1e-9:
             stats.top_unpaired += 1
             continue
         last_used = best.index
@@ -116,6 +117,7 @@ def pair_files(top, side, stats, offset=0.0, tolerance_ms=40.0) -> Iterator[Fram
 
 class PairedFileSource:
     """One-pass iterable yielding FramePair, usable in a with block."""
+
     def __init__(self, top_path, side_path, side_offset_s=0.0, max_skew_ms=40.0):
         _validate(side_offset_s, max_skew_ms)
         self.top = FileSource(top_path)
@@ -131,7 +133,7 @@ class PairedFileSource:
 
     def __iter__(self):
         if self._started:
-            raise RuntimeError('Source is single-pass; reopen to replay')
+            raise RuntimeError("Source is single-pass; reopen to replay")
         self._started = True
         return pair_files(self.top, self.side, self.stats, self.offset, self.tolerance)
 
@@ -152,10 +154,11 @@ class PairedWebcamSource:
     This is a starting point, not hardware sync. Driver buffering can introduce
     unknown exposure delay. Actual dual-camera capture must be validated later.
     """
+
     def __init__(self, top_index=0, side_index=1, max_skew_ms=40.0):
         _validate(0.0, max_skew_ms)
         if top_index == side_index or min(top_index, side_index) < 0:
-            raise ValueError('Specify two distinct non-negative camera indices')
+            raise ValueError("Specify two distinct non-negative camera indices")
         self.top = cv2.VideoCapture(top_index)
         try:
             self.side = cv2.VideoCapture(side_index)
@@ -164,14 +167,14 @@ class PairedWebcamSource:
             raise
         if not self.top.isOpened() or not self.side.isOpened():
             self.close()
-            raise RuntimeError('Could not open both cameras; check camera indices and permissions')
+            raise RuntimeError("Could not open both cameras; check camera indices and permissions")
         self.tolerance = max_skew_ms
         self.stats = PairStats()
         self._started = False
 
     def __iter__(self):
         if self._started:
-            raise RuntimeError('Source is single-pass; reopen to restart')
+            raise RuntimeError("Source is single-pass; reopen to restart")
         self._started = True
         origin = time.monotonic()
         index = 0
@@ -181,11 +184,11 @@ class PairedWebcamSource:
             ok_side = self.side.grab()
             s = time.monotonic() - origin
             if not ok_top or not ok_side:
-                raise RuntimeError('Webcam grab failed')
+                raise RuntimeError("Webcam grab failed")
             ok_top, top = self.top.retrieve()
             ok_side, side = self.side.retrieve()
             if not ok_top or not ok_side or top is None or side is None:
-                raise RuntimeError('Webcam frame retrieval failed')
+                raise RuntimeError("Webcam frame retrieval failed")
             pair = FramePair(Frame(index, t, top), Frame(index, s, side), 0.0)
             index += 1
             self.stats.top_read += 1

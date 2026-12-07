@@ -8,24 +8,23 @@ Usage from the root of the locally cloned AssembleGuide repository:
 No GT is read by candidate generation. Parameters remain frozen from
 development rep 01/02 and Validation rep 03. No videos are copied/written.
 """
+
 from __future__ import annotations
 
 import argparse
 import csv
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 import cv2
 
 # Reuse the development motion extractor unchanged to preserve comparability.
-from batch_exp1_dev_remaining import motion_csv, count_csv, ROIS
+from batch_exp1_dev_remaining import ROIS, count_csv, motion_csv
 
-SESSIONS = tuple(
-    f"D{d:02d}_P{p}_04" for d in (1, 2) for p in (1, 2, 3)
-)
+SESSIONS = tuple(f"D{d:02d}_P{p}_04" for d in (1, 2) for p in (1, 2, 3))
 
 
 def read(path: Path) -> list[dict]:
@@ -36,8 +35,13 @@ def read(path: Path) -> list[dict]:
 def atomic_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", newline="", suffix=".csv", prefix=".tmp_",
-        dir=path.parent, delete=False
+        "w",
+        encoding="utf-8",
+        newline="",
+        suffix=".csv",
+        prefix=".tmp_",
+        dir=path.parent,
+        delete=False,
     ) as f:
         temp = Path(f.name)
         try:
@@ -130,7 +134,9 @@ def process(root: Path, video_dir: Path, session: str) -> tuple[int, int, int, i
         raise RuntimeError(f"손/움직임 프레임 수 불일치: {hn} vs {mn}")
 
     if state.exists() and requests.exists():
-        sn = count_csv(state, ("frame", "timestamp_ms", "hand_detected", "motion_active", "change_ratio"))
+        sn = count_csv(
+            state, ("frame", "timestamp_ms", "hand_detected", "motion_active", "change_ratio")
+        )
         if sn != nframes:
             raise RuntimeError(f"v3 상태 CSV가 불완전합니다: {state} ({sn}/{nframes})")
         print("  v3 결과 재사용", flush=True)
@@ -140,28 +146,70 @@ def process(root: Path, video_dir: Path, session: str) -> tuple[int, int, int, i
         print("  v3 상태 머신 처리 중", flush=True)
         container.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".v3_", dir=container) as temp:
-            run(str(root / "scripts/state_machine_change_guard_v3.py"),
-                "--video", str(video), "--hand", str(hand), "--motion", str(motion),
-                "--output", temp, "--roi", *map(str, roi),
-                "--hold-ms", "700", "--stable-frames", "10",
-                "--deferred-quiet-ms", "300", "--min-change-ratio", "0.010")
+            run(
+                str(root / "scripts/state_machine_change_guard_v3.py"),
+                "--video",
+                str(video),
+                "--hand",
+                str(hand),
+                "--motion",
+                str(motion),
+                "--output",
+                temp,
+                "--roi",
+                *map(str, roi),
+                "--hold-ms",
+                "700",
+                "--stable-frames",
+                "10",
+                "--deferred-quiet-ms",
+                "300",
+                "--min-change-ratio",
+                "0.010",
+            )
             v3dir.mkdir(parents=True, exist_ok=True)
             for source in Path(temp).glob("*.csv"):
                 os.replace(source, v3dir / source.name)
 
     if not fast.exists():
-        run(str(root / "experiments/exp1_judge/exp1_fast_boundary_probe.py"),
-            "--state", str(state), "--output", str(fast),
-            "--exit-ms", "230", "--quiet-frames", "5", "--hand-confirm", "3",
-            "--min-change", "0.010", "--min-gap-ms", "700")
+        run(
+            str(root / "experiments/exp1_judge/exp1_fast_boundary_probe.py"),
+            "--state",
+            str(state),
+            "--output",
+            str(fast),
+            "--exit-ms",
+            "230",
+            "--quiet-frames",
+            "5",
+            "--hand-confirm",
+            "3",
+            "--min-change",
+            "0.010",
+            "--min-gap-ms",
+            "700",
+        )
     else:
         print("  FAST 후보 재사용", flush=True)
 
     if not fused.exists():
-        run(str(root / "experiments/exp1_judge/exp1_v4_confirm_candidates.py"),
-            "--state", str(state), "--fast", str(fast), "--v3", str(requests),
-            "--output-dir", str(v4dir),
-            "--confirm-ms", "180", "--min-change", "0.010", "--dedup-ms", "1000")
+        run(
+            str(root / "experiments/exp1_judge/exp1_v4_confirm_candidates.py"),
+            "--state",
+            str(state),
+            "--fast",
+            str(fast),
+            "--v3",
+            str(requests),
+            "--output-dir",
+            str(v4dir),
+            "--confirm-ms",
+            "180",
+            "--min-change",
+            "0.010",
+            "--dedup-ms",
+            "1000",
+        )
     else:
         print("  v4 후보 재사용", flush=True)
 
@@ -187,8 +235,11 @@ def process(root: Path, video_dir: Path, session: str) -> tuple[int, int, int, i
                 row["source"] = "V3_ONLY_GUARDED"
             final.append(row)
         final.sort(key=lambda x: float(x["time_s"]))
-        atomic_csv(guarded, final,
-                   ["time_s", "source", "fast_time_s", "v3_time_s", "status", "original_time_s"])
+        atomic_csv(
+            guarded,
+            final,
+            ["time_s", "source", "fast_time_s", "v3_time_s", "status", "original_time_s"],
+        )
         atomic_csv(v41dir / "withheld.csv", withheld, ["time_s", "reason"])
     else:
         print("  v4.1 후보 재사용", flush=True)
@@ -203,8 +254,9 @@ def process(root: Path, video_dir: Path, session: str) -> tuple[int, int, int, i
 def main() -> None:
     parser = argparse.ArgumentParser(description="D2 test rep04 CSV-only offline pipeline")
     parser.add_argument("--only", choices=SESSIONS, help="시범 실행할 영상 하나")
-    parser.add_argument("--video-dir", type=Path,
-                        default=Path.home() / "Downloads/AssembleGuide_D2/d2_top")
+    parser.add_argument(
+        "--video-dir", type=Path, default=Path.home() / "Downloads/AssembleGuide_D2/d2_top"
+    )
     args = parser.parse_args()
     root = Path.cwd()
     required = [
@@ -224,10 +276,12 @@ def main() -> None:
     for i, session in enumerate(names, 1):
         print(f"\n[{i}/{len(names)}] {session}", flush=True)
         nframes, n3, n4, n41 = process(root, args.video_dir.expanduser(), session)
-        results.append(dict(session=session, frames=nframes, v3=n3, v4=n4, v4_1=n41,
-                            gt_checked="NO"))
-    summary_name = (f"test_processing_summary_{args.only}.csv"
-                    if args.only else "test_processing_summary.csv")
+        results.append(
+            dict(session=session, frames=nframes, v3=n3, v4=n4, v4_1=n41, gt_checked="NO")
+        )
+    summary_name = (
+        f"test_processing_summary_{args.only}.csv" if args.only else "test_processing_summary.csv"
+    )
     out = root / "results/exp1/test" / summary_name
     atomic_csv(out, results, ["session", "frames", "v3", "v4", "v4_1", "gt_checked"])
     print("\n완료. 요약:", out, flush=True)

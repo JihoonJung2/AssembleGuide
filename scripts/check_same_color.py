@@ -4,8 +4,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-
 from check_geometry import make_scene
+
 from assembleguide.geometry import observe_geometry
 
 
@@ -53,20 +53,11 @@ def main():
             print("Raw angle:", result.angle_deg)
             print("Detected area:", result.area_mm2)
 
-            area_ratio = (
-                result.area_mm2 / expected_area
-            ) * 100
+            area_ratio = (result.area_mm2 / expected_area) * 100
 
-            print(
-                f"Detected area ratio: "
-                f"{area_ratio:.2f}%"
-            )
+            print(f"Detected area ratio: " f"{area_ratio:.2f}%")
 
-            mask = (
-                result.block.region.mask.astype(
-                    np.uint8
-                ) * 255
-            )
+            mask = result.block.region.mask.astype(np.uint8) * 255
 
             cv2.imwrite(
                 str(output_dir / f"{name}_mask.png"),
@@ -77,19 +68,14 @@ def main():
             print("TOP block: NOT DETECTED")
 
         if result.center_mm is not None:
-            error = np.linalg.norm(
-                np.array(result.center_mm)
-                - expected_center
-            )
+            error = np.linalg.norm(np.array(result.center_mm) - expected_center)
 
             print(
                 "Corrected center:",
                 result.center_mm,
             )
 
-            print(
-                f"Position error: {error:.3f} mm"
-            )
+            print(f"Position error: {error:.3f} mm")
 
             if error <= 4.0:
                 print("POSITION CHECK: PASS")

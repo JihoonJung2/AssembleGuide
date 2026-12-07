@@ -8,8 +8,8 @@ import cv2
 import numpy as np
 
 from assembleguide.board.pose import (
-    load_board,
     _detector,
+    load_board,
 )
 
 
@@ -28,10 +28,7 @@ class BoardPose3D:
 
     @property
     def ok(self) -> bool:
-        return (
-            self.rvec is not None
-            and self.tvec is not None
-        )
+        return self.rvec is not None and self.tvec is not None
 
 
 def solve_board_pose(
@@ -41,13 +38,9 @@ def solve_board_pose(
 ) -> BoardPose3D:
     """Estimate board-to-camera rotation and translation."""
 
-    obj = np.asarray(
-        object_points, dtype=np.float64
-    ).reshape(-1, 3)
+    obj = np.asarray(object_points, dtype=np.float64).reshape(-1, 3)
 
-    img = np.asarray(
-        image_points, dtype=np.float64
-    ).reshape(-1, 2)
+    img = np.asarray(image_points, dtype=np.float64).reshape(-1, 2)
 
     if len(obj) != len(img):
         raise ValueError("Point counts must match")
@@ -68,9 +61,7 @@ def solve_board_pose(
 
     rotation, _ = cv2.Rodrigues(rvec)
 
-    camera_points = (
-        rotation @ obj.T + tvec.reshape(3, 1)
-    )
+    camera_points = rotation @ obj.T + tvec.reshape(3, 1)
 
     if np.any(camera_points[2] <= 0):
         return BoardPose3D()
@@ -87,9 +78,7 @@ def solve_board_pose(
 
     error = projected - img
 
-    rmse = np.sqrt(
-        np.mean(np.sum(error ** 2, axis=1))
-    )
+    rmse = np.sqrt(np.mean(np.sum(error**2, axis=1)))
 
     return BoardPose3D(
         rvec=rvec,
@@ -112,9 +101,7 @@ def estimate_pose3d(
     if frame.ndim == 2:
         gray = frame
     else:
-        gray = cv2.cvtColor(
-            frame, cv2.COLOR_BGR2GRAY
-        )
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
     if pad_px:
         gray = cv2.copyMakeBorder(
@@ -127,9 +114,7 @@ def estimate_pose3d(
             value=255,
         )
 
-    detector = _detector(
-        board["aruco"]["dict"]
-    )
+    detector = _detector(board["aruco"]["dict"])
 
     corners, ids, _ = detector.detectMarkers(gray)
 
@@ -138,9 +123,7 @@ def estimate_pose3d(
     image_points = []
 
     if ids is not None:
-        for corner, marker_id in zip(
-            corners, ids.ravel(), strict=True
-        ):
+        for corner, marker_id in zip(corners, ids.ravel(), strict=True):
             marker_id = int(marker_id)
 
             if marker_id not in board["marker_corners_mm"]:
@@ -151,22 +134,16 @@ def estimate_pose3d(
 
             xy = board["marker_corners_mm"][marker_id]
 
-            xyz = np.column_stack(
-                (xy, np.zeros(len(xy)))
-            )
+            xyz = np.column_stack((xy, np.zeros(len(xy))))
 
             object_points.append(xyz)
 
-            image_points.append(
-                corner[0] - pad_px
-            )
+            image_points.append(corner[0] - pad_px)
 
             found.append(marker_id)
 
     if len(found) < min_markers:
-        return BoardPose3D(
-            markers=tuple(sorted(found))
-        )
+        return BoardPose3D(markers=tuple(sorted(found)))
 
     result = solve_board_pose(
         np.concatenate(object_points),
@@ -189,9 +166,7 @@ def project_board_points(
     if not pose.ok:
         raise ValueError("3D board pose unavailable")
 
-    points = np.asarray(
-        points_xyz, dtype=np.float64
-    ).reshape(-1, 3)
+    points = np.asarray(points_xyz, dtype=np.float64).reshape(-1, 3)
 
     if len(points) == 0:
         raise ValueError("No points to project")
@@ -207,10 +182,7 @@ def project_board_points(
 
     rotation, _ = cv2.Rodrigues(pose.rvec)
 
-    camera_points = (
-        rotation @ points.T
-        + pose.tvec.reshape(3, 1)
-    )
+    camera_points = rotation @ points.T + pose.tvec.reshape(3, 1)
 
     if not np.all(np.isfinite(camera_points)):
         raise ValueError("Invalid camera points")
@@ -264,9 +236,7 @@ def pixel_to_board(
     if not np.all(np.isfinite(pose.tvec)):
         raise ValueError("Invalid translation")
 
-    pixel = np.asarray(
-        pixel_xy, dtype=np.float64
-    ).reshape(1, 1, 2)
+    pixel = np.asarray(pixel_xy, dtype=np.float64).reshape(1, 1, 2)
 
     normalized = cv2.undistortPoints(
         pixel,
@@ -274,19 +244,17 @@ def pixel_to_board(
         camera.dist_coeffs,
     ).reshape(2)
 
-    ray_camera = np.array([
-        normalized[0],
-        normalized[1],
-        1.0,
-    ])
-
-    rotation, _ = cv2.Rodrigues(
-        pose.rvec
+    ray_camera = np.array(
+        [
+            normalized[0],
+            normalized[1],
+            1.0,
+        ]
     )
 
-    origin = (
-        -rotation.T @ pose.tvec.reshape(3)
-    )
+    rotation, _ = cv2.Rodrigues(pose.rvec)
+
+    origin = -rotation.T @ pose.tvec.reshape(3)
 
     direction = rotation.T @ ray_camera
 
@@ -295,9 +263,7 @@ def pixel_to_board(
 
     target_z = -height_mm
 
-    scale = (
-        target_z - origin[2]
-    ) / direction[2]
+    scale = (target_z - origin[2]) / direction[2]
 
     if scale <= 0:
         raise ValueError("Intersection behind camera")
@@ -332,7 +298,4 @@ def layer_top_height(
     if not np.isfinite(plate_surface_z_mm):
         raise ValueError("Invalid plate surface height")
 
-    return (
-        plate_surface_z_mm
-        + layer * block_height_mm
-    )
+    return plate_surface_z_mm + layer * block_height_mm

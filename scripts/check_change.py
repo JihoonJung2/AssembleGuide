@@ -20,31 +20,21 @@ def make_frame(grid):
 
     pw, ph = grid.plate_mm
 
-    u0, v0 = map(
-        round, grid.mm_to_px(0, 0)
-    )
+    u0, v0 = map(round, grid.mm_to_px(0, 0))
 
-    u1, v1 = map(
-        round, grid.mm_to_px(pw, ph)
-    )
+    u1, v1 = map(round, grid.mm_to_px(pw, ph))
 
     frame[v0:v1, u0:u1] = (0, 150, 0)
 
     return frame
 
 
-def add_block(
-    frame, grid, x, y, w, h, color
-):
+def add_block(frame, grid, x, y, w, h, color):
     output = frame.copy()
 
-    u0, v0 = map(
-        round, grid.mm_to_px(x, y)
-    )
+    u0, v0 = map(round, grid.mm_to_px(x, y))
 
-    u1, v1 = map(
-        round, grid.mm_to_px(x + w, y + h)
-    )
+    u1, v1 = map(round, grid.mm_to_px(x + w, y + h))
 
     output[v0:v1, u0:u1] = color
 
@@ -72,13 +62,9 @@ def visualize(frame, result, grid):
     else:
         x0, y0, x1, y1 = result.region.bbox_mm
 
-        u0, v0 = map(
-            round, grid.mm_to_px(x0, y0)
-        )
+        u0, v0 = map(round, grid.mm_to_px(x0, y0))
 
-        u1, v1 = map(
-            round, grid.mm_to_px(x1, y1)
-        )
+        u1, v1 = map(round, grid.mm_to_px(x1, y1))
 
         cv2.rectangle(
             output,
@@ -90,9 +76,7 @@ def visualize(frame, result, grid):
 
         cx, cy = result.center_mm
 
-        u, v = map(
-            round, grid.mm_to_px(cx, cy)
-        )
+        u, v = map(round, grid.mm_to_px(cx, cy))
 
         cv2.drawMarker(
             output,
@@ -111,10 +95,7 @@ def visualize(frame, result, grid):
 
             rad = np.deg2rad(angle)
 
-            length = (
-                result.size_mm[0]
-                * grid.px_per_mm / 2
-            )
+            length = result.size_mm[0] * grid.px_per_mm / 2
 
             dx = round(length * np.cos(rad))
             dy = round(length * np.sin(rad))
@@ -163,32 +144,52 @@ def main():
     empty = make_frame(grid)
 
     horizontal = add_block(
-        empty, grid,
-        32, 16, 64, 32,
+        empty,
+        grid,
+        32,
+        16,
+        64,
+        32,
         (0, 0, 255),
     )
 
     vertical = add_block(
-        empty, grid,
-        32, 16, 32, 64,
+        empty,
+        grid,
+        32,
+        16,
+        32,
+        64,
         (255, 0, 0),
     )
 
     existing = add_block(
-        empty, grid,
-        0, 0, 128, 32,
+        empty,
+        grid,
+        0,
+        0,
+        128,
+        32,
         (0, 255, 255),
     )
 
     new_small = add_block(
-        existing, grid,
-        144, 48, 32, 32,
+        existing,
+        grid,
+        144,
+        48,
+        32,
+        32,
         (255, 0, 0),
     )
 
     shadow = add_block(
-        empty, grid,
-        32, 16, 64, 32,
+        empty,
+        grid,
+        32,
+        16,
+        64,
+        32,
         (0, 80, 0),
     )
 
@@ -205,9 +206,7 @@ def main():
     output_dir.mkdir(parents=True, exist_ok=True)
 
     for name, ref, cur in cases:
-        result = observe_new_block(
-            ref, cur, grid
-        )
+        result = observe_new_block(ref, cur, grid)
 
         output = visualize(cur, result, grid)
 
@@ -231,9 +230,7 @@ def main():
                 cv2.COLOR_RGB2BGR,
             )
 
-            crop_path = (
-                output_dir / f"{name}_crop.png"
-            )
+            crop_path = output_dir / f"{name}_crop.png"
 
             save_image(crop_path, crop_bgr)
 

@@ -9,6 +9,7 @@ Output: results/hand_gt/<video_stem>_hand_gt_manual.csv
 
 This is *independent* manual ground truth: no detector predictions are used.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -18,7 +19,6 @@ import sys
 from pathlib import Path
 
 import cv2
-
 
 HELP_LINES = [
     "SPACE  play/pause     I  hand in     O  hand out",
@@ -35,21 +35,28 @@ def write_csv(output: Path, intervals: list[tuple[int, int]], fps: float, video_
         writer = csv.DictWriter(
             file,
             fieldnames=[
-                "video", "step", "hand_in_frame", "hand_out_frame",
-                "t_hand_in", "t_hand_out", "label_source",
+                "video",
+                "step",
+                "hand_in_frame",
+                "hand_out_frame",
+                "t_hand_in",
+                "t_hand_out",
+                "label_source",
             ],
         )
         writer.writeheader()
         for i, (start, end) in enumerate(intervals, start=1):
-            writer.writerow({
-                "video": video_name,
-                "step": i,
-                "hand_in_frame": start,
-                "hand_out_frame": end,
-                "t_hand_in": f"{start / fps:.3f}",
-                "t_hand_out": f"{end / fps:.3f}",
-                "label_source": "human_video_review",
-            })
+            writer.writerow(
+                {
+                    "video": video_name,
+                    "step": i,
+                    "hand_in_frame": start,
+                    "hand_out_frame": end,
+                    "t_hand_in": f"{start / fps:.3f}",
+                    "t_hand_out": f"{end / fps:.3f}",
+                    "label_source": "human_video_review",
+                }
+            )
     os.replace(temp, output)
 
 
@@ -73,7 +80,9 @@ def make_view(frame, idx, fps, nframes, intervals, open_in, playing, msg):
     ]
     for i, line in enumerate(rows):
         clr = (120, 255, 120) if i == 1 and open_in is not None else (235, 235, 235)
-        cv2.putText(canvas, line, (12, 24 + 25 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.51, clr, 1, cv2.LINE_AA)
+        cv2.putText(
+            canvas, line, (12, 24 + 25 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.51, clr, 1, cv2.LINE_AA
+        )
     # Timeline at bottom, for a quick overview of completed intervals.
     if nframes > 1:
         y = banner + vh - 7
@@ -94,7 +103,11 @@ def make_view(frame, idx, fps, nframes, intervals, open_in, playing, msg):
 def main() -> int:
     parser = argparse.ArgumentParser(description="Keyboard hand-interval video annotation")
     parser.add_argument("video", type=Path)
-    parser.add_argument("--output", type=Path, help="Custom CSV path; default results/hand_gt/<video>_hand_gt_manual.csv")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="Custom CSV path; default results/hand_gt/<video>_hand_gt_manual.csv",
+    )
     args = parser.parse_args()
     video = args.video.expanduser().resolve()
     if not video.is_file():
@@ -130,7 +143,9 @@ def main() -> int:
         cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
     except cv2.error as e:
         cap.release()
-        raise RuntimeError("OpenCV 창을 만들 수 없습니다. GUI가 있는 OpenCV 패키지가 필요합니다.") from e
+        raise RuntimeError(
+            "OpenCV 창을 만들 수 없습니다. GUI가 있는 OpenCV 패키지가 필요합니다."
+        ) from e
 
     intervals: list[tuple[int, int]] = []
     open_in: int | None = None
@@ -237,15 +252,38 @@ def main() -> int:
                 else:
                     print("No intervals to save.")
                 return 0
-            elif key in (ord("j"), ord("J"), ord(","), ord("a"), ord("A"), ord("z"), ord("Z"), ord("l"), ord("L"), ord("."), ord("d"), ord("D"), ord("c"), ord("C")):
+            elif key in (
+                ord("j"),
+                ord("J"),
+                ord(","),
+                ord("a"),
+                ord("A"),
+                ord("z"),
+                ord("Z"),
+                ord("l"),
+                ord("L"),
+                ord("."),
+                ord("d"),
+                ord("D"),
+                ord("c"),
+                ord("C"),
+            ):
                 playing = False
                 jumps = {
-                    ord("j"):-1, ord("J"):-1, ord(","):-1,
-                    ord("l"):1, ord("L"):1, ord("."):1,
-                    ord("a"):-max(1,round(fps*.5)), ord("A"):-max(1,round(fps*.5)),
-                    ord("d"):max(1,round(fps*.5)), ord("D"):max(1,round(fps*.5)),
-                    ord("z"):-max(1,round(fps*3)), ord("Z"):-max(1,round(fps*3)),
-                    ord("c"):max(1,round(fps*3)), ord("C"):max(1,round(fps*3)),
+                    ord("j"): -1,
+                    ord("J"): -1,
+                    ord(","): -1,
+                    ord("l"): 1,
+                    ord("L"): 1,
+                    ord("."): 1,
+                    ord("a"): -max(1, round(fps * 0.5)),
+                    ord("A"): -max(1, round(fps * 0.5)),
+                    ord("d"): max(1, round(fps * 0.5)),
+                    ord("D"): max(1, round(fps * 0.5)),
+                    ord("z"): -max(1, round(fps * 3)),
+                    ord("Z"): -max(1, round(fps * 3)),
+                    ord("c"): max(1, round(fps * 3)),
+                    ord("C"): max(1, round(fps * 3)),
                 }
                 idx = max(0, min(nframes - 1, idx + jumps[key]))
                 force_seek = True

@@ -7,16 +7,16 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from assembleguide.ar.overlay import project_points
 from assembleguide.board.pose import RectifyGrid
 from assembleguide.board.pose3d import (
-    CameraIntrinsics,
     BoardPose3D,
-    pixel_to_board,
+    CameraIntrinsics,
     layer_top_height,
+    pixel_to_board,
 )
-from assembleguide.common.types import BoardPose
 from assembleguide.change.block import BlockObservation
-from assembleguide.ar.overlay import project_points
+from assembleguide.common.types import BoardPose
 
 
 @dataclass
@@ -71,24 +71,24 @@ def correct_block_geometry(
         if len(points) < 3:
             continue
 
-        points_mm = np.array([
-            grid.px_to_mm(float(x), float(y))
-            for x, y in points
-        ], dtype=np.float64)
-
-        pixels = project_points(
-            points_mm, pose
+        points_mm = np.array(
+            [grid.px_to_mm(float(x), float(y)) for x, y in points], dtype=np.float64
         )
 
-        corrected = np.array([
-            pixel_to_board(
-                tuple(pixel),
-                height,
-                pose3d,
-                camera,
-            )
-            for pixel in pixels
-        ], dtype=np.float32)
+        pixels = project_points(points_mm, pose)
+
+        corrected = np.array(
+            [
+                pixel_to_board(
+                    tuple(pixel),
+                    height,
+                    pose3d,
+                    camera,
+                )
+                for pixel in pixels
+            ],
+            dtype=np.float32,
+        )
 
         if not np.all(np.isfinite(corrected)):
             raise ValueError("Invalid corrected contour")
