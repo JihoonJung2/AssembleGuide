@@ -16,6 +16,13 @@ class LayerConfig:
     tolerance_mm: float = 6.0
     diff_thresh: int = 25
     min_area_px: int = 100
+    use_color_filter: bool = False
+    sat_min: int = 70
+    val_min: int = 50
+    shadow_hue_tol: int = 5
+    shadow_sat_tol: int = 25
+    base_x: float = 0.0
+    base_y_slope: float = 0.0
 
 
 @dataclass
@@ -71,6 +78,55 @@ def estimate_layer(
         diff >= cfg.diff_thresh
     ).astype(np.uint8) * 255
 
+    if cfg.use_color_filter:
+        ref_hsv = cv2.cvtColor(
+            ref_frame, cv2.COLOR_BGR2HSV
+        ).astype(np.int16)
+
+        cur_hsv = cv2.cvtColor(
+            cur_frame, cv2.COLOR_BGR2HSV
+        ).astype(np.int16)
+
+        h = cur_hsv[..., 0]
+        s = cur_hsv[..., 1]
+        v = cur_hsv[..., 2]
+
+        red = (h <= 12) | (h >= 165)
+        blue = (h >= 90) & (h <= 135)
+        yellow = (h >= 15) & (h <= 35)
+
+        color_mask = (
+            (red | blue | yellow)
+            & (s >= cfg.sat_min)
+            & (v >= cfg.val_min)
+        )
+
+        hue_diff = np.abs(
+            ref_hsv[..., 0] - h
+        )
+
+        hue_diff = np.minimum(
+            hue_diff, 180 - hue_diff
+        )
+
+        sat_diff = np.abs(
+            ref_hsv[..., 1] - s
+        )
+
+        same_color = (
+            (hue_diff <= cfg.shadow_hue_tol)
+            & (sat_diff <= cfg.shadow_sat_tol)
+            & (ref_hsv[..., 1] >= cfg.sat_min)
+            & (ref_hsv[..., 2] >= cfg.val_min)
+        )
+
+        valid = color_mask & ~same_color
+
+        mask = cv2.bitwise_and(
+            mask,
+            valid.astype(np.uint8) * 255,
+        )
+
     if roi is not None:
         x0, y0, x1, y1 = roi
 
@@ -119,8 +175,13 @@ def estimate_layer(
         int, stats[index, :4]
     )
 
+    local_base_y = (
+        cfg.base_y
+        + cfg.base_y_slope * (x - cfg.base_x)
+    )
+
     height_mm = (
-        cfg.base_y - y
+        local_base_y - y
     ) / cfg.px_per_mm
 
     layer = classify_height(

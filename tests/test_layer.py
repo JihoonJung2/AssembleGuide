@@ -156,3 +156,160 @@ def test_frame_size_mismatch():
 
     with pytest.raises(ValueError):
         estimate_layer(ref, cur, cfg)
+
+
+def make_color_config():
+    return LayerConfig(
+        base_y=300,
+        px_per_mm=5,
+        use_color_filter=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "color",
+    [(0, 0, 255), (255, 0, 0), (0, 255, 255)],
+)
+def test_color_filter_layer1(color):
+    cfg = make_color_config()
+    ref = make_frame()
+    cur = add_block(ref, 1, color)
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer == 1
+    assert result.reason == "ok"
+
+
+def test_color_filter_layer2():
+    cfg = make_color_config()
+    ref = add_block(make_frame(), 1, (0, 0, 255))
+    cur = add_block(ref, 2, (255, 0, 0))
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer == 2
+
+
+def test_color_filter_gray_shadow():
+    cfg = make_color_config()
+    ref = make_frame()
+    cur = ref.copy()
+
+    cur[100:280, 100:500] = (100, 100, 100)
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer is None
+    assert result.reason == "no_change"
+
+
+def test_color_filter_existing_block_shadow():
+    cfg = make_color_config()
+    ref = add_block(make_frame(), 1, (0, 0, 255))
+    cur = ref.copy()
+
+    cur[204:300, 200:360] = (0, 0, 130)
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer is None
+    assert result.reason == "no_change"
+
+
+def test_color_filter_new_block_with_shadow():
+    cfg = make_color_config()
+    ref = make_frame()
+    cur = add_block(ref, 1, (255, 0, 0))
+
+    cur[20:180, 100:500] = (100, 100, 100)
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer == 1
+    assert result.bbox == (200, 204, 160, 96)
+
+
+def test_color_filter_green_excluded():
+    cfg = make_color_config()
+    ref = make_frame()
+    cur = add_block(ref, 1, (0, 255, 0))
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer is None
+
+
+def test_color_filter_same_color_stack():
+    cfg = make_color_config()
+    ref = add_block(make_frame(), 1, (0, 0, 255))
+    cur = add_block(ref, 2, (0, 0, 255))
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer == 2
+
+
+@pytest.mark.parametrize("x", [100, 250, 400])
+@pytest.mark.parametrize("layer", [1, 2])
+def test_position_dependent_height(x, layer):
+    cfg = LayerConfig(
+        base_y=300,
+        px_per_mm=5,
+        base_x=100,
+        base_y_slope=0.15,
+    )
+
+    ref = make_frame()
+    cur = ref.copy()
+
+    local_base_y = (
+        cfg.base_y
+        + cfg.base_y_slope * (x - cfg.base_x)
+    )
+
+    top = round(
+        local_base_y
+        - layer * cfg.block_height_mm * cfg.px_per_mm
+    )
+
+    bottom = top + 96
+
+    cur[top:bottom, x:x+100] = (255, 0, 0)
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer == layer
+    assert result.reason == "ok"
+
+    expected_height = layer * cfg.block_height_mm
+
+    assert result.height_mm == pytest.approx(
+        expected_height, abs=0.2
+    )
+
+
+def test_position_correction_recovers_layer1():
+    ref = make_frame()
+    cur = ref.copy()
+
+    cur[249:345, 400:500] = (255, 0, 0)
+
+    baseline = LayerConfig(
+        base_y=300,
+        px_per_mm=5,
+    )
+
+    corrected = LayerConfig(
+        base_y=300,
+        px_per_mm=5,
+        base_x=100,
+        base_y_slope=0.15,
+    )
+
+    before = estimate_layer(ref, cur, baseline)
+    after = estimate_layer(ref, cur, corrected)
+
+    assert before.layer is None
+    assert after.layer == 1
+    assert after.height_mm == pytest.approx(19.2)
