@@ -109,8 +109,12 @@ def extract_geometry(
     region: ChangeRegion,
     grid: RectifyGrid,
     square_ratio: float = 1.15,
+    crop_margin_mm: float = 0.0,
 ) -> BlockObservation:
-    """Extract center, orientation, size and RGB crop."""
+    """Extract center, orientation, size and RGB crop.
+
+    crop_margin_mm: 크롭을 블록 둘레로 이만큼 넓힘. 등록 사진(D1 크롭, 여백 8 mm)과 같은 모양으로 맞추기용.
+    """
 
     mask = region.mask.astype(np.uint8)
 
@@ -147,9 +151,10 @@ def extract_geometry(
 
     x, y, bw, bh = cv2.boundingRect(points)
 
+    pad = round(crop_margin_mm * grid.px_per_mm)
     crop_bgr = frame[
-        y : y + bh,
-        x : x + bw,
+        max(0, y - pad) : y + bh + pad,
+        max(0, x - pad) : x + bw + pad,
     ].copy()
 
     crop = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB)
@@ -171,9 +176,14 @@ def observe_new_block(
 ) -> BlockObservation | None:
     """Detect a new block and extract its geometry."""
 
+    if cfg is None:
+        cfg = load_change_config()
+
     region = find_new_block(ref_img, cur_img, grid, cfg)
 
     if region is None:
         return None
 
-    return extract_geometry(cur_img, region, grid)
+    return extract_geometry(
+        cur_img, region, grid, crop_margin_mm=float(cfg.get("crop_margin_mm", 0.0))
+    )

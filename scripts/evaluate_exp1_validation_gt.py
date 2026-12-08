@@ -14,6 +14,7 @@ No algorithm parameters are changed. Rep04 test data are not used.
 
 from __future__ import annotations
 
+import argparse
 import csv
 from pathlib import Path
 from statistics import mean
@@ -182,4 +183,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # 옵션 없음: --help 는 설명만 보여주고 끝냄 (실수로 실행돼 결과 파일을 쓰지 않게)
+    argparse.ArgumentParser(description=__doc__).parse_args()
     main()

@@ -12,8 +12,8 @@ import json
 import math
 import os
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+
+from assembleguide.common.api_client import request
 
 ROOT = Path(__file__).resolve().parent
 RUN = ROOT / "runs/integration/sync_check_1300"
@@ -97,22 +97,6 @@ def prepare(geometry, verify):
             }
         )
     return items
-
-
-def request(base, path, body=None):
-    data = None if body is None else json.dumps(body, allow_nan=False).encode("utf-8")
-    req = Request(
-        base + path, data=data, headers={"Content-Type": "application/json"} if data else {}
-    )
-    try:
-        with urlopen(req, timeout=10) as response:
-            return json.load(response)
-    except HTTPError as e:
-        raise RuntimeError(
-            f'{path}: HTTP {e.code}: {e.read().decode("utf-8", errors="replace")}'
-        ) from e
-    except (URLError, TimeoutError, OSError) as e:
-        raise RuntimeError(f"{path}: {e}") from e
 
 
 def main():

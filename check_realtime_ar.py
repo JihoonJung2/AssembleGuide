@@ -121,8 +121,8 @@ def main():
     from assembleguide.board.pose import estimate_pose
     from assembleguide.board.pose3d import CameraIntrinsics
     from assembleguide.common.design import load_blocks, load_design, resolve
+    from assembleguide.common.imageio import save_frame
     from assembleguide.geometry import GeometryObservation, render_guidance
-    from check_d2_ar import save_frame
 
     cal = yaml.safe_load(a.calibration.read_text(encoding="utf-8-sig"))
     z = a.plate_surface_z_mm if a.plate_surface_z_mm is not None else cal.get("plate_surface_z_mm")

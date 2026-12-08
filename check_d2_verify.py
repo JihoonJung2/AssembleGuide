@@ -11,6 +11,8 @@ import math
 import sys
 from pathlib import Path
 
+from assembleguide.verify.placement import orientation, snap
+
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -30,29 +32,6 @@ def number(row, key):
         return None
     val = float(v)
     return val if math.isfinite(val) else None
-
-
-def orientation(angle, block, angle_tol):
-    if block["w"] == block["h"]:
-        return None, 0
-    if angle is None:
-        return None, None
-    a = angle % 180
-    d0, d90 = min(a, 180 - a), abs(a - 90)
-    if min(d0, d90) > angle_tol:
-        return None, None
-    rot = 0 if d0 <= d90 else 90
-    return rot, rot
-
-
-def snap(cx, cy, sx, sy, stud_mm, tol):
-    if cx is None or cy is None:
-        return None, None
-    x, y = cx / stud_mm - sx / 2, cy / stud_mm - sy / 2
-    ix, iy = round(x), round(y)
-    if max(abs(x - ix), abs(y - iy)) > tol:
-        return None, None
-    return ix, iy
 
 
 def main():

@@ -86,13 +86,18 @@ CLI로 돌리려면 `kaggle/exp2_backbone/kernel-metadata.json`의 `id`에 Kaggl
 ## 실행
 
 ```bash
-# 메인 앱 (카메라 번호 또는 영상 파일)
-python -m assembleguide.app --top 0 --side 1 --design designs/D01.json
-python -m assembleguide.app --top data/d2/D02_P1_01_TOP.mp4 --side data/d2/D02_P1_01_SIDE.mp4 --design designs/D02.json
+# 메인 앱 (녹화 영상 재생). 인자 없이 실행하면 영상 고르는 창이 뜬다
+python -m assembleguide.app
+python -m assembleguide.app --self-test
 
-# 모듈별 단독 데모
-python -m assembleguide.hand.demo --video x.mp4
+# 1) 첫 화면 저장해서 판이 비었는지 확인 → 2) 확인했으면 실행
+python -m assembleguide.app --top D01_P1_01_TOP.mp4 --side D01_P1_01_SIDE.mp4 --model hand_landmarker.task --plate-surface-z-mm 0 --inspect-start start.jpg
+python -m assembleguide.app --top D01_P1_01_TOP.mp4 --side D01_P1_01_SIDE.mp4 --model hand_landmarker.task --plate-surface-z-mm 0 --confirm-empty-start --preview
 ```
+
+- 설계는 세션 이름 앞부분(`D01_P1_01` → `designs/D01.json`), 측면 시간 차이는 `configs/calibration/d2.yaml` 의 `side_offset_s`. 없는 세션은 `--side-offset` 으로.
+- 판정 설정은 `configs/default.yaml` (`judge`, `realtime`, `layer`, `recog`). 결과 폴더의 `realtime_summary.json` 에 어떤 설정으로 돌았는지 기록된다.
+- 웹캠 입력(카메라 번호)은 아직 앱에 연결 안 됨 (`common/video_source.py` 의 `PairedWebcamSource` 는 있음). 자세한 건 `docs/realtime_integration.md`.
 
 > 코드 작성 중. 명령 인자는 구현에 맞춰 갱신한다.
 

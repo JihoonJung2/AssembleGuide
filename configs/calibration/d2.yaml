@@ -5,6 +5,8 @@ top:
   resolution_wh: [1080, 1920]
   camera_matrix: [[1200.0, 0.0, 540.0], [0.0, 1200.0, 960.0], [0.0, 0.0, 1.0]]
   dist_coeffs: [0, 0, 0, 0, 0]
+  # 손·움직임 판단 ROI (상단 원본 픽셀 x1,y1,x2,y2). 기존 앱에 박혀 있던 값, D2 폰 영상 기준
+  motion_roi: [324, 216, 726, 1015]
 side:
   resolution_wh: [1920, 1080]
   base_y: 470.0
@@ -15,3 +17,8 @@ side:
 # Not supplied by A; 0.0 is the existing function default, NOT a measurement.
 plate_surface_z_mm: null
 max_reprojection_error_px: 2.0
+# 세션별 측면 영상 시간 차이(초, 측면 = 상단 + 이 값). 기존 앱 GUI 에 박혀 있던 추정값.
+# 없는 세션은 --side-offset 으로 직접 준다. 웹캠 동시 녹화로 바꾸면 실측으로 교체
+side_offset_s:
+  D01_P1_01: 1.30
+  D01_P3_04: -1.44

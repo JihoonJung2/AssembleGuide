@@ -1,6 +1,6 @@
 import unittest
 
-from realtime_hand import HandGate
+from assembleguide.hand.gate import HandGate
 
 
 class GateTests(unittest.TestCase):

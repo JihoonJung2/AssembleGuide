@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -49,6 +50,9 @@ class GeometryObservation:
     corrected_area_mm2: float | None = None
     corrected_size_mm: tuple[float, float] | None = None
     corrected_angle_deg: float | None = None
+    # resolve_layer 를 쓰면 여기에 최종 층과 이유 (layer_reason 이 비면 측면 결과 그대로)
+    resolved_layer: int | None = None
+    layer_reason: str = ""
 
     @property
     def ok(self) -> bool:
@@ -56,6 +60,9 @@ class GeometryObservation:
 
     @property
     def layer(self) -> int | None:
+        if self.layer_reason:
+            return self.resolved_layer
+
         if self.layer_result is None:
             return None
 
@@ -136,8 +143,12 @@ def observe_geometry(
     side_roi: tuple[int, int, int, int] | None = None,
     plate_surface_z_mm: float = 0.0,
     max_reprojection_error_px: float = 2.0,
+    resolve_layer: Callable[[BlockObservation, LayerResult], tuple[int | None, str]] | None = None,
 ) -> GeometryObservation:
-    """Observe geometry from synchronized stable frames."""
+    """Observe geometry from synchronized stable frames.
+
+    resolve_layer: (상단 블록, 측면 결과) → (최종 층, 이유). None 이면 측면 결과만 쓴다.
+    """
 
     if grid is None:
         grid = RectifyGrid()
@@ -171,6 +182,11 @@ def observe_geometry(
             result.reason = "no_new_block"
 
         return result
+
+    if resolve_layer is not None:
+        result.resolved_layer, result.layer_reason = resolve_layer(
+            result.block, result.layer_result
+        )
 
     if result.layer is None:
         result.reason = "layer_unknown"

@@ -1,9 +1,14 @@
-"""D01 HD recorded-video UI with original-stroke AR color flashing.
-Preview throttling, hand-only resizing, optional two-view parallel hand detection.
-Original decision rules unchanged; parallel mode must be validated on target hardware.
-All approvals are simulated and server verdicts remain pending. Uses the original
-A/C/B modules and a conservative TOP reverse/residual change check. No automatic
-rollback, no full-board verification, no live webcam validation.
+"""AssembleGuide 실시간 앱 (녹화 영상 재생, HD 화면 + AR 안내).
+
+실행: python -m assembleguide.app (인자 없으면 영상 고르는 창) 또는
+      python -m assembleguide.app --top {세션}_TOP.mp4 --side {세션}_SIDE.mp4 --confirm-empty-start
+
+메인 루프: 손 검출 → 손 빠지고 조용하면 판정 요청 → K프레임 모아 변화 검출·인식·층 → 다수결 → 다음 단계.
+판정 숫자는 configs/default.yaml(judge·realtime·layer·recog), 카메라 값은 configs/calibration/*.yaml.
+
+12/8 app_realtime_ui_hd.py(김두은) 를 옮겨 옴. 같은 계열 옛 앱(app_realtime*.py)은 git 기록에만 남김.
+All approvals are simulated and server verdicts remain pending. No automatic rollback,
+no full-board verification, no live webcam validation.
 """
 
 from __future__ import annotations
@@ -21,8 +26,8 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "src"))
+ROOT = Path(__file__).resolve().parents[2]  # 레포 루트 (src/assembleguide/app.py 기준)
+DEFAULT_CALIBRATION = ROOT / "configs/calibration/d2.yaml"
 
 
 class StableWindow:
@@ -87,7 +92,7 @@ def change_guard(ref_rect, cur_rect, observe):
 def self_test():
     from types import SimpleNamespace as N
 
-    from check_realtime_verify import can_advance
+    from assembleguide.verify.placement import can_advance
 
     def pair(i):
         return N(time_s=i / 30, top=N(index=i))
@@ -350,7 +355,7 @@ def compare_runs(old, new):
     return result
 
 
-WINDOW = "AssembleGuide | D01 demo"
+WINDOW = "AssembleGuide | demo"
 VIEW_W, VIEW_H = 1280, 800
 TOP_BOX = (32, 118, 544, 382)
 DEFAULT_VIEW_SIZE = (1600, 1000)
@@ -721,6 +726,7 @@ def build_user_view(
     plan=(),
     fps=None,
     view_size=(VIEW_W, VIEW_H),
+    design_id="D01",
 ):
     """Display only; never mutates inference frames or decisions."""
     import numpy as np
@@ -774,7 +780,7 @@ def build_user_view(
                 cv2.circle(canvas, pos, rad, tuple(max(0, k - 45) for k in col), 1, cv2.LINE_AA)
 
     label("AssembleGuide", 24, 41, 1.04, white, 2)
-    label("D01  /  RECORDED DEMO  /  NOT LIVE", 480, 38, 0.64, amber)
+    label(f"{design_id}  /  RECORDED DEMO  /  NOT LIVE", 480, 38, 0.64, amber)
     label(f"{fps:.2f} pairs/s" if fps is not None else "-- pairs/s", 1082, 38, 0.58, muted)
     panel(24, 65, 560, 443)
     panel(600, 65, 656, 284)
@@ -809,7 +815,7 @@ def build_user_view(
         label("Place one block at a time", 738, 480, 0.48, muted)
     else:
         label("All steps simulated", 622, 451, 0.75, green, 2)
-    # D01 target schematic, matching TOP camera orientation.
+    # Target schematic (12x6 plate), matching TOP camera orientation.
     gx, gy, cell = 1120, 396, 8
     cv2.rectangle(canvas, (gx, gy), (gx + 6 * cell, gy + 12 * cell), (67, 116, 46), -1)
     for p in plan:
@@ -862,28 +868,32 @@ def build_user_view(
     elif held:
         heading = verdict.replace("_", " ") if kind == "wrong" else "REVIEW / RETRY"
         hint = (
-            "Restore last accepted board."
-            if "reverse_change" in review
+            "Previous step not confirmed. Check it, then lift your hand."
+            if "previous_step" in review
             else (
-                "Remove extra changes; retry one block."
-                if "extra_change" in review
+                "Restore last accepted board."
+                if "reverse_change" in review
                 else (
-                    (
-                        f'Move the { {"B":"blue","R":"red","Y":"yellow"}.get(target.block[0],"required") } block to the highlighted target.'
-                        if target is not None
-                        else "Move block to the highlighted target."
-                    )
-                    if verdict == "WRONG_POSITION"
+                    "Remove extra changes; retry one block."
+                    if "extra_change" in review
                     else (
-                        "Use the required block."
-                        if verdict == "WRONG_BLOCK"
+                        (
+                            f'Move the { {"B":"blue","R":"red","Y":"yellow"}.get(target.block[0],"required") } block to the highlighted target.'
+                            if target is not None
+                            else "Move block to the highlighted target."
+                        )
+                        if verdict == "WRONG_POSITION"
                         else (
-                            "Check the required layer."
-                            if verdict == "WRONG_LAYER"
+                            "Use the required block."
+                            if verdict == "WRONG_BLOCK"
                             else (
-                                "Rotate block to the guided angle."
-                                if verdict == "WRONG_ORIENTATION"
-                                else "Check block, position and height; retry."
+                                "Check the required layer."
+                                if verdict == "WRONG_LAYER"
+                                else (
+                                    "Rotate block to the guided angle."
+                                    if verdict == "WRONG_ORIENTATION"
+                                    else "Check block, position and height; retry."
+                                )
                             )
                         )
                     )
@@ -1147,8 +1157,78 @@ def ui_self_test():
     print("HD UI SELF TEST OK: original-stroke color only, native layout, resize and controls")
 
 
+def later_step_block(obs, plan, accepted: int) -> bool:
+    """K프레임에서 가장 많이 본 블록이 지금 단계 블록이 아니라 뒤 단계 블록인지 (연쇄 오류 방지용)."""
+    ids = Counter(o.brick_id for o in obs if o.change_detected and o.brick_id)
+    if not ids or accepted >= len(plan):
+        return False
+    seen = ids.most_common(1)[0][0]
+    return seen != plan[accepted].block and seen in {q.block for q in plan[accepted + 1 :]}
+
+
+def pick_support(meta_rows: list[dict], block_id: str, shots: int) -> list[dict]:
+    """D1 meta 행 중 블록의 앞쪽 놓기 shots 번에서 크롭 1장씩 (실험 2 'K번 놓기 등록'과 같은 단위)."""
+    picked, seen = [], set()
+    for row in meta_rows:
+        if row["block_id"] != block_id or row["placement"] in seen:
+            continue
+        seen.add(row["placement"])
+        picked.append(row)
+        if len(picked) == shots:
+            break
+    return picked
+
+
+def register_blocks(model, blocks: dict, d1_dir: Path, shots: int, read_image) -> dict:
+    """현장형 등록: 기존 블록은 미리 등록 파일(load_registry), 나머지(새 블록)는 D1 사진 + 실측 면적.
+
+    → {블록 ID: '등록 방법'}. 실험 2 최종 구성(condition base_full)과 같은 방식.
+    """
+    import csv as _csv
+
+    done = {name: "registry" for name in model.load_registry()}
+    with (Path(d1_dir) / "meta.csv").open(encoding="utf-8-sig", newline="") as f:
+        meta = list(_csv.DictReader(f))
+    for block_id in blocks:
+        if block_id in done:
+            continue
+        rows = pick_support(meta, block_id, shots)
+        if len(rows) != shots:
+            raise ValueError(f"{block_id}: D1 등록 사진이 {shots}번 놓기만큼 없음 ({len(rows)})")
+        images = [read_image(Path(d1_dir).parent / r["path"]) for r in rows]
+        model.register(block_id, images, [float(r["area_mm2"]) for r in rows])
+        done[block_id] = f"d1_{shots}shot"
+    return done
+
+
+def session_of(top_path: Path, side_path: Path) -> str:
+    """{세션}_TOP.mp4 · {세션}_SIDE.mp4 → 세션 ID. 이름이 짝이 안 맞으면 ValueError."""
+    top_path, side_path = Path(top_path), Path(side_path)
+    if not top_path.name.endswith("_TOP.mp4"):
+        raise ValueError(f"상단 영상 이름은 {{세션}}_TOP.mp4 여야 함: {top_path.name}")
+    session = top_path.name.removesuffix("_TOP.mp4")
+    if side_path.name != session + "_SIDE.mp4":
+        raise ValueError(
+            f"측면 영상이 같은 세션이 아님: {side_path.name} (기대 {session}_SIDE.mp4)"
+        )
+    return session
+
+
+def load_calibration(path: Path) -> dict:
+    """카메라 보정 YAML 읽기."""
+    import yaml
+
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def default_side_offset(cal: dict, session: str) -> float | None:
+    """보정 파일 side_offset_s 표에서 세션의 측면 시간 차이(초). 없으면 None."""
+    value = (cal.get("side_offset_s") or {}).get(session)
+    return None if value is None else float(value)
+
+
 def launch_gui():
-    """Select one supported recording; inspect first synchronized pair before start."""
+    """Select one recording pair; inspect first synchronized pair before start."""
     import base64
     import tkinter as tk
     from datetime import datetime
@@ -1156,7 +1236,7 @@ def launch_gui():
 
     import cv2
 
-    from video_source import PairedFileSource
+    from assembleguide.common.video_source import PairedFileSource
 
     root = tk.Tk()
     root.title("AssembleGuide | 조립 안내 데모")
@@ -1165,14 +1245,22 @@ def launch_gui():
     fields = ttk.Frame(root, padding=20)
     fields.pack(fill="both", expand=True)
     fields.columnconfigure(1, weight=1)
+    cal = load_calibration(DEFAULT_CALIBRATION)
     top = tk.StringVar(value=os.getenv("FIX_TOP", os.getenv("TOP", "")))
     side = tk.StringVar(value=os.getenv("FIX_SIDE", os.getenv("SIDE", "")))
-    offset = tk.StringVar(value="-1.44" if "P3_04" in top.get() else "1.30")
+    offset = tk.StringVar(value="")
+
+    def fill_offset(top_name):
+        session = Path(top_name).name.removesuffix("_TOP.mp4")
+        known = default_side_offset(cal, session)
+        offset.set("" if known is None else f"{known:.2f}")
+
+    fill_offset(top.get())
     result = []
     ttk.Label(fields, text="AssembleGuide", font=("Segoe UI", 22, "bold")).grid(
         row=0, column=0, columnspan=3, sticky="w"
     )
-    ttk.Label(fields, text="녹화 영상 기반 D01 조립 안내 · 실제 웹캠 모드 아님").grid(
+    ttk.Label(fields, text="녹화 영상 기반 조립 안내 · 실제 웹캠 모드 아님").grid(
         row=1, column=0, columnspan=3, sticky="w", pady=(2, 16)
     )
 
@@ -1183,10 +1271,7 @@ def launch_gui():
         if name:
             var.set(name)
             if is_top:
-                if Path(name).name == "D01_P3_04_TOP.mp4":
-                    offset.set("-1.44")
-                elif Path(name).name == "D01_P1_01_TOP.mp4":
-                    offset.set("1.30")
+                fill_offset(name)
 
     for r, (name, var) in enumerate((("TOP 영상", top), ("SIDE 영상", side)), 2):
         ttk.Label(fields, text=name).grid(row=r, column=0, sticky="w", pady=7, padx=(0, 10))
@@ -1196,21 +1281,16 @@ def launch_gui():
         )
     ttk.Label(fields, text="SIDE 보정(초)").grid(row=4, column=0, sticky="w", pady=7)
     ttk.Entry(fields, textvariable=offset, width=14).grid(row=4, column=1, sticky="w")
-    ttk.Label(fields, text="지원 영상: D01_P1_01 / D01_P3_04 · 임시 보정값 사용").grid(
-        row=5, column=0, columnspan=3, sticky="w", pady=8
-    )
+    ttk.Label(
+        fields,
+        text="같은 세션의 {세션}_TOP.mp4 / _SIDE.mp4 · 임시 보정값 사용 (보정값 없는 세션은 직접 입력)",
+    ).grid(row=5, column=0, columnspan=3, sticky="w", pady=8)
 
     def inspect():
         try:
             tp, sp = Path(top.get()).resolve(), Path(side.get()).resolve()
+            session_of(tp, sp)
             off = float(offset.get())
-            name = tp.name.removesuffix("_TOP.mp4")
-            if (
-                name not in ("D01_P1_01", "D01_P3_04")
-                or tp.name != name + "_TOP.mp4"
-                or sp.name != name + "_SIDE.mp4"
-            ):
-                raise ValueError("지원하는 동일 세션의 TOP/SIDE 영상만 선택하세요.")
             if not tp.is_file() or not sp.is_file() or not math.isfinite(off):
                 raise ValueError("영상 경로 및 보정값을 확인하세요.")
             with PairedFileSource(tp, sp, off, 40.0) as source:
@@ -1319,17 +1399,30 @@ def main():
         help="Experimental: TOP and SIDE on separate threads, no skipped frames",
     )
     p.add_argument("--compare", nargs=2, type=Path, metavar=("BASELINE", "NEW"))
-    p.add_argument("--top", default=os.getenv("TOP"))
-    p.add_argument("--side", default=os.getenv("SIDE"))
-    p.add_argument("--side-offset", type=float, required=False, default=None)
+    p.add_argument("--top", default=os.getenv("TOP"), help="{세션}_TOP.mp4")
+    p.add_argument("--side", default=os.getenv("SIDE"), help="{세션}_SIDE.mp4")
+    p.add_argument(
+        "--design", default=None, help="설계 ID (예 D02). 없으면 세션 이름 앞부분(D01_P1_01 → D01)"
+    )
+    p.add_argument(
+        "--side-offset",
+        type=float,
+        default=None,
+        help="측면 시간 차이(초). 없으면 보정 파일 side_offset_s 표에서",
+    )
     p.add_argument("--max-skew-ms", type=float, default=40.0)
     p.add_argument("--plate-surface-z-mm", type=float, default=None)
-    p.add_argument("--calibration", type=Path, default=ROOT / "configs/calibration/d2.yaml")
-    p.add_argument("--data-dir", type=Path, default=ROOT.parent / "AssembleGuide/data/d1")
+    p.add_argument("--calibration", type=Path, default=DEFAULT_CALIBRATION)
+    p.add_argument("--config", type=Path, default=ROOT / "configs/default.yaml")
+    p.add_argument(
+        "--data-dir", type=Path, default=ROOT / "data/d1", help="새 블록 등록 사진 (D1 크롭)"
+    )
     p.add_argument(
         "--model", type=Path, default=Path.home() / ".cache/assembleguide/hand_landmarker.task"
     )
-    p.add_argument("--output", type=Path, default=ROOT / "runs/realtime/perf_parallel_d01_p3_04")
+    p.add_argument(
+        "--output", type=Path, default=None, help="결과 폴더 (기본 runs/realtime/{세션}_{시각})"
+    )
     p.add_argument(
         "--inspect-start",
         type=Path,
@@ -1341,7 +1434,8 @@ def main():
         help="Manually verified first paired frame is empty",
     )
     p.add_argument("--preview", action="store_true")
-    p.add_argument("--ar-mode", choices=["2d", "3d"], default="3d")
+    # 교수 멘토링(11/2): AR 은 2D 오버레이로 충분 → 기본 2d. 3d 는 높이 반영 윤곽(임시 보정값 사용)
+    p.add_argument("--ar-mode", choices=["2d", "3d"], default="2d")
     p.add_argument("--upload", action="store_true")
     p.add_argument("--api", default=os.getenv("ASSEMBLEGUIDE_API", "http://127.0.0.1:8001"))
     a = p.parse_args()
@@ -1382,8 +1476,17 @@ def main():
     if a.preview_stride < 1 or a.hand_max_side < 0:
         p.error("Invalid preview stride or hand max side")
     perf = StageTimes()
-    if not a.top or not a.side or a.side_offset is None or not math.isfinite(a.side_offset):
-        p.error("Both D01 paths and explicit --side-offset required")
+    if not a.top or not a.side:
+        p.error("--top 과 --side 영상이 필요함")
+    top_path, side_path = Path(a.top).resolve(), Path(a.side).resolve()
+    try:
+        session = session_of(top_path, side_path)
+    except ValueError as exc:
+        p.error(str(exc))
+    if a.side_offset is None:
+        a.side_offset = default_side_offset(load_calibration(a.calibration), session)
+    if a.side_offset is None or not math.isfinite(a.side_offset):
+        p.error(f"{session} 의 측면 시간 차이가 보정 파일에 없음 → --side-offset 으로 직접 주기")
     if not a.inspect_start and not a.confirm_empty_start:
         p.error("Inspect first paired frame, then use --confirm-empty-start")
     if not a.inspect_start and not a.model.is_file():
@@ -1395,9 +1498,19 @@ def main():
     from assembleguide.board.pose import RectifyGrid, estimate_pose, rectify
     from assembleguide.board.pose3d import CameraIntrinsics
     from assembleguide.change.block import observe_new_block
+    from assembleguide.change.correction import correct_block_geometry
+    from assembleguide.common.api_client import request
     from assembleguide.common.design import STUD_MM, footprint, load_blocks, load_design, resolve
+    from assembleguide.common.imageio import read_image, save_frame
+    from assembleguide.common.video_source import PairedFileSource
     from assembleguide.geometry import GeometryObservation, observe_geometry, render_guidance
-    from assembleguide.layer.estimate import LayerConfig
+    from assembleguide.hand.gate import HandDetector, HandGate, Motion
+    from assembleguide.layer.estimate import (
+        LayerConfig,
+        combine_layers,
+        layer_from_overlap,
+        overlap_fraction,
+    )
     from assembleguide.recog.recognizer import Recognizer
     from assembleguide.verify.core import (
         ExpectedStep,
@@ -1406,25 +1519,10 @@ def main():
         verify_frame,
         verify_majority,
     )
-    from check_d2_ar import save_frame
-    from check_d2_verify import orientation, snap
-    from check_realtime_hand import HandDetector, Motion
-    from check_realtime_verify import can_advance
-    from check_top_recognition import CLASSES, read_image
-    from realtime_hand import HandGate
-    from replay_d2_to_server import request
-    from video_source import PairedFileSource
+    from assembleguide.verify.placement import can_advance, orientation, snap
 
-    top_path, side_path = Path(a.top).resolve(), Path(a.side).resolve()
-    session = top_path.name.removesuffix("_TOP.mp4")
-    if (
-        session not in ("D01_P1_01", "D01_P3_04")
-        or top_path.name != session + "_TOP.mp4"
-        or side_path.name != session + "_SIDE.mp4"
-    ):
-        p.error("This diagnostic supports only matching D01_P1_01 or D01_P3_04 pairs")
     if a.inspect_start:
-        from preview_d2_frames import save_jpg, tile
+        from assembleguide.common.imageio import save_jpg, tile
 
         with PairedFileSource(top_path, side_path, a.side_offset, a.max_skew_ms) as source:
             first = next(iter(source), None)
@@ -1443,14 +1541,19 @@ def main():
             save_jpg(target, image)
             print("INSPECT EMPTY START:", target)
             return
+    if a.output is None:
+        from datetime import datetime
+
+        a.output = ROOT / "runs/realtime" / f"{session}_{datetime.now():%y%m%d_%H%M%S}"
     out = a.output.resolve()
     data = a.data_dir.resolve()
     calpath = a.calibration.resolve()
+    cfgpath = a.config.resolve()
     a.model = a.model.resolve()
     if out.exists():
         raise FileExistsError(f"Output exists: {out}; choose --output NEW_PATH")
     os.chdir(ROOT)
-    cal = yaml.safe_load(calpath.read_text(encoding="utf-8-sig"))
+    cal = load_calibration(calpath)
     top, side = cal["top"], cal["side"]
     z = a.plate_surface_z_mm if a.plate_surface_z_mm is not None else cal["plate_surface_z_mm"]
     if z is None or not math.isfinite(z):
@@ -1459,35 +1562,38 @@ def main():
         matrix=np.asarray(top["camera_matrix"], dtype=np.float64),
         dist_coeffs=np.asarray(top["dist_coeffs"], dtype=np.float64),
     )
-    layer_cfg = LayerConfig(
-        base_y=float(side["base_y"]),
-        px_per_mm=float(side["px_per_mm"]),
-        block_height_mm=float(side["block_height_mm"]),
-        tolerance_mm=float(side["tolerance_mm"]),
-    )
+    cfg = yaml.safe_load(cfgpath.read_text(encoding="utf-8-sig"))
+    jcfg, rt, lcfg = cfg["judge"], cfg["realtime"], cfg["layer"]
+    layer_cfg = LayerConfig.from_config(side, lcfg)
     roi = tuple(map(int, side["roi"]))
     wside, hside = side["resolution_wh"]
     if not (0 <= roi[0] < roi[2] <= wside and 0 <= roi[1] < roi[3] <= hside):
         raise ValueError("Invalid side ROI")
-    cfgpath = ROOT / "configs/default.yaml"
-    cfg = yaml.safe_load(cfgpath.read_text(encoding="utf-8-sig"))
     board = cfg["board"]
     grid = RectifyGrid.from_config(board, board_path=board["config"])
     rcfg = cfg["recog"]
-    if rcfg["backbone"] != "dinov2_vits14" or not rcfg["use_head"] or int(rcfg["shots"]) != 5:
-        raise ValueError("Expected final DINOv2 5-shot head")
-    design = load_design(ROOT / "designs/D01.json")
+    design_id = a.design or session.split("_")[0]
+    design = load_design(ROOT / f"designs/{design_id}.json")
     blocks = load_blocks(ROOT / "configs/blocks.yaml")
     w, h = design["plate"]
     model = Recognizer.from_config(str(cfgpath), device="cpu")
-    for k in CLASSES:
-        imgs = sorted((data / k).glob("*.jpg"))[:5]
-        if len(imgs) != 5:
-            raise ValueError(f"Missing D1 support: {k}")
-        model.register(k, [read_image(x) for x in imgs])
-    print("REGISTER OK | diagnostic similarity proxy, no area filter", flush=True)
+    registered = register_blocks(model, blocks, data, int(rcfg["shots"]), read_image)
+    print(
+        f"REGISTER OK | {rcfg['backbone']} head={rcfg['use_head']} "
+        f"color={rcfg['use_color']} area={rcfg['use_area']} | {registered}",
+        flush=True,
+    )
     out.mkdir(parents=True, exist_ok=False)
     unknown = Observation(None, None, None, None, None, None, None)
+    min_conf = float(rt["min_confidence"])
+    min_votes = int(rt["min_agreeing_frames"])
+    min_frac = float(rt["min_agreement"])
+    window_kw = dict(
+        count=int(jcfg["judge_frames"]),
+        spacing=float(rt["window"]["spacing_s"]),
+        duration=float(rt["window"]["duration_s"]),
+        gap=float(rt["window"]["gap_s"]),
+    )
 
     def observe(ref, cur):
         def rect(im):
@@ -1531,6 +1637,7 @@ def main():
             side_roi=roi,
             plate_surface_z_mm=z,
             max_reprojection_error_px=float(cal["max_reprojection_error_px"]),
+            resolve_layer=None if lcfg["source"] == "side" else resolve_layer,
         )
         height = getattr(o.layer_result, "height_mm", None)
         result = dict(
@@ -1538,6 +1645,8 @@ def main():
             geometry_reason=o.reason,
             geometry_ok=bool(o.ok),
             height_mm=height,
+            layer_reason=o.layer_reason or "side",
+            area_mm2=None,
             observed_block=None,
             similarity_score=None,
             x=None,
@@ -1554,7 +1663,10 @@ def main():
         if o.block.region.touches_edge:
             result["geometry_reason"] = "edge_touch_review"
             return unknown, result
-        pred = perf.call("fewshot", model.predict, cv2.cvtColor(o.block.crop, cv2.COLOR_RGB2BGR))
+        area = recog_area(o)
+        pred = perf.call(
+            "fewshot", model.predict, cv2.cvtColor(o.block.crop, cv2.COLOR_RGB2BGR), area
+        )
         bid = pred.block_id if pred.block_id in blocks else None
         score = float(pred.score)
         if not math.isfinite(score) or not 0 <= score <= 1 or bid is None:
@@ -1562,16 +1674,54 @@ def main():
         x = y = rot = layer = None
         if o.ok and o.center_mm is not None and bid is not None:
             layer = o.layer
-            rot, fr = orientation(getattr(o, "corrected_angle_deg", None), blocks[bid], 15.0)
+            rot, fr = orientation(
+                getattr(o, "corrected_angle_deg", None), blocks[bid], float(jcfg["rot_tol_deg"])
+            )
             if fr is not None:
                 sx, sy = footprint(blocks[bid], fr)
-                x, y = snap(*o.center_mm, sx, sy, STUD_MM, 0.45)
+                x, y = snap(*o.center_mm, sx, sy, STUD_MM, float(rt["snap_tol"]))
                 if x is not None and not (0 <= x and 0 <= y and x + sx <= w and y + sy <= h):
                     x = y = None
         result.update(
-            observed_block=bid, similarity_score=score, x=x, y=y, layer=layer, orientation=rot
+            area_mm2=area,
+            observed_block=bid,
+            similarity_score=score,
+            x=x,
+            y=y,
+            layer=layer,
+            orientation=rot,
         )
         return Observation(True, x, y, layer, bid, score, rot), result
+
+    def resolve_layer(block, side_result):
+        """설정 layer.source 에 따라 상단 겹침 규칙과 측면 결과를 합침."""
+        side_layer = side_result.layer if side_result is not None else None
+        active = plan or default_plan
+        footprints = [
+            (q.x * STUD_MM, q.y * STUD_MM, (q.x + q.sx) * STUD_MM, (q.y + q.sy) * STUD_MM)
+            for q in active[:accepted]
+            if q.layer == 1
+        ]
+        frac = overlap_fraction(block.region.mask, footprints, grid.px_per_mm, grid.margin_mm)
+        top_layer = layer_from_overlap(frac, float(lcfg["top_overlap_min"]))
+        return combine_layers(lcfg["source"], side_layer, top_layer)
+
+    def recog_area(o):
+        """인식에 넘길 면적. 등록 면적(D1)은 '1층 블록을 판 평면으로 편 면적'이라 같은 기준으로 맞춤.
+
+        2층은 카메라에 가까워 크게 보이므로 원근 보정 비율(1층 가정 / 2층 가정)로 1층 기준 환산.
+        층을 모르면 1층으로 보고 그대로 넘긴다.
+        """
+        planar = o.area_mm2
+        if planar is None or o.layer in (None, 1) or not o.ok or o.corrected_area_mm2 is None:
+            return planar
+        try:
+            as_l1 = correct_block_geometry(
+                o.block, grid, 1, o.pose, o.pose3d, camera, layer_cfg.block_height_mm, z
+            ).area_mm2
+        except ValueError:
+            return None
+        return planar * o.corrected_area_mm2 / as_l1 if as_l1 else None
 
     def expected(place):
         return ExpectedStep(
@@ -1593,7 +1743,7 @@ def main():
             and o.brick_id == s["block"]
             and o.layer == s.get("layer", 1)
             and o.confidence is not None
-            and o.confidence >= 0.6
+            and o.confidence >= min_conf
             and o.stud_x is not None
             and o.stud_y is not None
             and (square or o.orientation == s.get("rot", 0) % 180)
@@ -1601,7 +1751,7 @@ def main():
         if not votes:
             return None
         (x, y), n = votes.most_common(1)[0]
-        if n < 3 or n / len(obs) < 0.6:
+        if n < min_votes or n / len(obs) < min_frac:
             return None
         plan = resolve(design, blocks, start=(x, y))
         if any(not (0 <= q.x and 0 <= q.y and q.x + q.sx <= w and q.y + q.sy <= h) for q in plan):
@@ -1619,6 +1769,8 @@ def main():
         "geometry_reason",
         "geometry_ok",
         "height_mm",
+        "layer_reason",
+        "area_mm2",
         "observed_block",
         "similarity_score",
         "x",
@@ -1639,6 +1791,7 @@ def main():
         "votes",
         "verdict",
         "errors",
+        "details",
         "window_stop",
         "guard_review",
         "action",
@@ -1659,9 +1812,11 @@ def main():
     stop = "eof"
     source = None
     last_pair = None
-    gate = HandGate(0.41, 5, 0.15)
-    mt = Motion((324, 216, 726, 1015), tuple(top["resolution_wh"]))
-    ms = Motion(roi, tuple(side["resolution_wh"]))
+    hg = rt["hand_gate"]
+    gate = HandGate(float(hg["quiet_s"]), int(hg["quiet_frames"]), float(hg["max_gap_s"]))
+    motion_diff = int(rt["motion_diff"])
+    mt = Motion(tuple(top["motion_roi"]), tuple(top["resolution_wh"]), motion_diff)
+    ms = Motion(roi, tuple(side["resolution_wh"]), motion_diff)
     sid = None
     records = []
     readback = False
@@ -1734,7 +1889,7 @@ def main():
         proposal = plan if plan is not None else first_anchor(obs)
         e = expected((proposal or default_plan)[accepted])
         per = perf.call(
-            "verify_frame", lambda: [verify_frame(e, o, min_confidence=0.6) for o in obs]
+            "verify_frame", lambda: [verify_frame(e, o, min_confidence=min_conf) for o in obs]
         )
         all_no_change = bool(obs) and all(o.change_detected is False for o in obs)
         v = (
@@ -1743,9 +1898,9 @@ def main():
                 verify_majority,
                 e,
                 obs,
-                min_confidence=0.6,
-                min_agreeing_frames=3,
-                min_agreement_fraction=0.6,
+                min_confidence=min_conf,
+                min_agreeing_frames=min_votes,
+                min_agreement_fraction=min_frac,
             )
             if obs
             else Verdict("UNKNOWN", total_frames=0)
@@ -1766,8 +1921,26 @@ def main():
         guards = sorted({d["guard"] for d in details if d["guard"] != "clear"})
         if guards:
             v = Verdict("UNKNOWN", total_frames=len(obs), details=";".join(guards))
+        cascade = (
+            rt["cascade_guard"]
+            and halted
+            and v.status not in ("CORRECT", "NO_CHANGE", "UNKNOWN")
+            and later_step_block(obs, proposal or default_plan, accepted)
+        )
+        if cascade:
+            # 앞 단계가 보류인 채 다음 단계 블록이 놓임 → 오류가 아니라 앞 단계 확인 필요
+            v = Verdict("UNKNOWN", total_frames=len(obs), details="previous_step_unconfirmed")
         action = retry_action(
-            proposal is not None and can_advance(v.status, v.winning_votes, len(obs), len(support)),
+            proposal is not None
+            and can_advance(
+                v.status,
+                v.winning_votes,
+                len(obs),
+                len(support),
+                min_frames=min_votes,
+                min_votes=min_votes,
+                min_fraction=min_frac,
+            ),
             v.status == "NO_CHANGE" and all_no_change,
             not guards,
             interrupted,
@@ -1783,7 +1956,9 @@ def main():
             review_reason = ""
         else:
             halted = True
-            review_reason = ";".join(guards) or v.status
+            review_reason = ";".join(guards) or (
+                "previous_step_unconfirmed" if cascade else v.status
+            )
         for pair, d, ver in zip(pairs, details, per):
             fw.writerow(
                 dict(
@@ -1810,6 +1985,7 @@ def main():
             votes=v.winning_votes,
             verdict=v.status,
             errors=";".join(v.errors),
+            details=v.details,
             window_stop=why,
             guard_review=";".join(guards),
             action=action,
@@ -1914,6 +2090,7 @@ def main():
             final=final,
             plan=active,
             fps=fps,
+            design_id=design_id,
         )
 
         def compose(size):
@@ -1945,13 +2122,14 @@ def main():
             source = stack.enter_context(
                 PairedFileSource(top_path, side_path, a.side_offset, a.max_skew_ms)
             )
+            hand_conf = float(rt["hand_min_confidence"])
             if a.parallel_hands:
                 detect_parallel = stack.enter_context(
-                    parallel_hand_detectors(HandDetector, a.model)
+                    parallel_hand_detectors(lambda st, m: HandDetector(st, m, hand_conf), a.model)
                 )
             else:
-                td = HandDetector(stack, a.model)
-                sd = HandDetector(stack, a.model)
+                td = HandDetector(stack, a.model, hand_conf)
+                sd = HandDetector(stack, a.model, hand_conf)
             ff = stack.enter_context(
                 (out / "frame_votes.csv").open("w", encoding="utf-8", newline="")
             )
@@ -1987,7 +2165,7 @@ def main():
                 sid = request(
                     base,
                     "/sessions",
-                    {"design_id": "D01", "participant": "RETRY_" + session, "mode": "ar"},
+                    {"design_id": design_id, "participant": "RETRY_" + session, "mode": "ar"},
                 )["session_id"]
                 save_receipt()
             if a.preview:
@@ -2015,7 +2193,7 @@ def main():
                 with perf.measure("motion"):
                     tm, sm = mt.update(pair.top.image), ms.update(pair.side.image)
                 hand = bool(th or sh)
-                motion = tm is None or sm is None or max(tm, sm) >= 0.006
+                motion = tm is None or sm is None or max(tm, sm) >= float(rt["motion_ratio"])
                 r = gate.update(pair.time_s, hand, motion)
                 snapshot = False
                 hw.writerow(
@@ -2078,7 +2256,7 @@ def main():
                         results.append(result)
                         print(f'REQ {rid}: {result["verdict"]}', flush=True)
                     elif pending is None:
-                        pending = StableWindow(pair.time_s, pair.top.index)
+                        pending = StableWindow(pair.time_s, pair.top.index, **window_kw)
                         pending.feed(pair, not (hand or motion))
                 if n % 100 == 0:
                     print(f"PAIR {n}: {r.state} | simulated accepted {accepted}", flush=True)
@@ -2153,8 +2331,8 @@ def main():
             api_readback_ok=readback,
             pair_stats=asdict(source.stats) if source else None,
             limitations=[
-                "D01 only; first paired board visually confirmed empty",
-                "provisional calibration and offset; similarity proxy; no area filter",
+                "first paired board visually confirmed empty",
+                "provisional calibration and offset; similarity proxy",
                 "one-pass causal frame sampling, not live webcam timing",
                 "retry at next hand-gate request; no actual approval or automatic rollback; reverse/residual change guard is conservative and not a full-board proof; completion stops additional checks",
                 "API final is a compatibility label; all verdicts pending",
@@ -2172,6 +2350,23 @@ def main():
             preview_stride=a.preview_stride,
             hand_max_side=a.hand_max_side,
             parallel_hands=a.parallel_hands,
+        )
+        # 이 실행이 어떤 설정으로 돌았는지 (baseline 비교·재현용)
+        summary["design_id"] = design_id
+        summary["judge_settings"] = dict(
+            layer_source=lcfg["source"],
+            layer_min_height_mm=lcfg.get("min_height_mm"),
+            cascade_guard=bool(rt["cascade_guard"]),
+            recog=dict(
+                backbone=rcfg["backbone"],
+                use_head=rcfg["use_head"],
+                use_color=rcfg["use_color"],
+                use_area=rcfg["use_area"],
+                registered=registered,
+            ),
+            ar_mode=a.ar_mode,
+            config=str(cfgpath),
+            calibration=str(calpath),
         )
         if a.parallel_hands:
             summary["limitations"].append(

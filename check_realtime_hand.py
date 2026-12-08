@@ -14,72 +14,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from assembleguide.common.video_source import PairedFileSource, PairedWebcamSource
+from assembleguide.hand.gate import HandDetector, HandGate, Motion
 from check_video_source import tile
-from realtime_hand import HandGate
-from video_source import PairedFileSource, PairedWebcamSource
-
-
-class HandDetector:
-    def __init__(self, stack, model):
-        import mediapipe as mp
-
-        self.mp = mp
-        options = mp.tasks.vision.HandLandmarkerOptions(
-            base_options=mp.tasks.BaseOptions(model_asset_path=str(model)),
-            running_mode=mp.tasks.vision.RunningMode.VIDEO,
-            num_hands=2,
-            min_hand_detection_confidence=0.35,
-            min_hand_presence_confidence=0.35,
-            min_tracking_confidence=0.35,
-        )
-        self.normal = stack.enter_context(
-            mp.tasks.vision.HandLandmarker.create_from_options(options)
-        )
-        self.rotated = stack.enter_context(
-            mp.tasks.vision.HandLandmarker.create_from_options(options)
-        )
-        self.last_ms = -1
-
-    def detect(self, frame):
-        # Separate trackers for each view and orientation. Preserve native frame.
-        ms = max(int(frame.time_s * 1000), self.last_ms + 1)
-        self.last_ms = ms
-
-        def run(detector, bgr):
-            rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-            return detector.detect_for_video(
-                self.mp.Image(image_format=self.mp.ImageFormat.SRGB, data=rgb), ms
-            ).hand_landmarks
-
-        normal = run(self.normal, frame.image)
-        if normal:
-            return len(normal), False
-        rotated = run(self.rotated, cv2.rotate(frame.image, cv2.ROTATE_90_CLOCKWISE))
-        return len(rotated), bool(rotated)
-
-
-class Motion:
-    def __init__(self, roi, native_wh):
-        self.roi, self.native_wh = roi, native_wh
-        self.previous = None
-
-    def update(self, image):
-        h, w = image.shape[:2]
-        nw, nh = self.native_wh
-        x1, y1, x2, y2 = self.roi
-        x1, x2 = round(x1 * w / nw), round(x2 * w / nw)
-        y1, y2 = round(y1 * h / nh), round(y2 * h / nh)
-        crop = image[max(0, y1) : min(h, y2), max(0, x1) : min(w, x2)]
-        if not crop.size:
-            raise ValueError("Empty motion ROI")
-        gray = cv2.GaussianBlur(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), (5, 5), 0)
-        last, self.previous = self.previous, gray
-        if last is None or last.shape != gray.shape:
-            return None
-        diff = cv2.absdiff(last, gray)
-        mask = cv2.threshold(diff, 25, 255, cv2.THRESH_BINARY)[1]
-        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-        return float(cv2.countNonZero(mask) / mask.size)
 
 
 def main():

@@ -11,7 +11,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from video_source import PairedFileSource, PairedWebcamSource
+from assembleguide.common.video_source import PairedFileSource, PairedWebcamSource
 
 
 def tile(image, label, width=560, height=420):

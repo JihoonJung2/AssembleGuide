@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from video_source import Frame, PairStats, pair_files
+from assembleguide.common.video_source import Frame, PairStats, pair_files
 
 
 class FakeSource:

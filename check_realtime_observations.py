@@ -84,8 +84,8 @@ def write_rows(path, data):
 
 
 def extract(top, side, selected, preview, offset):
+    from assembleguide.common.video_source import PairedFileSource
     from check_top_recognition import write_jpg
-    from video_source import PairedFileSource
 
     wanted = {r["top_index"]: r for r in selected}
     found = set()
@@ -135,7 +135,7 @@ def main():
     p.add_argument("--side-offset", type=float, default=1.3)
     p.add_argument("--plate-surface-z-mm", type=float, default=None)
     p.add_argument("--calibration", type=Path, default=ROOT / "configs/calibration/d2.yaml")
-    p.add_argument("--data-dir", type=Path, default=ROOT.parent / "AssembleGuide/data/d1")
+    p.add_argument("--data-dir", type=Path, default=ROOT / "data/d1")
     a = p.parse_args()
     if not a.top or not a.side:
         p.error("Set TOP and SIDE or pass both paths")
