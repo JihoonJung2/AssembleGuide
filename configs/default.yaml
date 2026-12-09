@@ -138,6 +138,20 @@ recog:
     val_trials: 10         # 검증 반복 (기존 6종 중 1종을 새 블록처럼 빼고, 학습용 놓기 안에서만)
     val_shot: 3            # 검증 때 블록당 등록 놓기 수
     effect_threshold: 0.05 # 새 블록 정확도가 헤드 없음보다 이만큼(5%p) 이상 높으면 "효과 있음" (미리 고정)
+    # 환경 차이 증강 (d1_head_joint.py --augment, src/assembleguide/recog/augment.py). 트러블슈팅 30 대책.
+    # 학습 크롭마다 망가뜨린 사본 copies 장을 더 임베딩. 범위는 폰→웹캠 차이를 덮게 원리로 정함 (시험 점수 안 봄)
+    augment:
+      copies: 4
+      downscale: [0.3, 0.8]        # 줄였다 키우는 비율. 웹캠 2.25 ÷ 폰 ~4 px/mm ≈ 0.55 를 가운데에 둠
+      blur_sigma: [0.0, 1.5]       # px
+      brightness: 0.25             # 배율 1±0.25
+      contrast: 0.25
+      saturation: 0.3
+      hue_shift: 4                 # OpenCV H 단위(0~180). 색은 HSV 단서가 따로 맡아서 조금만
+      glare_p: 0.5                 # 반사 얼룩 넣을 확률
+      glare_radius: [0.15, 0.45]   # 크롭 짧은 변 대비
+      glare_strength: [0.4, 0.9]   # 얼룩 가운데 흰색 비율
+      jpeg_quality: [40, 95]
   # YOLO 재학습 baseline (experiments/exp2_recog/yolo_curve.py, d1_yolo.py). 검증 없이 고정 epoch, last.pt
   yolo:
     model: yolo11n-cls.pt  # ImageNet 사전학습. 새 블록이 생기면 매번 여기서 다시 학습
