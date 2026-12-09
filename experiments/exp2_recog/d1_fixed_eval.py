@@ -2,7 +2,9 @@
 
 D1(휴대폰)은 블록마다 영상을 따로 찍어 자동 노출 차이가 있었다 (트러블슈팅 18).
 12/8 웹캠(노출·화이트밸런스 고정)으로 R2x2 R2x2S B2x2 B2x2S 를 놓기 12번씩 다시 찍었다.
-이 데이터는 설정을 고르는 데 쓰지 않는다 (결과를 보고 설정을 고치지 않음).
+12/9 첫 실행 뒤 역할 변경: 시험지 → 증강 헤드 채택 판정용 검증 데이터 (README 7.8 규칙 4).
+최종 웹캠 성능은 조명 개선 후 새로 찍는 시험지로 낸다.
+  --head-path 로 다른 헤드, --methods 로 방법 일부만.
 
 등록 (앱과 같음)
   기존 6종: D1(휴대폰) 헤드 학습용 놓기 크롭 (scripts/build_registry.py 와 같은 크롭)
@@ -50,6 +52,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--splits-dir", type=Path, default=Path("splits"))
     p.add_argument("--out-dir", type=Path, default=Path("results"))
+    p.add_argument("--head-path", default=None, help="다른 헤드로 (기본: 설정 recog.head_path)")
+    p.add_argument("--methods", nargs="+", default=list(METHODS), choices=list(METHODS))
     return p.parse_args()
 
 
@@ -83,6 +87,8 @@ def main() -> None:
     git0, stamp = git_info(), timestamp()
     set_seed(args.seed)
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))["recog"]
+    if args.head_path:
+        cfg["head_path"] = args.head_path
     blocks = load_blocks()
     new_ids = sorted(b for b, i in blocks.items() if i["role"] == "new")
     base_ids = sorted(b for b, i in blocks.items() if i["role"] == "base")
@@ -100,7 +106,7 @@ def main() -> None:
     print("웹캠 놓기:", web.groupby("block_id").placement.nunique().to_dict())
 
     rows, feats, model = [], {}, None
-    for name, over in METHODS.items():
+    for name, over in ((m, METHODS[m]) for m in args.methods):
         rec = Recognizer({**cfg, **over}, "cpu", model=model)
         model = rec.model
         bn, views = over["brightness_norm"], cfg["register_views"]
@@ -135,7 +141,13 @@ def main() -> None:
     out = args.out_dir / f"exp2_d1_fixed_{stamp}"
     res.to_csv(out.with_suffix(".csv"), index=False)
     summ.to_csv(f"{out}_summary.csv", index=False)
-    info = run_info(args, data={"d1_meta": args.d1 / "meta.csv", "d1_fixed": args.fixed}, git=git0)
+    head = cfg["head_path"].format(backbone=cfg["backbone"])
+    info = run_info(
+        args,
+        data={"d1_meta": args.d1 / "meta.csv", "d1_fixed": args.fixed},
+        weights={"head": head},
+        git=git0,
+    )
     info["methods"] = METHODS
     save_yaml(out.with_suffix(".yaml"), info)
 
