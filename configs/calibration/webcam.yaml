@@ -1,0 +1,33 @@
+# 웹캠 2대 보정값 (12/8 촬영, 정지훈 노트북: 상단 = 카메라 2, 측면 = 카메라 0, 1280x720 30 fps)
+# 잰 영상: C:/AssembleGuide_data/raw/webcam/calib_empty·calib_stack·calib_wave (scripts/record.py)
+# 카메라를 옮기면 다시 재야 한다 (docs/webcam_shoot.md 2절).
+status: webcam_261208
+top:
+  resolution_wh: [1280, 720]
+  # 내부 파라미터: scripts/calibrate_camera.py, A4 판을 손으로 기울여 찍은 calib_intrinsic_8·9 (17자세, RMS 1.0 px)
+  # → results/calib_intrinsic_261208_1825.yaml. 웹캠 세션 판 재투영 중앙 1.96 → 0.80 px, 2 px 초과 24~45% → 0%
+  camera_matrix: [[817.6, 0.0, 693.4], [0.0, 818.6, 358.1], [0.0, 0.0, 1.0]]
+  dist_coeffs: [-0.4371, 0.1766, 0.0001, 0.0001, 0.0]
+  # 손·움직임 ROI (상단 원본 픽셀 x1,y1,x2,y2) = 판 테두리 + 약 1% (D2 값과 같은 방식)
+  # 판 모서리 (558,223) (980,225) (990,434) (556,444) → 판 192 mm 가 약 430 px (2.25 px/mm)
+  motion_roi: [552, 219, 994, 448]
+side:
+  resolution_wh: [1280, 720]
+  # B2x4(길이 63.7 mm) 를 판 가운데쯤 놓았을 때: 측면 가로 155 px → 2.43 px/mm,
+  # 블록 위(스터드 포함) y=342, 아래(판 표면) y≈400 → 높이 58 px = 23.9 mm (몸통 19.2 + 스터드 약 4.5)
+  # 층 판정은 덩어리 윗변(스터드 포함) 높이를 19.2 mm 의 배수와 비교 → 판 표면(y≈400)이 아니라
+  # 스터드 높이(약 4.7 mm = 11 px)만큼 위를 기준선으로: 1층 윗변 ≈ 19.2 mm, 2층 ≈ 38.4 mm
+  # (판 표면 400 그대로면 D01·D02 1층이 25.5~26.3 mm 로 1층 범위 13.2~25.2 를 넘어 층 모름)
+  base_y: 389.0
+  px_per_mm: 2.43
+  block_height_mm: 19.2
+  tolerance_mm: 6.0
+  # 판 x 411~910 (+여백), 판 표면 위 약 55 mm ~ 아래 약 8 mm
+  roi: [400, 266, 920, 420]
+# 판 표면 높이: 측정 안 함 (기존 d2 와 같음)
+plate_surface_z_mm: null
+max_reprojection_error_px: 2.0
+# 두 카메라를 record.py 한 프로그램에서 같이 녹화 → 움직임 상호상관으로 시간 차이 -0.04~-0.01 s (1프레임 이내)
+side_offset_s:
+  D01_P1_01W: 0.0
+  D02_P1_01W: 0.0
