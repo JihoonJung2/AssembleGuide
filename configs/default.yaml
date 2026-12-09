@@ -152,6 +152,20 @@ recog:
       glare_radius: [0.15, 0.45]   # 크롭 짧은 변 대비
       glare_strength: [0.4, 0.9]   # 얼룩 가운데 흰색 비율
       jpeg_quality: [40, 95]
+    # 2차 시도 (12/10, 1차 결과 본 뒤 원리로 정함, 결과 보기 전 고정. README 7.8): 1차는 웹캠↑ 대신 폰 새 블록 −5%p.
+    # 원본 비중↑(사본 2장)·저해상도는 웹캠 비율(~0.55) 근처만·흐림/반사 약하게. 색·밝기·JPEG 는 1차와 같음
+    augment_mild:
+      copies: 2
+      downscale: [0.45, 0.9]
+      blur_sigma: [0.0, 1.0]
+      brightness: 0.25
+      contrast: 0.25
+      saturation: 0.3
+      hue_shift: 4
+      glare_p: 0.3
+      glare_radius: [0.15, 0.45]
+      glare_strength: [0.3, 0.7]
+      jpeg_quality: [40, 95]
   # YOLO 재학습 baseline (experiments/exp2_recog/yolo_curve.py, d1_yolo.py). 검증 없이 고정 epoch, last.pt
   yolo:
     model: yolo11n-cls.pt  # ImageNet 사전학습. 새 블록이 생기면 매번 여기서 다시 학습
