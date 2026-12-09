@@ -1,0 +1,7 @@
+head,query,acc,acc_B2x4,acc_R2x4,acc_Y2x2,acc_Y2x8,top_errors
+dinov2_vits14_joint_strict_augmild_s0_261210_0146.pt,webcam,0.9603,1.0,0.8485,1.0,1.0,R2x4->R2x2 5
+dinov2_vits14_joint_strict_augmild_s0_261210_0146.pt,phone,1.0,1.0,1.0,1.0,1.0,
+dinov2_vits14_joint_strict_augmild_s1_261210_0203.pt,webcam,0.9683,1.0,0.9697,0.9091,1.0,Y2x2->R2x2 3; R2x4->R2x2 1
+dinov2_vits14_joint_strict_augmild_s1_261210_0203.pt,phone,1.0,1.0,1.0,1.0,1.0,
+dinov2_vits14_joint_strict_augmild_s2_261210_0221.pt,webcam,0.9048,0.9,0.7273,1.0,1.0,R2x4->R2x2 7; B2x4->B2x2 3; R2x4->B2x4 2
+dinov2_vits14_joint_strict_augmild_s2_261210_0221.pt,phone,1.0,1.0,1.0,1.0,1.0,
