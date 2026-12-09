@@ -31,8 +31,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--videos", nargs="+", required=True, help="보정용 영상 (glob 가능)")
     p.add_argument("--board", default="configs/board.yaml")
     p.add_argument("--step", type=int, default=3, help="몇 프레임마다 볼지")
-    p.add_argument("--max-motion-px", type=float, default=1.0, help="프레임당 모서리 이동 한도(흔들림)")
-    p.add_argument("--min-sharpness", type=float, default=60.0, help="마커 영역 라플라시안 분산 하한")
+    p.add_argument(
+        "--max-motion-px", type=float, default=1.0, help="프레임당 모서리 이동 한도(흔들림)"
+    )
+    p.add_argument(
+        "--min-sharpness", type=float, default=60.0, help="마커 영역 라플라시안 분산 하한"
+    )
     p.add_argument("--min-diff-px", type=float, default=25.0, help="고른 프레임끼리 최소 평균 차이")
     p.add_argument("--max-frames", type=int, default=60)
     p.add_argument("--check", nargs="*", default=[], help="옛/새 값 비교용 실제 세션 영상")
@@ -98,7 +102,9 @@ def pick(cands: list, args) -> list:
     return chosen
 
 
-def calibrate(views: list, size: tuple[int, int]) -> tuple[float, np.ndarray, np.ndarray, np.ndarray]:
+def calibrate(
+    views: list, size: tuple[int, int]
+) -> tuple[float, np.ndarray, np.ndarray, np.ndarray]:
     """calibrateCamera (k1 k2 p1 p2, k3 고정) → rms, K, dist, 자세별 오차."""
     obj = [v[0] for v in views]
     img = [v[1] for v in views]
@@ -164,7 +170,12 @@ def main() -> None:
 
     # 화면 어디까지 점이 찍혔나 (가장자리 덮였는지)
     pts = np.concatenate([v[1] for v in views])
-    cover = [pts[:, 0].min() / size[0], pts[:, 0].max() / size[0], pts[:, 1].min() / size[1], pts[:, 1].max() / size[1]]
+    cover = [
+        pts[:, 0].min() / size[0],
+        pts[:, 0].max() / size[0],
+        pts[:, 1].min() / size[1],
+        pts[:, 1].max() / size[1],
+    ]
 
     print(f"\nRMS {rms:.3f} px, 자세별 최대 {per.max():.3f} px")
     print(f"점이 덮은 범위 x {cover[0]:.0%}~{cover[1]:.0%}, y {cover[2]:.0%}~{cover[3]:.0%}")
@@ -188,10 +199,14 @@ def main() -> None:
                     "over_2px": float((e > 2.0).mean()) if len(e) else None,
                 }
             check[Path(v).name] = row
-            print(f"{Path(v).name}: " + ", ".join(
-                f"{n} 중앙 {r['median']:.2f} / 90% {r['p90']:.2f} px, 2px 초과 {r['over_2px']:.0%}"
-                for n, r in row.items() if r["n"]
-            ))
+            print(
+                f"{Path(v).name}: "
+                + ", ".join(
+                    f"{n} 중앙 {r['median']:.2f} / 90% {r['p90']:.2f} px, 2px 초과 {r['over_2px']:.0%}"
+                    for n, r in row.items()
+                    if r["n"]
+                )
+            )
 
     stamp = timestamp()
     out = Path(args.out) / f"calib_intrinsic_{stamp}.yaml"

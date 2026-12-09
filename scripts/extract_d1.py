@@ -199,8 +199,10 @@ def skin_mm2(rect: np.ndarray, grid: RectifyGrid, args) -> float:
         keep = [
             i
             for i in range(1, n)
-            if st[i, 0] == 0 or st[i, 1] == 0
-            or st[i, 0] + st[i, 2] >= ww or st[i, 1] + st[i, 3] >= hh
+            if st[i, 0] == 0
+            or st[i, 1] == 0
+            or st[i, 0] + st[i, 2] >= ww
+            or st[i, 1] + st[i, 3] >= hh
         ]
         return float(np.isin(lab, keep).sum()) / grid.px_per_mm**2
     return float(m.sum()) / grid.px_per_mm**2
