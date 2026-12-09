@@ -7,7 +7,9 @@ README 7.9. 지금 헤드(joint_strict, 12/4)는 폰 D1 + Kaggle 로만 학습 �
   - r0          : 지금 헤드 그대로 (runs/heads/{백본}_joint_strict_s{seed}_261204_0737.pt, 다시 학습 안 함)
   - r{N}        : 웹캠 학습 놓기 크롭을 N 번 반복해 D1 쪽 데이터에 더함
   - r{N}aug     : 웹캠 원본 1묶음 + 증강 사본 N 묶음 (설정 head_train.webcam_mix.augment)
-  Kaggle 가중치 w·판 수는 지금 헤드가 seed 마다 고른 값 그대로 (12/4 결과 yaml 의 chosen) → 섞는 비율만 다름.
+  - r0.5        : 웹캠 1묶음 + 폰 2묶음 (웹캠을 조금만: 블록 손실 중 웹캠 약 37%, 증강 없음)
+  백본 2개(DINOv2·ResNet18) 각각. Kaggle 가중치 w·판 수는 지금 헤드가 백본·seed 마다 고른 값 그대로
+  (12/4 결과 yaml 의 chosen) → 섞는 비율만 다름.
 분할: 웹캠 기존 6종 놓기를 학습 / 검증으로 (splits/webcam_head_split_seed0.json, 놓기 단위).
 검증(= 고르는 기준, 앱과 같은 최종 구성 gain + per_view, 색·면적 켬, 8종 중 고르기)
   - 기존 6종 등록: 웹캠 학습 놓기 가운데 크롭 전부 (앱 등록 파일처럼 현장 사진 여러 장)
@@ -60,14 +62,14 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--fixed-base", type=Path, default=Path("data/d1_fixed_base"))
     p.add_argument("--kaggle-emb-dir", type=Path, default=Path("data/kaggle_emb"))
     p.add_argument("--config", type=Path, default=Path("configs/default.yaml"))
-    p.add_argument("--backbone", default="dinov2_vits14", choices=BACKBONES)
+    p.add_argument("--backbones", nargs="+", default=list(BACKBONES), choices=BACKBONES)
     p.add_argument(
         "--base-tag", default="261204_0737", help="지금 헤드 실행 시각 (헤드 파일·chosen 읽기)"
     )
     p.add_argument("--base-results-dir", type=Path, default=Path("results"))
     p.add_argument("--base-heads-dir", type=Path, default=Path("runs/heads"))
     p.add_argument("--train-seeds", nargs="+", type=int, default=[0, 1, 2])
-    p.add_argument("--repeats", nargs="+", type=int, default=None, help="기본: 설정 webcam_mix")
+    p.add_argument("--repeats", nargs="+", type=float, default=None, help="기본: 설정 webcam_mix")
     p.add_argument("--shots", nargs="+", type=int, default=[1, 3, 5])
     p.add_argument("--trials", type=int, default=20)
     p.add_argument("--seed", type=int, default=0, help="분할·문제·Kaggle 종류·증강 (고정)")
@@ -144,14 +146,14 @@ def main() -> None:
     set_seed(args.seed)
     if args.device == "auto":
         args.device = "cuda" if torch.cuda.is_available() else "cpu"
-    dev, bb = args.device, args.backbone
+    dev = args.device
     base = yaml.safe_load(args.config.read_text(encoding="utf-8"))["recog"]
     hp = dict(base["head_train"])
     mix = hp["webcam_mix"]
     repeats = args.repeats or mix["repeats"]
     seeds = args.train_seeds
     if args.quick:
-        seeds, repeats = [0], [1]
+        seeds, repeats = [0], args.repeats or [1]
     blocks = load_blocks()
     new_ids = sorted(b for b, i in blocks.items() if i["role"] == "new")
     base_ids = sorted(b for b, i in blocks.items() if i["role"] == "base")
@@ -173,74 +175,87 @@ def main() -> None:
     print("웹캠 검증 놓기:", {b: len(v) for b, v in split["val"].items()})
     print("웹캠 학습 크롭:", web_train.groupby("block_id").size().to_dict())
 
-    # ── 임베딩 (백본 1번) ──
-    model = load_backbone(bb, "cpu")[0]
-    t0 = time.perf_counter()
-    phone_emb = embed_views(model, read(phone.abs_path.tolist()), hp["views"], base["img_size"])
-    crops_wt = read(web_train.abs_path.tolist())
-    web_emb = embed_views(model, crops_wt, hp["views"], base["img_size"])
-    n_aug = max(repeats)
-    aug_cfg = mix["augment"]
-    aug_emb = [
-        embed_views(model, c, hp["views"], base["img_size"])
-        for c in augment_copies(crops_wt, n_aug, aug_cfg, args.seed)
+    cands = [("r0", 0, False)] + [
+        (f"r{r:g}{a}", r, a == "aug")
+        for r in repeats
+        for a in ("", "aug")
+        if r >= 1 or not a  # 1 미만(폰 쪽 반복)은 증강 없이만
     ]
-    print(f"[임베딩] 폰 {len(phone)} / 웹캠 {len(web_train)} × (1 + 증강 {n_aug})"
-          f"  {time.perf_counter() - t0:.0f}s")  # fmt: skip
-    plain = Recognizer({**base, **FINAL, "backbone": bb, "use_head": False}, "cpu", model=model)
-    t0 = time.perf_counter()
-    crops_web = read(web.abs_path.tolist())
-    fq = plain.features(crops_web, web.area_mm2.tolist())
-    fr = plain.features(crops_web, web.area_mm2.tolist(), base["register_views"])
-    print(f"[임베딩] 웹캠 평가 크롭 {len(web)}  {time.perf_counter() - t0:.0f}s")
+    rows, weights, chosen, kaggle_cls = [], {}, {}, {}
+    for bb in args.backbones:  # ── 백본마다: 임베딩 1번 → 후보 학습·평가 ──
+        model = load_backbone(bb, "cpu")[0]
+        t0 = time.perf_counter()
+        phone_emb = embed_views(model, read(phone.abs_path.tolist()), hp["views"], base["img_size"])
+        crops_wt = read(web_train.abs_path.tolist())
+        web_emb = embed_views(model, crops_wt, hp["views"], base["img_size"])
+        n_aug = int(max(repeats))
+        aug_cfg = mix["augment"]
+        aug_emb = [
+            embed_views(model, c, hp["views"], base["img_size"])
+            for c in augment_copies(crops_wt, n_aug, aug_cfg, args.seed)
+        ]
+        print(f"[임베딩] 폰 {len(phone)} / 웹캠 {len(web_train)} × (1 + 증강 {n_aug})"
+              f"  {time.perf_counter() - t0:.0f}s")  # fmt: skip
+        plain = Recognizer({**base, **FINAL, "backbone": bb, "use_head": False}, "cpu", model=model)
+        t0 = time.perf_counter()
+        crops_web = read(web.abs_path.tolist())
+        fq = plain.features(crops_web, web.area_mm2.tolist())
+        fr = plain.features(crops_web, web.area_mm2.tolist(), base["register_views"])
+        print(f"[임베딩] 웹캠 평가 크롭 {len(web)}  {time.perf_counter() - t0:.0f}s")
 
-    z = np.load(args.kaggle_emb_dir / f"kaggle_emb_{bb}.npz")
-    all_lab = merge_same_part(z["labels"])
-    cls = select_kaggle(sorted(set(all_lab.tolist())), "strict", hp, args.seed)
-    mask = np.isin(all_lab, cls)
-    kag = KaggleData(torch.from_numpy(z["emb"][mask].astype(np.float32)).to(dev), all_lab[mask])
+        z = np.load(args.kaggle_emb_dir / f"kaggle_emb_{bb}.npz")
+        all_lab = merge_same_part(z["labels"])
+        cls = select_kaggle(sorted(set(all_lab.tolist())), "strict", hp, args.seed)
+        mask = np.isin(all_lab, cls)
+        kaggle_cls[bb] = cls
+        kag = KaggleData(torch.from_numpy(z["emb"][mask].astype(np.float32)).to(dev), all_lab[mask])
 
-    # ── 후보 학습·평가 ──
-    cands = [("r0", 0, False)] + [(f"r{r}{a}", r, a == "aug") for r in repeats for a in ("", "aug")]
-    rows, weights, chosen = [], {}, {}
-    for s in seeds:
-        base_yaml = args.base_results_dir / f"exp2_d1_head_joint_s{s}_{args.base_tag}.yaml"
-        ch = yaml.safe_load(base_yaml.read_text(encoding="utf-8"))["chosen"][bb]["joint_strict"]
-        chosen[s] = ch
-        ep = 20 if args.quick else ch["episodes"]
-        for name, r, aug in cands:
-            t0 = time.perf_counter()
-            if r == 0:
-                path = args.base_heads_dir / f"{bb}_joint_strict_s{s}_{args.base_tag}.pt"
-                head = load_head(path)
-            else:
-                parts = [web_emb] * (1 if aug else r) + (aug_emb[:r] if aug else [])
-                emb = torch.cat([phone_emb, *parts])
-                labels = phone.block_id.tolist() + web_train.block_id.tolist() * len(parts)
-                pls = phone.placement.tolist() + web_train.placement.tolist() * len(parts)
-                d1 = D1Data(emb.to(dev), labels, pls)
-                snaps, _ = train_snapshots(d1, kag, ch["w"], hp, [ep], s, dev)
-                head = head_from(snaps[ep], phone_emb.shape[-1], hp)
-                path = args.heads_dir / f"{bb}_webmix_{name}_s{s}_{stamp}.pt"
-                path.parent.mkdir(parents=True, exist_ok=True)
-                save_head(head, phone_emb.shape[-1], hp, path)
-            weights[f"{name}_s{s}"] = path
-            rec = Recognizer({**base, **FINAL, "backbone": bb, "use_head": False}, "cpu", model)
-            ev = evaluate_webcam(
-                rec, with_head(fq, head), with_head(fr, head), web, split, trials,
-                new_ids, base_ids, args.shots,
-            )  # fmt: skip
-            rows += [{"cand": name, "train_seed": s, **e} for e in ev]
-            k5 = [e for e in ev if e["shots"] == max(args.shots)]
-            print(f"  s{s} {name:8s} acc_bal K={max(args.shots)}"
-                  f" {np.mean([e['acc_bal_single'] for e in k5]):.3f}"
-                  f"  ({time.perf_counter() - t0:.0f}s)")  # fmt: skip
+        for s in seeds:
+            base_yaml = args.base_results_dir / f"exp2_d1_head_joint_s{s}_{args.base_tag}.yaml"
+            ch = yaml.safe_load(base_yaml.read_text(encoding="utf-8"))["chosen"][bb]["joint_strict"]
+            chosen[f"{bb}_s{s}"] = ch
+            ep = 20 if args.quick else ch["episodes"]
+            for name, r, aug in cands:
+                t0 = time.perf_counter()
+                if r == 0:
+                    path = args.base_heads_dir / f"{bb}_joint_strict_s{s}_{args.base_tag}.pt"
+                    head = load_head(path)
+                else:
+                    # r >= 1: 웹캠 r 묶음 (aug 면 원본 1 + 증강 r). r < 1: 웹캠 1 묶음 + 폰 1/r 묶음
+                    n_ph = 1 if r >= 1 else round(1 / r)
+                    n_web = 1 if (aug or r < 1) else int(r)
+                    parts = [web_emb] * n_web + (aug_emb[: int(r)] if aug else [])
+                    emb = torch.cat([phone_emb] * n_ph + parts)
+                    labels = phone.block_id.tolist() * n_ph + web_train.block_id.tolist() * len(
+                        parts
+                    )
+                    pls = phone.placement.tolist() * n_ph + web_train.placement.tolist() * len(
+                        parts
+                    )
+                    d1 = D1Data(emb.to(dev), labels, pls)
+                    snaps, _ = train_snapshots(d1, kag, ch["w"], hp, [ep], s, dev)
+                    head = head_from(snaps[ep], phone_emb.shape[-1], hp)
+                    path = args.heads_dir / f"{bb}_webmix_{name}_s{s}_{stamp}.pt"
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    save_head(head, phone_emb.shape[-1], hp, path)
+                weights[f"{bb}_{name}_s{s}"] = path
+                rec = Recognizer({**base, **FINAL, "backbone": bb, "use_head": False}, "cpu", model)
+                ev = evaluate_webcam(
+                    rec, with_head(fq, head), with_head(fr, head), web, split, trials,
+                    new_ids, base_ids, args.shots,
+                )  # fmt: skip
+                rows += [{"backbone": bb, "cand": name, "train_seed": s, **e} for e in ev]
+                k5 = [e for e in ev if e["shots"] == max(args.shots)]
+                print(f"  {bb} s{s} {name:8s} acc_bal K={max(args.shots)}"
+                      f" {np.mean([e['acc_bal_single'] for e in k5]):.3f}"
+                      f"  ({time.perf_counter() - t0:.0f}s)")  # fmt: skip
 
     # ── 저장·요약 ──
     res = pd.DataFrame(rows)
     metrics = [c for c in res.columns if c.startswith(("acc_", "recall_")) or "->" in c]
-    by_seed = res.groupby(["cand", "train_seed", "shots"], sort=False)[metrics].mean()
-    summ = by_seed.groupby(["cand", "shots"], sort=False).agg(["mean", "std"]).round(4)
+    by_seed = res.groupby(["backbone", "cand", "train_seed", "shots"], sort=False)[metrics].mean()
+    summ = by_seed.groupby(["backbone", "cand", "shots"], sort=False).agg(["mean", "std"])
+    summ = summ.round(4)
     summ.columns = [f"{a}_{b}" for a, b in summ.columns]
     summ = summ.reset_index()
     new_cols = [f"recall_{b}" for b in new_ids]
@@ -249,7 +264,7 @@ def main() -> None:
     k = max(args.shots)
     tab = (
         by_seed[by_seed.shots == k]
-        .groupby("cand", sort=False)[
+        .groupby(["backbone", "cand"], sort=False)[
             ["acc_bal_single", "acc_new_bal", *[f"recall_{b}" for b in base_ids + new_ids]]
         ]
         .mean()
@@ -269,7 +284,7 @@ def main() -> None:
         weights=weights,
         git=git0,
     )
-    info |= {"head_train": hp, "chosen_from_base": chosen, "kaggle_classes": cls}
+    info |= {"head_train": hp, "chosen_from_base": chosen, "kaggle_classes": kaggle_cls}
     save_yaml(out.with_suffix(".yaml"), info)
     print(f"\n웹캠 검증, K={k}, 학습 seed 평균 (%)")
     print((tab * 100).round(1).to_string())
