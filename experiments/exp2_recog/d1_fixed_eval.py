@@ -61,6 +61,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--base-register", choices=["phone", "web"], default="phone")
     p.add_argument("--fixed-base", type=Path, default=Path("data/d1_fixed_base"))
     p.add_argument("--min-area-ratio", type=float, default=0.7)
+    p.add_argument(
+        "--all8",
+        action="store_true",
+        help="d1_fixed_base(웹캠 R2x4 B2x4 Y2x2 Y2x8)도 문제에 넣어 8종 전부 채점",
+    )
     return p.parse_args()
 
 
@@ -87,6 +92,14 @@ def make_trials(df: pd.DataFrame, new_ids: list[str], args) -> dict:
     path.write_text(json.dumps({"meta": meta, "shots": shots}, indent=1), encoding="utf-8")
     print(f"[split] 새로 만듦 → {path}")
     return shots
+
+
+def load_fixed_base(args, blocks: dict) -> pd.DataFrame:
+    """웹캠 기존 4종 크롭 (판 위에 다 올라간 놓기만: 면적비 >= min_area_ratio)."""
+    df = load_d1(args.fixed_base)
+    nominal = df.block_id.map(lambda b: blocks[b]["w"] * blocks[b]["h"] * STUD_MM**2)
+    ratio = df.groupby("placement").area_mm2.transform("median") / nominal
+    return df[ratio >= args.min_area_ratio].reset_index(drop=True)
 
 
 def make_base_trials(pls: dict[str, list[str]], args) -> dict:
@@ -128,12 +141,12 @@ def main() -> None:
     web = load_d1(args.fixed)
     assert set(web.block_id) >= set(new_ids), "d1_fixed 에 새 블록이 없음"
     trials = make_trials(web, new_ids, args)
+    if args.all8:  # 문제에 웹캠 기존 4종 추가 (웹캠 등록 모드면 등록한 놓기는 아래에서 빠짐)
+        web = pd.concat([web, load_fixed_base(args, blocks)]).reset_index(drop=True)
     web_reg = args.base_register == "web"
     if web_reg:  # 기존 6종 등록 크롭 = 웹캠 (R2x2·B2x2 는 d1_fixed, 나머지는 d1_fixed_base)
-        fb_df = load_d1(args.fixed_base)
-        nominal = fb_df.block_id.map(lambda b: blocks[b]["w"] * blocks[b]["h"] * STUD_MM**2)
-        ratio = fb_df.groupby("placement").area_mm2.transform("median") / nominal
-        fb_df = fb_df[(ratio >= args.min_area_ratio) & fb_df.is_mid]
+        fb_df = load_fixed_base(args, blocks)
+        fb_df = fb_df[fb_df.is_mid]
         in_fixed = sorted(set(base_ids) & set(web.block_id))
         phone = pd.concat(
             [fb_df[~fb_df.block_id.isin(in_fixed)], web[web.block_id.isin(in_fixed) & web.is_mid]]
@@ -185,7 +198,10 @@ def main() -> None:
     summ.columns = [f"{a}_{b}" for a, b in summ.columns]
     summ = summ.reset_index()
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    out = args.out_dir / f"exp2_d1_fixed_{'webreg_' if web_reg else ''}{stamp}"
+    out = (
+        args.out_dir
+        / f"exp2_d1_fixed_{'all8_' if args.all8 else ''}{'webreg_' if web_reg else ''}{stamp}"
+    )
     res.to_csv(out.with_suffix(".csv"), index=False)
     summ.to_csv(f"{out}_summary.csv", index=False)
     head = cfg["head_path"].format(backbone=cfg["backbone"])

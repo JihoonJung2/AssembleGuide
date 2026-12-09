@@ -1,0 +1,72 @@
+time: '2026-12-10T03:27:20'
+command: experiments/exp2_recog/d1_fixed_eval.py --all8 --base-register web --head-path
+  runs/heads/dinov2_vits14_joint_strict_s1_261204_0737.pt --methods final(gain+per_view)
+args:
+  d1: data\d1
+  fixed: data\d1_fixed
+  config: configs\default.yaml
+  split: splits\d1_head_split_seed0.json
+  shots:
+  - 1
+  - 3
+  - 5
+  trials: 20
+  seed: 0
+  splits_dir: splits
+  out_dir: results
+  head_path: runs/heads/dinov2_vits14_joint_strict_s1_261204_0737.pt
+  methods:
+  - final(gain+per_view)
+  base_register: web
+  fixed_base: data\d1_fixed_base
+  min_area_ratio: 0.7
+  all8: true
+git:
+  commit: 0f74d25e474dce1c09ab47f50c800c3b1520533a
+  branch: fix/realtime-integration
+  dirty: true
+  dirty_files:
+  - experiments/exp2_recog/d1_fixed_eval.py
+data:
+  d1_meta:
+    path: data\d1\meta.csv
+    n_files: 1
+    md5: 898416517049b89d8d6eda6e372c18d6
+    method: content
+  d1_fixed:
+    path: data\d1_fixed
+    n_files: 149
+    total_mb: 2.5
+    md5: d99444e51c42b420747b35908f97235a
+    method: content
+  d1_fixed_base:
+    path: data\d1_fixed_base
+    n_files: 158
+    total_mb: 4.1
+    md5: 65f475bd9bb1d6301324fb592834fe2f
+    method: content
+weights:
+  head:
+    path: runs/heads/dinov2_vits14_joint_strict_s1_261204_0737.pt
+    md5: a96c0cf7f7068a573532667e591ec53a
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26300-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false
+methods:
+  final(gain+per_view):
+    brightness_norm: gain
+    proto: per_view
+  no_bn(none+per_view):
+    brightness_norm: none
+    proto: per_view
+  mean_proto(gain+mean):
+    brightness_norm: gain
+    proto: mean
