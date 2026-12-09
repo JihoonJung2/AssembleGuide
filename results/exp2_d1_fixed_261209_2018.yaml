@@ -1,0 +1,54 @@
+time: '2026-12-09T20:29:13'
+command: experiments/exp2_recog/d1_fixed_eval.py
+args:
+  d1: data\d1
+  fixed: data\d1_fixed
+  config: configs\default.yaml
+  split: splits\d1_head_split_seed0.json
+  shots:
+  - 1
+  - 3
+  - 5
+  trials: 20
+  seed: 0
+  splits_dir: splits
+  out_dir: results
+git:
+  commit: b4ba7171f5db8a5904fd713621bded4bbd5df8ce
+  branch: fix/realtime-integration
+  dirty: false
+  dirty_files: []
+data:
+  d1_meta:
+    path: data\d1\meta.csv
+    n_files: 1
+    md5: 898416517049b89d8d6eda6e372c18d6
+    method: content
+  d1_fixed:
+    path: data\d1_fixed
+    n_files: 149
+    total_mb: 2.5
+    md5: d99444e51c42b420747b35908f97235a
+    method: content
+weights: {}
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26300-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false
+methods:
+  final(gain+per_view):
+    brightness_norm: gain
+    proto: per_view
+  no_bn(none+per_view):
+    brightness_norm: none
+    proto: per_view
+  mean_proto(gain+mean):
+    brightness_norm: gain
+    proto: mean
