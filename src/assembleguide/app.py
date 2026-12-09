@@ -1179,14 +1179,17 @@ def pick_support(meta_rows: list[dict], block_id: str, shots: int) -> list[dict]
     return picked
 
 
-def register_blocks(model, blocks: dict, d1_dir: Path, shots: int, read_image) -> dict:
+def register_blocks(
+    model, blocks: dict, d1_dir: Path, shots: int, read_image, use_registry: bool = True
+) -> dict:
     """현장형 등록: 기존 블록은 미리 등록 파일(load_registry), 나머지(새 블록)는 D1 사진 + 실측 면적.
 
     → {블록 ID: '등록 방법'}. 실험 2 최종 구성(condition base_full)과 같은 방식.
     """
     import csv as _csv
 
-    done = {name: "registry" for name in model.load_registry()}
+    # use_registry=False: 기존 블록도 d1_dir 사진으로 등록 (예: 웹캠 크롭, 카메라가 바뀐 현장)
+    done = {name: "registry" for name in model.load_registry()} if use_registry else {}
     with (Path(d1_dir) / "meta.csv").open(encoding="utf-8-sig", newline="") as f:
         meta = list(_csv.DictReader(f))
     for block_id in blocks:
@@ -1289,7 +1292,12 @@ def launch_gui():
     def inspect():
         try:
             tp, sp = Path(top.get()).resolve(), Path(side.get()).resolve()
-            session_of(tp, sp)
+            session = session_of(tp, sp)
+            if not offset.get().strip():
+                raise ValueError(
+                    f"SIDE 보정(초)이 비어 있습니다. {session} 은 보정 파일 표에 값이 없으니 직접 입력하세요.\n"
+                    "(추정: python scripts/estimate_side_offset.py --session " + session + ")"
+                )
             off = float(offset.get())
             if not tp.is_file() or not sp.is_file() or not math.isfinite(off):
                 raise ValueError("영상 경로 및 보정값을 확인하세요.")
@@ -1416,6 +1424,11 @@ def main():
     p.add_argument("--config", type=Path, default=ROOT / "configs/default.yaml")
     p.add_argument(
         "--data-dir", type=Path, default=ROOT / "data/d1", help="새 블록 등록 사진 (D1 크롭)"
+    )
+    p.add_argument(
+        "--no-registry",
+        action="store_true",
+        help="기존 블록 미리 등록 파일을 안 쓰고 --data-dir 사진으로 전부 등록 (카메라가 바뀐 경우)",
     )
     p.add_argument(
         "--model", type=Path, default=Path.home() / ".cache/assembleguide/hand_landmarker.task"
@@ -1577,7 +1590,9 @@ def main():
     blocks = load_blocks(ROOT / "configs/blocks.yaml")
     w, h = design["plate"]
     model = Recognizer.from_config(str(cfgpath), device="cpu")
-    registered = register_blocks(model, blocks, data, int(rcfg["shots"]), read_image)
+    registered = register_blocks(
+        model, blocks, data, int(rcfg["shots"]), read_image, use_registry=not a.no_registry
+    )
     print(
         f"REGISTER OK | {rcfg['backbone']} head={rcfg['use_head']} "
         f"color={rcfg['use_color']} area={rcfg['use_area']} | {registered}",

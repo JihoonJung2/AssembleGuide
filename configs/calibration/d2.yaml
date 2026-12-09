@@ -17,8 +17,15 @@ side:
 # Not supplied by A; 0.0 is the existing function default, NOT a measurement.
 plate_surface_z_mm: null
 max_reprojection_error_px: 2.0
-# 세션별 측면 영상 시간 차이(초, 측면 = 상단 + 이 값). 기존 앱 GUI 에 박혀 있던 추정값.
-# 없는 세션은 --side-offset 으로 직접 준다. 웹캠 동시 녹화로 바꾸면 실측으로 교체
+# 세션별 측면 영상 시간 차이(초, 측면 = 상단 + 이 값). 없는 세션은 --side-offset 으로 직접 준다.
+# D01_P1_01·D01_P3_04 는 기존 앱 GUI 의 수기 추정값. 나머지는 scripts/estimate_side_offset.py
+# (움직임 교차상관, 12/8) 자동 추정 — D01_P1_01 수기값 1.30 을 그대로 재현해서 채택. 괄호 = 상관.
+# 웹캠 2대 동시 녹화(scripts/record.py)는 0
 side_offset_s:
-  D01_P1_01: 1.30
-  D01_P3_04: -1.44
+  D01_P1_01: 1.30   # 수기, 자동 추정도 +1.30 (0.75)
+  D01_P2_01: -4.23  # 자동 (0.81)
+  D01_P3_01: -4.30  # 자동 (0.94)
+  D01_P3_04: -1.44  # 수기 (시험용 세션)
+  D02_P1_01: -1.20  # 자동 (0.79)
+  D02_P2_01: -1.27  # 자동 (0.79)
+  D02_P3_01: -1.20  # 자동 (0.81)
