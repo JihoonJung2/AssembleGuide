@@ -59,17 +59,6 @@ def main(argv=None):
     top = cal["top"]
     side = cal["side"]
 
-    source = LatestCameraSource(
-        a.top_index,
-        a.side_index,
-        top_rotation=top["rotation_deg"],
-        side_rotation=side["rotation_deg"],
-        top_wh=top["resolution_wh"],
-        side_wh=side["resolution_wh"],
-        max_skew_ms=40,
-        max_age_ms=250,
-    )
-
     session = f"{a.design}_LIVE_{datetime.now():%Y%m%d_%H%M%S_%f}"
 
     args = [
@@ -85,11 +74,16 @@ def main(argv=None):
         "--confirm-empty-start",
         "--preview",
         "--output", str(ROOT / "runs/live_integrated" / session),
-    ] + selected_d1_args(
-        explicit=a.data_dir,
-        choose=a.choose_data_dir,
-        initial=Path(__file__).resolve().parent / "data/d1_fixed",
-    )
+    ]
+
+    try:
+        args += selected_d1_args(
+            explicit=a.data_dir,
+            choose=a.choose_data_dir,
+            initial=ROOT / "data/d1_fixed",
+        )
+    except (ValueError, OSError) as exc:
+        p.error(str(exc))
 
     if a.check_only:
         print("LAUNCHER CONFIG CHECK OK")
@@ -97,6 +91,17 @@ def main(argv=None):
         print("Recognition assets not verified")
         print(args)
         return
+
+    source = LatestCameraSource(
+        a.top_index,
+        a.side_index,
+        top_rotation=top["rotation_deg"],
+        side_rotation=side["rotation_deg"],
+        top_wh=top["resolution_wh"],
+        side_wh=side["resolution_wh"],
+        max_skew_ms=40,
+        max_age_ms=250,
+    )
 
     run_app(args, frames=source, live_mode=True)
 

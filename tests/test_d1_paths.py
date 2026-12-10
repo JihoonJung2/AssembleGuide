@@ -190,3 +190,26 @@ def test_selection_cancelled(tmp_path, monkeypatch):
         d1_paths.selected_d1_args(
             choose=True, initial=tmp_path
         )
+
+
+@pytest.mark.parametrize(
+    "prefix", ["d1", "d1_fixed", "d1_fixed_base"]
+)
+def test_renamed_dataset_prefix(tmp_path, prefix):
+    target = make_dataset(tmp_path / "selected_dataset")
+
+    assert resolve_d1_image(
+        target, f"{prefix}/crop.jpg"
+    ) == target / "crop.jpg"
+
+
+def test_renamed_dataset_no_sibling_fallback(tmp_path):
+    target = make_dataset(tmp_path / "selected")
+    sibling = make_dataset(tmp_path / "d1_fixed")
+
+    (target / "crop.jpg").unlink()
+
+    assert (sibling / "crop.jpg").is_file()
+
+    with pytest.raises(FileNotFoundError):
+        resolve_d1_image(target, "d1_fixed/crop.jpg")

@@ -93,7 +93,14 @@ def resolve_d1_image(directory, raw_path):
 
     candidates = [directory / rel]
 
-    if rel.parts[0].lower() == directory.name.lower():
+    prefixes = {
+        directory.name.lower(),
+        "d1",
+        "d1_fixed",
+        "d1_fixed_base",
+    }
+
+    if len(rel.parts) > 1 and rel.parts[0].lower() in prefixes:
         candidates.insert(
             0, directory.joinpath(*rel.parts[1:])
         )

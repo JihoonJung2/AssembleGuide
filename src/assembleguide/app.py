@@ -1749,6 +1749,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
         p.error("Invalid preview stride or hand max side")
     perf = StageTimes()
     top_only = bool(dev.get("top_only"))
+    if top_only and a.hand_version == "v4":
+        p.error("Hand v4 is not validated for TOP-only mode")
     if not a.top or not (a.side or top_only):
         p.error("--top 과 --side 영상이 필요함 (상단만 = --device phone)")
     if top_only and a.side:
@@ -3192,6 +3194,21 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
         summary["judge_settings"] = dict(
             hand_version=a.hand_version,
             hand_gate=dict(hg),
+            hand_v4_roi_native=(
+                list(top["motion_roi"])
+                if a.hand_version == "v4" else None
+            ),
+            hand_v4_native_resolution=(
+                list(top["resolution_wh"])
+                if a.hand_version == "v4" else None
+            ),
+            hand_v4_motion_ratio=(
+                0.006 if a.hand_version == "v4" else None
+            ),
+            hand_v4_online_adaptation=(
+                a.hand_version == "v4"
+            ),
+            d1_data_dir=str(data),
             layer_source=lcfg["source"],
             layer_min_height_mm=lcfg.get("min_height_mm"),
             cascade_guard=bool(rt["cascade_guard"]),
