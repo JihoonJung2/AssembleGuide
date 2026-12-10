@@ -126,3 +126,14 @@ def test_reverse_occlusion_by_color_coverage():
     blue[2:5, 2:5] = (200, 60, 20)  # 위에 파랑 블록이 덮음
     assert reverse_is_occlusion(rev, None, cfg, 1.0, blue, color)
     assert not reverse_is_occlusion(rev, None, cfg, 1.0, green, color)  # 판이 드러남 = 진짜 빠짐
+
+
+def test_lookback_fill_only_spaced_quiet_frames():
+    from types import SimpleNamespace as N
+
+    from assembleguide.app import lookback_fill
+
+    quiet = [N(time_s=t) for t in (0.0, 0.03, 0.06, 0.10, 0.13)]
+    got = lookback_fill(quiet, [N(time_s=0.20)], 3, 0.06)
+    assert [p.time_s for p in got] == [0.06, 0.13, 0.20]
+    assert lookback_fill(quiet[:1], [N(time_s=0.20)], 3, 0.06) is None

@@ -20,7 +20,7 @@ import math
 import os
 import sys
 import time
-from collections import Counter
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
@@ -52,6 +52,19 @@ class StableWindow:
         if not self.samples or t - self.samples[-1].time_s >= self.spacing - 1e-9:
             self.samples.append(pair)
         return "sample_limit" if len(self.samples) == self.count else None
+
+
+def lookback_fill(lookback, samples, count, spacing):
+    """끊긴 판정 창 채우기: 요청 전 조용했던 프레임(lookback)을 뒤에서부터 spacing 간격으로 붙여 count 장.
+    못 채우면 None (트러블슈팅 41). 조용한 프레임만 들어 있으므로 손 가림 기준은 그대로다.
+    """
+    out = list(samples)
+    for pair in reversed(lookback):
+        if len(out) >= count:
+            break
+        if not out or out[0].time_s - pair.time_s >= spacing - 1e-9:
+            out.insert(0, pair)
+    return out if len(out) >= count else None
 
 
 def retry_action(can_accept, no_change, guard_clear, interrupted):
@@ -1763,6 +1776,10 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         gap=float(rt["window"]["gap_s"]),
     )
 
+    # 판정 창이 손·움직임으로 끊겼을 때만, 요청 전 조용히 기다린 프레임으로 채움 (손 빠른 작업자, 트러블슈팅 41)
+    lookback_on = bool(rt["window"].get("lookback_on_interrupt", False))
+    quiet_buf = deque(maxlen=max(1, int(rt["window"].get("lookback_max_frames", 30))))
+
     ref_rect_cache = {}  # 한 판정 안에서 기준 프레임은 같음 → 펴진 기준 영상을 한 번만 계산
 
     def observe(ref, cur):
@@ -2603,6 +2620,12 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                     snapshot = True
                 if pending is not None:
                     why = pending.feed(pair, not (hand or motion), r.request)
+                    if why == "hand_or_motion" and lookback_on:
+                        fill = lookback_fill(
+                            pending.lookback, pending.samples, pending.count, pending.spacing
+                        )
+                        if fill is not None:
+                            pending.samples, why = fill, "lookback_fill"
                     if why is not None:
                         finish(pending, why, pair, fw, vw, ff, vf)
                         if a.auto_confirm and confirm_ctx is not None:
@@ -2612,7 +2635,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                             holds = sum(
                                 r["step_before"] == accepted + 1
                                 and r["action"] == "hold_and_retry"
-                                and r["window_stop"] == "sample_limit"
+                                and r["window_stop"] in ("sample_limit", "lookback_fill")
                                 for r in results
                             )
                             definite = last.startswith("WRONG") or last == "MULTIPLE_ERRORS"
@@ -2651,7 +2674,12 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                         print(f'REQ {rid}: {result["verdict"]}', flush=True)
                     elif pending is None:
                         pending = StableWindow(pair.time_s, pair.top.index, **window_kw)
+                        pending.lookback = list(quiet_buf)
                         pending.feed(pair, not (hand or motion))
+                if hand or motion:
+                    quiet_buf.clear()  # 조용한 구간이 끊기면 새로 모음
+                else:
+                    quiet_buf.append(pair)
                 if on_event is not None:
                     on_event(frame_event(pair, r.state, pending is not None, hand))
                 if n % 100 == 0:

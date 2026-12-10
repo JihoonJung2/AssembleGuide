@@ -29,6 +29,10 @@ realtime:
     spacing_s: 0.06        # 표본 사이 최소 간격
     duration_s: 0.4        # 이 안에 못 모으면 끝
     gap_s: 0.15            # 프레임이 끊기면 중단
+    # 판정 창이 다음 손·움직임으로 끊겼을 때만, 요청 전 조용히 기다린 프레임(손 없음·움직임 없음)으로 judge_frames 장을 채움.
+    # 평소 판정은 그대로. 손을 빼자마자 다음 블록을 놓는 작업자용 (트러블슈팅 41). false = 끊기면 보류 (예전 방식)
+    lookback_on_interrupt: true
+    lookback_max_frames: 30  # 요청 전 조용한 프레임을 최대 몇 장 기억할지 (30fps 면 1초)
   # 작업자 '맞음' 버튼(앱 c 키 / 폰 {"type":"confirm"}). 블록 종류만 갈린 보류일 때만 열림.
   # 시스템 정확도가 아니라 개입(action=operator_confirm)으로 따로 기록. false = 버튼 없음 (트러블슈팅 38)
   operator_confirm: true
