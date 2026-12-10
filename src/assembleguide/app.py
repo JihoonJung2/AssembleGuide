@@ -1381,6 +1381,30 @@ def open_source(top_path: Path, side_path: Path | None, offset: float, max_skew_
     return PairedFileSource(top_path, side_path, offset, max_skew_ms)
 
 
+def lifted_overlap(mask, grid, pose, pose3d, camera, height_mm, footprints_mm, n_points=400):
+    """펴진 영상의 블록 마스크를 '윗면이 height_mm 높이'라고 보고 원근을 되돌린 뒤 확정 블록 발자국 안에 든 비율.
+
+    2층 블록은 카메라에 가까워 펴진 영상에서 바깥쪽(카메라 바로 아래에서 먼 쪽)으로 밀려 보인다 → 평면 그대로
+    겹침을 재면 아래 블록 밖으로 삐져나온 것처럼 보여 1층으로 판정됨 (트러블슈팅 44, D02_P3_01 6단계 0.41).
+    """
+    import numpy as np
+
+    from assembleguide.ar.overlay import project_points
+    from assembleguide.board.pose3d import pixel_to_board
+
+    ys, xs = np.nonzero(mask)
+    if len(xs) == 0:
+        return 0.0
+    idx = np.linspace(0, len(xs) - 1, min(n_points, len(xs))).astype(int)
+    pts = np.array([grid.px_to_mm(u, v) for u, v in zip(xs[idx], ys[idx])], dtype=np.float64)
+    pix = project_points(pts, pose)
+    xy = np.array([pixel_to_board(tuple(q), height_mm, pose3d, camera) for q in pix])
+    inside = np.zeros(len(xy), bool)
+    for x0, y0, x1, y1 in footprints_mm:
+        inside |= (xy[:, 0] >= x0) & (xy[:, 0] < x1) & (xy[:, 1] >= y0) & (xy[:, 1] < y1)
+    return float(inside.mean())
+
+
 def load_calibration(path: Path) -> dict:
     """카메라 보정 YAML 읽기."""
     import yaml
@@ -1721,8 +1745,13 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
     import numpy as np
 
     from assembleguide.board.pose import RectifyGrid, estimate_pose, rectify
-    from assembleguide.board.pose3d import CameraIntrinsics
-    from assembleguide.change.block import extract_geometry, find_stacked_block, observe_new_block
+    from assembleguide.board.pose3d import CameraIntrinsics, estimate_pose3d, layer_top_height
+    from assembleguide.change.block import (
+        extract_geometry,
+        find_stacked_block,
+        fit_footprint,
+        observe_new_block,
+    )
     from assembleguide.change.correction import correct_block_geometry
     from assembleguide.common.api_client import request
     from assembleguide.common.design import STUD_MM, footprint, load_blocks, load_design, resolve
@@ -1841,9 +1870,20 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             return (t.x, t.y, t.sx, t.sy)
         return None
 
+    def change_cfg():
+        """이번 단계용 변화 검출 설정. merge.layer2_only 면 1층 단계에선 조각 합치기를 끔 (트러블슈팅 44):
+        1층에 같은 색 블록 둘을 붙여 놓은 실수가 한 덩어리로 합쳐져 extra_change_review 를 놓치지 않게."""
+        ccfg = cfg["change"]
+        mcfg = ccfg.get("merge") or {}
+        if not (mcfg.get("enabled", False) and mcfg.get("layer2_only", False)):
+            return ccfg
+        active = plan or default_plan
+        layer = active[accepted].layer if accepted < len(active) else 1
+        return ccfg if layer >= 2 else {**ccfg, "merge": {**mcfg, "enabled": False}}
+
     def detect_block(ref_rect, cur_rect):
         """새 블록 찾기. 같은 색 적층 단계에서 색 차분이 블록 크기의 일부만 잡으면 윤곽 차이로 다시 찾음."""
-        o = observe_new_block(ref_rect, cur_rect, grid, cfg["change"])
+        o = observe_new_block(ref_rect, cur_rect, grid, change_cfg())
         scfg = cfg["change"].get("same_color_stack") or {}
         cells = stack_target() if scfg.get("enabled", False) else None
         if cells is None:
@@ -1879,7 +1919,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             guard = change_guard(
                 ref_rect(),
                 rect(cur.top.image),
-                lambda r, c: observe_new_block(r, c, grid, cfg["change"]),
+                lambda r, c: observe_new_block(r, c, grid, change_cfg()),
                 reverse_cfg=cfg["change"].get("reverse"),
                 px_per_mm=grid.px_per_mm,
                 color_cfg=cfg["change"]["color"],
@@ -1897,6 +1937,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                 layer=None,
                 orientation=None,
             )
+        layer_frame[:] = [cur.top.image]
         o = perf.call(
             "geometry",
             observe_geometry,
@@ -1967,7 +2008,12 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             )
             if fr is not None:
                 sx, sy = footprint(blocks[bid], fr)
-                x, y = snap(*o.center_mm, sx, sy, STUD_MM, float(rt["snap_tol"]))
+                center = fitted_center(o, sx, sy)
+                if center is None:
+                    result["geometry_reason"] = "footprint_fit_low"
+                    x = y = None
+                else:
+                    x, y = snap(*center, sx, sy, STUD_MM, float(rt["snap_tol"]))
                 if x is not None and not (0 <= x and 0 <= y and x + sx <= w and y + sy <= h):
                     x = y = None
         result.update(
@@ -1979,7 +2025,43 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             layer=layer,
             orientation=rot,
         )
-        return Observation(True, x, y, layer, bid, score, rot), result
+        conf = score
+        uniq = rt.get("unique_candidate_min_confidence")
+        if (
+            uniq is not None
+            and conf is not None
+            and conf < min_conf
+            and conf >= float(uniq)
+            and list(pred.candidates) == [bid]
+        ):
+            # 색·면적으로 남은 후보가 이 블록 하나뿐 → 헷갈릴 블록이 없음. 점수가 낮은 건 '평소와 다른 모습'
+            # (2층·회전·옆 블록) 탓이라 판정엔 쓴다 (트러블슈팅 45). 로그 similarity_score 는 원래 점수 그대로.
+            conf = min_conf
+        return Observation(True, x, y, layer, bid, conf, rot), result
+
+    def fitted_center(o, sx, sy):
+        """칸 맞출 중심 (보정된 mm). 영역이 인식된 블록 크기보다 확 크면 블록 크기 틀이 가장 잘 차는 자리로
+        (트러블슈팅 44: 합치기가 옆면까지 붙여 영역 88×41 mm 인데 R2x4 는 64×32). 틀이 min_fill 만큼
+        안 차면 None = 위치 모름(보류). 꺼져 있거나 영역이 블록 크기면 기존대로 영역 중심."""
+        fcfg = cfg["change"].get("footprint_fit") or {}
+        if not fcfg.get("enabled", False):
+            return o.center_mm
+        bx0, by0, bx1, by1 = o.block.region.bbox_mm
+        # 2층은 카메라에 가까워 평면 영상에서 크게 보임 → 평면 크기 / 보정 크기 비율로 틀도 키움
+        k = 1.0
+        if o.corrected_size_mm and o.block.size_mm and o.corrected_size_mm[0] > 0:
+            k = o.block.size_mm[0] / o.corrected_size_mm[0]
+        w_mm, h_mm = sx * STUD_MM * k, sy * STUD_MM * k
+        extra = float(fcfg["trigger_mm"])
+        if bx1 - bx0 <= w_mm + extra and by1 - by0 <= h_mm + extra:
+            return o.center_mm
+        fit = fit_footprint(o.block.region.mask, grid, w_mm, h_mm)
+        if fit is None or fit[1] < float(fcfg["min_fill"]):
+            return None
+        (fx, fy), (px, py) = fit[0], o.block.center_mm
+        return o.center_mm[0] + (fx - px) / k, o.center_mm[1] + (fy - py) / k
+
+    layer_frame = []  # resolve_layer 가 원근 되돌릴 때 쓸 지금 상단 프레임 (observe 가 채움)
 
     def resolve_layer(block, side_result):
         """설정 layer.source 에 따라 상단 겹침 규칙과 측면 결과를 합침."""
@@ -1991,6 +2073,16 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             if q.layer == 1
         ]
         frac = overlap_fraction(block.region.mask, footprints, grid.px_per_mm, grid.margin_mm)
+        if lcfg.get("top_overlap_perspective", False) and layer_frame and footprints:
+            # 2층이라 치고 원근을 되돌려서 다시 잼. 3D 자세를 못 구하면 평면 값 그대로
+            img = layer_frame[0]
+            pose = estimate_pose(
+                img, min_markers=board["min_markers"], pad_px=board["pad_px"], board_path=board["config"]
+            )
+            p3 = estimate_pose3d(img, camera)
+            if pose.ok and not pose.stale and p3.ok:
+                h2 = layer_top_height(2, layer_cfg.block_height_mm, z)
+                frac = lifted_overlap(block.region.mask, grid, pose, p3, camera, h2, footprints)
         top_layer = layer_from_overlap(frac, float(lcfg["top_overlap_min"]))
         return combine_layers(lcfg["source"], side_layer, top_layer)
 

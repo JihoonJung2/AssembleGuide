@@ -234,3 +234,39 @@ def find_stacked_block(
     bx0, by0 = grid.px_to_mm(pos[0], pos[1])
     bx1, by1 = grid.px_to_mm(pos[0] + bw, pos[1] + bh)
     return ChangeRegion(mask, (bx0, by0, bx1, by1), float(bw * bh / s**2), False)
+
+
+def fit_footprint(
+    mask: np.ndarray, grid: RectifyGrid, w_mm: float, h_mm: float
+) -> tuple[tuple[float, float], float] | None:
+    """변화 영역 안에서 블록 크기(w_mm × h_mm, 판 축 방향) 창이 가장 잘 차는 자리 (트러블슈팅 44).
+
+    합치기가 옆면·옆 블록까지 붙여 영역이 블록보다 커졌을 때 영역 중심 대신 쓴다. 1 mm 간격으로 창을 옮겨
+    창 안 영역 비율(채움)이 가장 큰 자리. 영역이 창보다 좁은 축은 영역 가운데에 고정.
+    반환: (창 중심 mm, 채움 0~1), 빈 마스크면 None.
+    """
+    ys, xs = np.nonzero(mask)
+    if len(xs) == 0:
+        return None
+    s = grid.px_per_mm
+    bw, bh = max(1, round(w_mm * s)), max(1, round(h_mm * s))
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    H, W = mask.shape
+    pad = np.zeros((H + 2 * bh, W + 2 * bw), np.uint8)  # 창이 영상 밖으로 나가도 되게 둘레를 0 으로
+    pad[bh : bh + H, bw : bw + W] = mask.astype(np.uint8)
+    ii = cv2.integral(pad)
+
+    def starts(lo, hi, size):
+        if hi - lo <= size:
+            return [round((lo + hi - size) / 2)]
+        return list(range(lo, hi - size + 1, max(1, round(s)))) + [hi - size]
+
+    best, pos = -1.0, None
+    for v in starts(y0, y1, bh):
+        for u in starts(x0, x1, bw):
+            a, b = u + bw, v + bh  # 둘레 패딩만큼 밀린 좌표
+            m = ii[b + bh, a + bw] - ii[b, a + bw] - ii[b + bh, a] + ii[b, a]
+            if m > best:
+                best, pos = float(m), (u, v)
+    cx, cy = grid.px_to_mm(pos[0] + bw / 2, pos[1] + bh / 2)
+    return (cx, cy), best / (bw * bh)

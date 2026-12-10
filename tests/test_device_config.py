@@ -185,3 +185,55 @@ def test_find_stacked_block_needs_texture_change():
         cur[v0 + 20 + 64 * (k // 2) : v0 + 44 + 64 * (k // 2), u0 + 20 + 64 * (k % 2) : u0 + 44 + 64 * (k % 2)] = (0, 120, 140)
     r = find_stacked_block(ref, cur, grid, (2, 3, 2, 2), cfg)
     assert r is not None and abs(r.bbox_mm[0] - 32) <= 8 and abs(r.bbox_mm[1] - 48) <= 8
+
+
+def test_fit_footprint_ignores_side_face_strip():
+    import numpy as np
+
+    from assembleguide.board.pose import RectifyGrid
+    from assembleguide.change.block import fit_footprint
+
+    grid = RectifyGrid(4.0, 24.0, (192.0, 96.0))
+    mask = np.zeros((480, 960), bool)
+
+    def box(x0, y0, x1, y1):
+        u0, v0 = (int(t) for t in grid.mm_to_px(x0, y0))
+        u1, v1 = (int(t) for t in grid.mm_to_px(x1, y1))
+        mask[v0:v1, u0:u1] = True
+
+    box(64, 16, 128, 48)  # 윗면 64×32 mm (R2x4)
+    box(128, 20, 150, 48)  # 합쳐진 옆면 띠 → 영역 86 mm
+    (cx, cy), fill = fit_footprint(mask, grid, 64, 32)
+    assert abs(cx - 96) <= 1.5 and abs(cy - 32) <= 1.5 and fill > 0.95
+    mask[:] = False
+    box(64, 16, 96, 48)  # 틀의 절반쯤만 찬 영역 (조각 둘)
+    box(120, 44, 150, 48)
+    assert fit_footprint(mask, grid, 64, 32)[1] < 0.6
+
+
+def test_lifted_overlap_runs_and_matches_planar_at_zero_height():
+    import numpy as np
+
+    from assembleguide.app import lifted_overlap
+    from assembleguide.board.pose import RectifyGrid
+
+    grid = RectifyGrid(4.0, 24.0, (192.0, 96.0))
+    mask = np.zeros((480, 960), bool)
+    u0, v0 = (int(t) for t in grid.mm_to_px(32, 48))
+    mask[v0 : v0 + 128, u0 : u0 + 128] = True  # 32×32 mm, 판 (32,48) 에서 시작
+
+    class Pose:  # 펴진 mm → 영상 px 가 그대로인 가짜 자세
+        pass
+
+    import assembleguide.ar.overlay as ov
+    import assembleguide.board.pose3d as p3
+
+    old = ov.project_points, p3.pixel_to_board
+    ov.project_points = lambda pts, pose: np.asarray(pts, float)
+    p3.pixel_to_board = lambda q, h, pose, cam: (q[0], q[1])
+    try:
+        half = lifted_overlap(mask, grid, Pose(), Pose(), None, 0.0, [(32, 48, 48, 80)])
+        full = lifted_overlap(mask, grid, Pose(), Pose(), None, 0.0, [(0, 0, 192, 96)])
+    finally:
+        ov.project_points, p3.pixel_to_board = old
+    assert abs(half - 0.5) < 0.05 and full == 1.0
