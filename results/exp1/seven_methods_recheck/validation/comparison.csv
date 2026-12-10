@@ -1,0 +1,8 @@
+split,method,gt,matched,recall_pct,missed,unmatched,early,place,gt_place,remove,gt_remove,reposition,gt_reposition,transient_intervals,mean_delay_ms
+validation,single,33,33,100.0,0,192,182,33,33,0,0,0,0,0,80.5
+validation,hand_mask,33,33,100.0,0,60,50,33,33,0,0,0,0,0,80.5
+validation,fixed_wait,33,30,90.9,3,9,9,30,33,0,0,0,0,0,667.6
+validation,settle,33,33,100.0,0,10,5,33,33,0,0,0,0,0,386.5
+validation,v3,33,28,84.8,5,5,4,28,33,0,0,0,0,0,941.4
+validation,v4,33,32,97.0,1,5,4,32,33,0,0,0,0,0,419.3
+validation,v4.1,33,32,97.0,1,4,4,32,33,0,0,0,0,0,452.1
