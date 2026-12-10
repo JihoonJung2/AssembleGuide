@@ -32,3 +32,18 @@
 - `results/exp1/test/D01_P2_04/v4_confirm/fused_candidates.csv`
 - `results/exp1/test/seven_methods_comparison/comparison.csv`
 - `docs/exp1_final_evaluation.md`
+
+## Exp1 — 7가지 방법 평가 재현성 검사 기준값 오류
+
+**증상:** Validation은 모든 방법의 집계가 일치했지만, Test의 single, hand_mask, fixed_wait에서 조기 후보 수 불일치가 발생함.
+
+**원인:** 평가 스크립트의 비교용 참조값에 Test 조기 후보 수가 각각 0건으로 잘못 기록되어 있었음.
+
+**해결:** 참조값을 single 94건, hand_mask 25건, fixed_wait 2건으로 정정함. Validation·Test 재실행 결과 7가지 방법 모두 기존 평가 수치와 일치함.
+
+**관련 파일:**
+- `experiments/exp1_judge/exp1_compare_seven_methods.py`
+- `results/exp1/seven_methods_recheck/validation/comparison.csv`
+- `results/exp1/seven_methods_recheck/test/comparison.csv`
+
+**조치 범위:** 평가 로직, 알고리즘 파라미터, 원본 후보 CSV는 변경하지 않음.
