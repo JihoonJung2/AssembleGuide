@@ -1,6 +1,7 @@
-﻿# SIDE Layer Integration and Experimental Report
+# SIDE Layer Integration and Experimental Report
 
 Date: 2026-12-10
+Last updated: 2026-12-11
 Branch: feat/layer-integration
 
 ## 1. Objectives
@@ -240,21 +241,155 @@ Webcam results:
 - results/webcam_calibration/negative_validation/
 - results/webcam_calibration/occlusion_sweep/
 - results/webcam_calibration/stack_comparison/
+- results/webcam_calibration/full_replay/
 
 Raw videos and large contact sheets are maintained
 locally and are not included in the repository.
 
-## 13. Remaining Work
+## 13. Full Recorded Webcam Replay
 
+Date: 2026-12-11
+
+Evaluated code commit: c16453e
+
+Both recorded webcam sessions were processed to EOF
+without runtime errors using the integrated V4 app.
+
+### 13.1. Replay Configuration
+
+- Sessions: D01_P1_01W and D02_P1_01W
+- Camera resolution: 1280 x 720
+- Hand state machine: V4
+- Layer source: SIDE
+- Automatic SIDE calibration: enabled
+- Primary minimum area: 100 px
+- Adaptive fallback minimum area: 30 px
+- Recognition backbone: DINOv2 ViT-S/14
+- Recognition head, color and area features: enabled
+- Registered blocks: 8/8
+- AR mode: 3D
+- SIDE offset: 0.0 s
+- Maximum pairing skew: 40 ms
+- Provisional plate surface Z: 0.0 mm
+- Physical synchronization: not verified
+
+The existing DINOv2 configuration was used for a
+preliminary integration smoke test, not the final
+webcam-mixed ResNet18 evaluation.
+
+### 13.2. Replay Results
+
+| Metric | D01 | D02 |
+|---|---:|---:|
+| Processed frame pairs | 515 | 688 |
+| Runtime errors | 0 | 0 |
+| Calibration status | PASS | PASS |
+| Calibration RMSE (px) | 0.828 | 0.555 |
+| Corrected base Y (px) | 387.756 | 387.795 |
+| Calibration time (ms) | 43.94 | 26.52 |
+| Judgment requests | 4 | 5 |
+| Sampled judgment frames | 20 | 25 |
+| Valid layer outputs | 19 | 25 |
+| Missing layer outputs | 1 | 0 |
+| Layer 1 outputs | 19 | 15 |
+| Layer 2 outputs | 0 | 10 |
+| Video-phase agreement | 19/19 | 25/25 |
+| Simulated accepted steps | 1/5 | 1/6 |
+| Wall time (s) | 128.48 | 180.98 |
+| Processed pairs per second | 4.01 | 3.80 |
+
+Combined layer output coverage: 44/45 (97.78%).
+
+All 44 available layer outputs agreed with the
+preliminary expected layer of their video phase.
+
+This agreement is not an independently labeled
+test accuracy or a complete assembly-step accuracy.
+
+### 13.3. D02 Layer 2 Observations
+
+| Request | Expected video phase | Layer outputs | Mean height (mm) |
+|---|---:|---:|---:|
+| 1 | 1 | 5/5 | 19.2005 |
+| 2 | 1 | 5/5 | 18.6699 |
+| 3 | 1 | 5/5 | 19.1821 |
+| 4 | 2 | 5/5 | 36.2109 |
+| 5 | 2 | 5/5 | 38.9535 |
+
+The integrated application produced layer 2 outputs
+during the recorded layer 2 assembly phases.
+
+However, the application remained at system step 2
+after the first unaccepted change. These observations
+do not establish successful layer 2 assembly approval.
+
+### 13.4. Failure Analysis
+
+D01:
+
+- Step 1 was accepted with five correct frame votes.
+- Step 2 returned B2x2S instead of the expected B2x2.
+- All five step 2 frames returned layer 1.
+- Subsequent requests remained at step 2.
+- One frame was blocked by extra_change_review.
+
+D02:
+
+- Step 1 was accepted with five correct frame votes.
+- Step 2 recognition alternated between R2x4 and R2x2S.
+- Step 2 similarity scores ranged approximately
+  from 0.36 to 0.47.
+- All five step 2 frames returned layer 1.
+- Later requests returned layer 1 and layer 2 outputs.
+- The application did not advance beyond step 2.
+
+The first blocked step in each session was associated
+with recognition or incomplete verification rather
+than a missing SIDE layer output.
+
+Because the reference frame was not advanced,
+subsequent changes accumulated. Later observations
+cannot be treated as independent step evaluations.
+
+### 13.5. Interpretation and Limitations
+
+- Recorded application execution: PASS.
+- Automatic SIDE calibration: PASS.
+- Integrated layer output: confirmed.
+- Complete assembly verification: incomplete.
+- Final webcam ResNet18 configuration: not evaluated.
+- Independent ground truth: not established.
+- Physical live-camera validation: not completed.
+- Physical TOP/SIDE synchronization: not verified.
+- Plate surface Z and pairing offset: provisional.
+- Processing speed is an observed replay throughput,
+  not a controlled live-camera FPS benchmark.
+
+### 13.6. Result Files
+
+- results/webcam_calibration/full_replay/summary.csv
+- results/webcam_calibration/full_replay/request_layer_summary.csv
+- results/webcam_calibration/full_replay/D01_frame_votes.csv
+- results/webcam_calibration/full_replay/D01_step_verdicts.csv
+- results/webcam_calibration/full_replay/D02_frame_votes.csv
+- results/webcam_calibration/full_replay/D02_step_verdicts.csv
+
+## 14. Remaining Work
+
+- Team review and integration into dev.
 - Final independent webcam evaluation.
-- Final review of draft ground truth labels.
-- Complete recorded assembly replay validation.
+- Confirm the official development/test session split.
+- Review and finalize ground truth labels.
+- Evaluate independent assembly-step layer accuracy.
+- Repeat full replay with the final webcam ResNet18
+  configuration and updated team application.
 - Physical live-camera end-to-end validation.
 - Verified measured-live calibration configuration.
 - TOP/SIDE timestamp synchronization validation.
+- Decide whether additional D3 recordings are needed.
 - Final Exp3 system-level evaluation.
 
-## 14. Conclusion
+## 15. Conclusion
 
 The shared SIDE layer estimation and calibration
 implementations were integrated into the recorded
@@ -269,3 +404,12 @@ All executed unit tests and regression checks passed.
 The implementation is ready for team review and
 further system-level validation. Final independent
 and live end-to-end performance remains unverified.
+
+
+The subsequent D01 and D02 full recorded replays
+completed without runtime errors and confirmed
+integrated SIDE calibration and layer outputs.
+
+Complete assembly approval was not achieved.
+Independent test and live system evaluation remain
+necessary before making final performance claims.

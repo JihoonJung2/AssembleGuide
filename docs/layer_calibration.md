@@ -1,4 +1,4 @@
-﻿# Automatic SIDE Layer Calibration
+# Automatic SIDE Layer Calibration
 
 ## 1. Overview
 
@@ -200,6 +200,28 @@ produced identical results on the development samples.
 
 See layer_integration_report.md for detailed
 experimental comparisons and limitations.
+
+
+
+### Full recorded webcam replay
+
+- D01 and D02 processed to EOF without runtime errors.
+- Automatic SIDE calibration passed in both sessions.
+- Adaptive fallback configuration was active.
+- Valid layer outputs: 44/45 sampled judgment frames.
+- Layer 1 outputs: 34.
+- Layer 2 outputs: 10.
+- Preliminary video-phase agreement: 44/44 available
+  layer outputs.
+
+Both sessions remained at system step 2 after
+recognition-related verification failures.
+
+The observed layer outputs do not establish final
+assembly-step accuracy or independent test accuracy.
+
+See layer_integration_report.md, Section 13, and
+results/webcam_calibration/full_replay/ for details.
 
 ## 8. Failure Handling
 
