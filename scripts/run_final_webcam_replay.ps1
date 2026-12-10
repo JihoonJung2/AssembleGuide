@@ -92,6 +92,24 @@ try {
         if (-not (Test-Path "$output/$design/realtime_summary.json")) {
             throw "Missing replay summary: $design"
         }
+
+        $summary = Get-Content `
+            "$output/$design/realtime_summary.json" `
+            -Raw -Encoding UTF8 | ConvertFrom-Json
+
+        if ($summary.PSObject.Properties.Name -notcontains "error") {
+            throw "Missing runtime error field: $design"
+        }
+
+        if ($summary.error) {
+            throw "Runtime error in $design : $($summary.error)"
+        }
+
+        if ($summary.requests -lt 1) {
+            throw "No judgment requests: $design"
+        }
+
+        Write-Host "Runtime summary check PASS: $design"
     }
 
     python scripts/summarize_assembly_runs.py `
