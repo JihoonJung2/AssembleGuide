@@ -1,0 +1,1 @@
+window.MockJudge = { result(type) {const messages={CORRECT:'정상 승인',WRONG:'오조립 · 배치 상태를 확인하세요.',HAND:'손 가림 · 손을 치워 주세요.',UNKNOWN:'판정 보류 · 블록이 안정되면 다시 시도하세요.'};if(!Object.hasOwn(messages,type))throw Error('Unknown mock verdict');return {source:'mock',verdict:type,message:messages[type]};} };
