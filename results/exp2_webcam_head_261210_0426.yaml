@@ -1,0 +1,408 @@
+time: '2026-12-10T04:57:00'
+command: experiments/exp2_recog/webcam_head.py
+args:
+  d1: data\d1
+  fixed: data\d1_fixed
+  fixed_base: data\d1_fixed_base
+  kaggle_emb_dir: data\kaggle_emb
+  config: configs\default.yaml
+  backbones:
+  - resnet18
+  - dinov2_vits14
+  base_tag: '261204_0737'
+  base_results_dir: results
+  base_heads_dir: runs\heads
+  train_seeds:
+  - 0
+  - 1
+  - 2
+  repeats: null
+  shots:
+  - 1
+  - 3
+  - 5
+  trials: 20
+  seed: 0
+  min_area_ratio: 0.7
+  device: cpu
+  splits_dir: splits
+  out_dir: results
+  heads_dir: runs\heads
+  quick: false
+git:
+  commit: eed04e7a4a3149082ece131e5b5a8b8503f8d2cd
+  branch: fix/realtime-integration
+  dirty: false
+  dirty_files: []
+data:
+  d1_meta:
+    path: data\d1\meta.csv
+    n_files: 1
+    md5: 898416517049b89d8d6eda6e372c18d6
+    method: content
+  d1_fixed:
+    path: data\d1_fixed
+    n_files: 149
+    total_mb: 2.5
+    md5: d99444e51c42b420747b35908f97235a
+    method: content
+  d1_fixed_base:
+    path: data\d1_fixed_base
+    n_files: 158
+    total_mb: 4.1
+    md5: 65f475bd9bb1d6301324fb592834fe2f
+    method: content
+  webcam_split:
+    path: splits\webcam_head_split_seed0.json
+    n_files: 1
+    md5: 5a57f53e2d8995d9293722e4e47d3013
+    method: content
+weights:
+  resnet18_r0_s0:
+    path: runs\heads\resnet18_joint_strict_s0_261204_0737.pt
+    md5: 55d9395b84b1b34695c4c8068f4af259
+  resnet18_r0.5_s0:
+    path: runs\heads\resnet18_webmix_r0.5_s0_261210_0426.pt
+    md5: a9f37ac3829b55cb5b1a33396900dffe
+  resnet18_r1_s0:
+    path: runs\heads\resnet18_webmix_r1_s0_261210_0426.pt
+    md5: e2a8df3163c10b99c88f525861f5a1c3
+  resnet18_r1aug_s0:
+    path: runs\heads\resnet18_webmix_r1aug_s0_261210_0426.pt
+    md5: 70013128d91b415ca341a727cf55e5b0
+  resnet18_r3_s0:
+    path: runs\heads\resnet18_webmix_r3_s0_261210_0426.pt
+    md5: f018705082629356962962cc8fd471bd
+  resnet18_r3aug_s0:
+    path: runs\heads\resnet18_webmix_r3aug_s0_261210_0426.pt
+    md5: 74e54d5db1cc034e4628c74fc6d15037
+  resnet18_r10_s0:
+    path: runs\heads\resnet18_webmix_r10_s0_261210_0426.pt
+    md5: 9b9f9209ed0130af54009b0bcb477e60
+  resnet18_r10aug_s0:
+    path: runs\heads\resnet18_webmix_r10aug_s0_261210_0426.pt
+    md5: 050a2d800c84107af7bbb5c60f6f7d17
+  resnet18_r0_s1:
+    path: runs\heads\resnet18_joint_strict_s1_261204_0737.pt
+    md5: cbdfafca41f54bd9355df3dd9224456e
+  resnet18_r0.5_s1:
+    path: runs\heads\resnet18_webmix_r0.5_s1_261210_0426.pt
+    md5: 5edf14d5fccee8aba10a08f441b6d363
+  resnet18_r1_s1:
+    path: runs\heads\resnet18_webmix_r1_s1_261210_0426.pt
+    md5: f5e233cf4d1b4967a8c1e5010648ae49
+  resnet18_r1aug_s1:
+    path: runs\heads\resnet18_webmix_r1aug_s1_261210_0426.pt
+    md5: bd1b07867ad04a7e32b21253369bf7f5
+  resnet18_r3_s1:
+    path: runs\heads\resnet18_webmix_r3_s1_261210_0426.pt
+    md5: 9651c4079c41b2bd14ec2cf7edc7ab25
+  resnet18_r3aug_s1:
+    path: runs\heads\resnet18_webmix_r3aug_s1_261210_0426.pt
+    md5: f59f3f849cbb8d90fd9ad3a4f9fabb8c
+  resnet18_r10_s1:
+    path: runs\heads\resnet18_webmix_r10_s1_261210_0426.pt
+    md5: 77127a136fb1de31587710267851e25a
+  resnet18_r10aug_s1:
+    path: runs\heads\resnet18_webmix_r10aug_s1_261210_0426.pt
+    md5: 277c7ee02dd884aa09f7914f3640a88c
+  resnet18_r0_s2:
+    path: runs\heads\resnet18_joint_strict_s2_261204_0737.pt
+    md5: 59eb9a94fad9067cd0b47e1c35d3c354
+  resnet18_r0.5_s2:
+    path: runs\heads\resnet18_webmix_r0.5_s2_261210_0426.pt
+    md5: 5396c53dc147ddf5cf262b5a10110d18
+  resnet18_r1_s2:
+    path: runs\heads\resnet18_webmix_r1_s2_261210_0426.pt
+    md5: a84ac571595364e24a0e084cecbfdaaa
+  resnet18_r1aug_s2:
+    path: runs\heads\resnet18_webmix_r1aug_s2_261210_0426.pt
+    md5: c1b0ffc0c35deea01202b6e942ecfb2d
+  resnet18_r3_s2:
+    path: runs\heads\resnet18_webmix_r3_s2_261210_0426.pt
+    md5: d0fb12dc993a2d2bd1d91540daa1614a
+  resnet18_r3aug_s2:
+    path: runs\heads\resnet18_webmix_r3aug_s2_261210_0426.pt
+    md5: 3528c41cc92c7f0f4f0414951d0ca8a4
+  resnet18_r10_s2:
+    path: runs\heads\resnet18_webmix_r10_s2_261210_0426.pt
+    md5: e79cde49807ffe964f329ca6ffc5ea91
+  resnet18_r10aug_s2:
+    path: runs\heads\resnet18_webmix_r10aug_s2_261210_0426.pt
+    md5: 75648321b6e171eceb3efa8494f2b3e9
+  dinov2_vits14_r0_s0:
+    path: runs\heads\dinov2_vits14_joint_strict_s0_261204_0737.pt
+    md5: f69406ea04ec4999b827b29605effd19
+  dinov2_vits14_r0.5_s0:
+    path: runs\heads\dinov2_vits14_webmix_r0.5_s0_261210_0426.pt
+    md5: 9c23582f67d036e2cabc27bc17aad971
+  dinov2_vits14_r1_s0:
+    path: runs\heads\dinov2_vits14_webmix_r1_s0_261210_0426.pt
+    md5: 6954abd2fc024dedfeb98784b6d89846
+  dinov2_vits14_r1aug_s0:
+    path: runs\heads\dinov2_vits14_webmix_r1aug_s0_261210_0426.pt
+    md5: f9783c3bee4c5cdfaf7cebb2a2e294d5
+  dinov2_vits14_r3_s0:
+    path: runs\heads\dinov2_vits14_webmix_r3_s0_261210_0426.pt
+    md5: bd01cdc021022d37ce94d10b5bc83998
+  dinov2_vits14_r3aug_s0:
+    path: runs\heads\dinov2_vits14_webmix_r3aug_s0_261210_0426.pt
+    md5: a6605652a29e6ed4c9838d4f59f51b93
+  dinov2_vits14_r10_s0:
+    path: runs\heads\dinov2_vits14_webmix_r10_s0_261210_0426.pt
+    md5: cc388d3eab1966b91c80d2c8cdd5eb3d
+  dinov2_vits14_r10aug_s0:
+    path: runs\heads\dinov2_vits14_webmix_r10aug_s0_261210_0426.pt
+    md5: 748f2a18dd952e635b195822e87c4ee0
+  dinov2_vits14_r0_s1:
+    path: runs\heads\dinov2_vits14_joint_strict_s1_261204_0737.pt
+    md5: a96c0cf7f7068a573532667e591ec53a
+  dinov2_vits14_r0.5_s1:
+    path: runs\heads\dinov2_vits14_webmix_r0.5_s1_261210_0426.pt
+    md5: 9cc99fd7668ffb94d4bfe48ba7f1f871
+  dinov2_vits14_r1_s1:
+    path: runs\heads\dinov2_vits14_webmix_r1_s1_261210_0426.pt
+    md5: 6f4cb5bb3a923fbbb782dafae51a09a6
+  dinov2_vits14_r1aug_s1:
+    path: runs\heads\dinov2_vits14_webmix_r1aug_s1_261210_0426.pt
+    md5: d225a77876c4a2891efb42bf6ab97c6c
+  dinov2_vits14_r3_s1:
+    path: runs\heads\dinov2_vits14_webmix_r3_s1_261210_0426.pt
+    md5: c36b8f757e38a019b1964088bdd685f4
+  dinov2_vits14_r3aug_s1:
+    path: runs\heads\dinov2_vits14_webmix_r3aug_s1_261210_0426.pt
+    md5: a50d7b113e8000b43eeb463318348c5e
+  dinov2_vits14_r10_s1:
+    path: runs\heads\dinov2_vits14_webmix_r10_s1_261210_0426.pt
+    md5: 1aa9290bd7d487ca616bd60b2c6dc504
+  dinov2_vits14_r10aug_s1:
+    path: runs\heads\dinov2_vits14_webmix_r10aug_s1_261210_0426.pt
+    md5: e3cf472f9e77a98146ef901ad7f4e48c
+  dinov2_vits14_r0_s2:
+    path: runs\heads\dinov2_vits14_joint_strict_s2_261204_0737.pt
+    md5: 451a82daa3db44989db8e98e8f6f574c
+  dinov2_vits14_r0.5_s2:
+    path: runs\heads\dinov2_vits14_webmix_r0.5_s2_261210_0426.pt
+    md5: 18feb470b9926c0634715d896349bb85
+  dinov2_vits14_r1_s2:
+    path: runs\heads\dinov2_vits14_webmix_r1_s2_261210_0426.pt
+    md5: f751d3b16a7d411c55a01a5c0f6c7f60
+  dinov2_vits14_r1aug_s2:
+    path: runs\heads\dinov2_vits14_webmix_r1aug_s2_261210_0426.pt
+    md5: f2d73bbdf7bd6639c7ba2fef2cea1884
+  dinov2_vits14_r3_s2:
+    path: runs\heads\dinov2_vits14_webmix_r3_s2_261210_0426.pt
+    md5: 21aac68563f2cdcec06205c0ba3c6a5d
+  dinov2_vits14_r3aug_s2:
+    path: runs\heads\dinov2_vits14_webmix_r3aug_s2_261210_0426.pt
+    md5: 9d113fcf2b784f0249db1542937a34b1
+  dinov2_vits14_r10_s2:
+    path: runs\heads\dinov2_vits14_webmix_r10_s2_261210_0426.pt
+    md5: 7bf50798770027e4b719e7f876ed151d
+  dinov2_vits14_r10aug_s2:
+    path: runs\heads\dinov2_vits14_webmix_r10aug_s2_261210_0426.pt
+    md5: db7b1b66239f72adc96d57e58d0dac80
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26300-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false
+head_train:
+  train_frac: 0.4
+  episodes: 1000
+  shot: 3
+  query: 6
+  lr: 0.001
+  weight_decay: 0.0001
+  temperature: 0.1
+  hidden: 256
+  out_dim: 128
+  dropout: 0.1
+  views: 8
+  kaggle_way: 5
+  kaggle_n_classes: 20
+  kaggle_select:
+  - strict
+  - diverse
+  exclude_words:
+  - axle
+  - bush
+  - peg
+  - beam
+  - lever
+  - connector
+  - cross
+  slope_words:
+  - slope
+  - roof
+  - '45'
+  - curved
+  - wedge
+  - arch
+  - bow
+  same_shape_words:
+  - 2x2
+  weight_grid:
+  - 0.25
+  - 0.5
+  - 0.75
+  episode_grid:
+  - 250
+  - 500
+  - 1000
+  - 2000
+  val_trials: 10
+  val_shot: 3
+  effect_threshold: 0.05
+  augment:
+    copies: 4
+    downscale:
+    - 0.3
+    - 0.8
+    blur_sigma:
+    - 0.0
+    - 1.5
+    brightness: 0.25
+    contrast: 0.25
+    saturation: 0.3
+    hue_shift: 4
+    glare_p: 0.5
+    glare_radius:
+    - 0.15
+    - 0.45
+    glare_strength:
+    - 0.4
+    - 0.9
+    jpeg_quality:
+    - 40
+    - 95
+  augment_mild:
+    copies: 2
+    downscale:
+    - 0.45
+    - 0.9
+    blur_sigma:
+    - 0.0
+    - 1.0
+    brightness: 0.25
+    contrast: 0.25
+    saturation: 0.3
+    hue_shift: 4
+    glare_p: 0.3
+    glare_radius:
+    - 0.15
+    - 0.45
+    glare_strength:
+    - 0.3
+    - 0.7
+    jpeg_quality:
+    - 40
+    - 95
+  webcam_mix:
+    val_frac: 0.34
+    repeats:
+    - 0.5
+    - 1
+    - 3
+    - 10
+    augment:
+      downscale:
+      - 0.85
+      - 1.0
+      blur_sigma:
+      - 0.0
+      - 0.8
+      brightness: 0.2
+      contrast: 0.2
+      saturation: 0.2
+      hue_shift: 3
+      glare_p: 0.2
+      glare_radius:
+      - 0.15
+      - 0.35
+      glare_strength:
+      - 0.3
+      - 0.6
+      jpeg_quality:
+      - 60
+      - 95
+chosen_from_base:
+  resnet18_s0:
+    kaggle: strict
+    w: 0.25
+    episodes: 250
+    val: 0.9667
+  resnet18_s1:
+    kaggle: strict
+    w: 0.25
+    episodes: 500
+    val: 0.9556
+  resnet18_s2:
+    kaggle: strict
+    w: 0.75
+    episodes: 500
+    val: 0.9556
+  dinov2_vits14_s0:
+    kaggle: strict
+    w: 0.5
+    episodes: 250
+    val: 0.9889
+  dinov2_vits14_s1:
+    kaggle: strict
+    w: 0.25
+    episodes: 500
+    val: 1.0
+  dinov2_vits14_s2:
+    kaggle: strict
+    w: 0.25
+    episodes: 1000
+    val: 1.0
+kaggle_classes:
+  resnet18:
+  - 2357 brick corner 1x2x2
+  - 2420 plate corner 2x2
+  - 27925 flat tile round 2x2
+  - 3001 brick 2x4
+  - 3002 brick 2x3
+  - 3004 brick 1x2
+  - 3005 brick 1x1
+  - 3010 brick 1x4
+  - 3020 plate 2x4
+  - 3021 plate 2x3
+  - 3022 plate 2x2
+  - 3023 plate 1x2
+  - 3062 round brick 1x1
+  - 3068 flat tile 2x2
+  - 3069 flat tile 1x2
+  - 33909 plate 2 knobs 2x2
+  - 3622 brick 1x3
+  - 3623 plate 1x3
+  - 3700 technic brick 1x2
+  - 4150 flat tile round 2x2
+  dinov2_vits14:
+  - 2357 brick corner 1x2x2
+  - 2420 plate corner 2x2
+  - 27925 flat tile round 2x2
+  - 3001 brick 2x4
+  - 3002 brick 2x3
+  - 3004 brick 1x2
+  - 3005 brick 1x1
+  - 3010 brick 1x4
+  - 3020 plate 2x4
+  - 3021 plate 2x3
+  - 3022 plate 2x2
+  - 3023 plate 1x2
+  - 3062 round brick 1x1
+  - 3068 flat tile 2x2
+  - 3069 flat tile 1x2
+  - 33909 plate 2 knobs 2x2
+  - 3622 brick 1x3
+  - 3623 plate 1x3
+  - 3700 technic brick 1x2
+  - 4150 flat tile round 2x2
