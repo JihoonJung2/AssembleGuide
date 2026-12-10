@@ -137,3 +137,51 @@ def test_lookback_fill_only_spaced_quiet_frames():
     got = lookback_fill(quiet, [N(time_s=0.20)], 3, 0.06)
     assert [p.time_s for p in got] == [0.06, 0.13, 0.20]
     assert lookback_fill(quiet[:1], [N(time_s=0.20)], 3, 0.06) is None
+
+
+def test_resolve_fixed_moves_dependents():
+    from assembleguide.common.design import load_blocks, load_design, resolve
+    from dataclasses import replace
+
+    blocks, d = load_blocks(), load_design("designs/D01.json")
+    plan = resolve(d, blocks)
+    moved = replace(plan[2], x=plan[2].x + 1)  # 3단계 Y2x8 을 한 칸 옆에 놓고 넘김
+    new = resolve(d, blocks, fixed={q.step: q for q in plan[:2]} | {3: moved})
+    assert new[2].x == plan[2].x + 1 and new[4].x == plan[4].x + 1  # 5단계(Y2x8 기준)도 따라감
+    assert new[3] == plan[3]  # 4단계(B2x2 기준)는 그대로
+
+
+def test_merge_split_same_color_pieces():
+    import numpy as np
+
+    from assembleguide.board.pose import RectifyGrid
+    from assembleguide.change.diff import _largest
+
+    grid = RectifyGrid(4.0, 24.0, (192.0, 96.0))
+    cfg = {"open_mm": 1, "min_area_mm2": 50,
+           "merge": {"enabled": True, "gap_mm": 6, "hue_tol": 12, "max_merged_mm": 140}}
+    mask = np.zeros((480, 960), bool)
+    mask[200:330, 300:420] = True  # 왼쪽 반
+    mask[200:330, 436:556] = True  # 반사로 4 mm 띄워진 오른쪽 반
+    hue = np.full(mask.shape, 3.0)
+    assert _largest(mask, grid, cfg, hue=hue).area_mm2 > 1.9 * 120 * 130 / 16
+    cfg["merge"]["enabled"] = False
+    assert _largest(mask, grid, cfg, hue=hue).area_mm2 < 1.1 * 120 * 130 / 16
+
+
+def test_find_stacked_block_needs_texture_change():
+    import numpy as np
+
+    from assembleguide.board.pose import RectifyGrid
+    from assembleguide.change.block import find_stacked_block
+
+    grid = RectifyGrid(4.0, 24.0, (192.0, 96.0))
+    ref = np.full((480, 960, 3), (0, 200, 220), np.uint8)
+    cfg = {"search_mm": 16, "min_grad_diff": 3}  # 합성 무늬라 실제 기준(15)보다 낮게
+    assert find_stacked_block(ref, ref.copy(), grid, (2, 3, 2, 2), cfg) is None
+    cur = ref.copy()
+    u0, v0 = (int(t) for t in grid.mm_to_px(32, 48))
+    for k in range(4):  # 새 블록 윤곽 + 스터드 무늬
+        cur[v0 + 20 + 64 * (k // 2) : v0 + 44 + 64 * (k // 2), u0 + 20 + 64 * (k % 2) : u0 + 44 + 64 * (k % 2)] = (0, 120, 140)
+    r = find_stacked_block(ref, cur, grid, (2, 3, 2, 2), cfg)
+    assert r is not None and abs(r.bbox_mm[0] - 32) <= 8 and abs(r.bbox_mm[1] - 48) <= 8

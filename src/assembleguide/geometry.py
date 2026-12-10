@@ -144,10 +144,12 @@ def observe_geometry(
     plate_surface_z_mm: float = 0.0,
     max_reprojection_error_px: float = 2.0,
     resolve_layer: Callable[[BlockObservation, LayerResult], tuple[int | None, str]] | None = None,
+    detect: Callable[[np.ndarray, np.ndarray], BlockObservation | None] | None = None,
 ) -> GeometryObservation:
     """Observe geometry from synchronized stable frames.
 
     resolve_layer: (상단 블록, 측면 결과) → (최종 층, 이유). None 이면 측면 결과만 쓴다.
+    detect: (펴진 기준, 펴진 현재) → 새 블록. None 이면 observe_new_block (앱은 같은 색 적층 보조를 끼움)
     """
 
     if grid is None:
@@ -166,7 +168,11 @@ def observe_geometry(
 
     cur_rect = rectify(cur_top, cur_pose, grid)
 
-    result.block = observe_new_block(ref_rect, cur_rect, grid)
+    result.block = (
+        detect(ref_rect, cur_rect)
+        if detect is not None
+        else observe_new_block(ref_rect, cur_rect, grid)
+    )
 
     # 측면이 없으면(트랙 2 폰, 상단만) 측면 층 결과 없음 → resolve_layer 의 상단 겹침 규칙만
     if ref_side is None or cur_side is None:

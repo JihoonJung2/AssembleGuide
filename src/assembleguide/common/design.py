@@ -98,13 +98,23 @@ def place_step(step: dict, blocks: dict[str, dict], ref: Placement | None) -> Pl
 
 
 def resolve(
-    design: dict, blocks: dict[str, dict], start: tuple[int, int] | None = None
+    design: dict,
+    blocks: dict[str, dict],
+    start: tuple[int, int] | None = None,
+    fixed: dict[int, Placement] | None = None,
 ) -> list[Placement]:
-    """설계 전체를 칸 좌표로 펼친다. start 는 1단계 왼쪽 위 칸 (없으면 설계의 start 권장값)."""
+    """설계 전체를 칸 좌표로 펼친다. start 는 1단계 왼쪽 위 칸 (없으면 설계의 start 권장값).
+
+    fixed: {단계: 실제 위치} — 이 단계는 설계 대신 실제로 놓인 위치를 쓰고, 이 단계를 기준으로 하는 뒤 단계도
+    그 위치 기준으로 펼친다 (작업자가 '넘어가기'로 넘긴 블록, 트러블슈팅 43).
+    """
     start = start or tuple(design.get("start", (0, 0)))
+    fixed = fixed or {}
     placed: dict[int, Placement] = {}
     for step in design["steps"]:
-        if "ref" in step:
+        if step["step"] in fixed:
+            placed[step["step"]] = fixed[step["step"]]
+        elif "ref" in step:
             ref = placed[step["ref"]]
             placed[step["step"]] = place_step(step, blocks, ref)
         else:

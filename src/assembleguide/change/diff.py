@@ -55,8 +55,21 @@ def find_color_blob(
     return _largest(mask & roi, grid, cfg)
 
 
-def _largest(mask: np.ndarray, grid: RectifyGrid, cfg: dict) -> ChangeRegion | None:
-    """bool 마스크 → 잡음 제거 후 가장 큰 덩어리."""
+def _hue_gap(a: float, b: float) -> float:
+    """OpenCV 색상(0~179) 거리 (빨강이 0·179 양 끝에 걸쳐서 둥글게)."""
+    d = abs(a - b) % 180
+    return min(d, 180 - d)
+
+
+def _largest(
+    mask: np.ndarray, grid: RectifyGrid, cfg: dict, hue: np.ndarray | None = None
+) -> ChangeRegion | None:
+    """bool 마스크 → 잡음 제거 후 가장 큰 덩어리.
+
+    cfg.merge.enabled 이고 hue(현재 영상 HSV 색상)가 있으면, 가장 큰 덩어리와 gap_mm 안에 붙어 있고 색이 같은 덩어리를
+    합침 → 블록 가운데 조명 반사로 한 블록이 두 조각으로 갈린 경우 (트러블슈팅 43). 크기 제한: 합친 바깥 사각형이
+    max_merged_mm 을 넘으면 안 합침 (옆에 같은 색 블록을 또 놓은 진짜 '두 블록'은 그대로 남김).
+    """
     mask = mask.astype(np.uint8)
     k = max(1, round(cfg["open_mm"] * grid.px_per_mm))
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
@@ -66,12 +79,43 @@ def _largest(mask: np.ndarray, grid: RectifyGrid, cfg: dict) -> ChangeRegion | N
     if n <= 1:
         return None
     big = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
-    area_mm2 = stats[big, cv2.CC_STAT_AREA] / grid.px_per_mm**2
+    region = labels == big
+    mcfg = cfg.get("merge") or {}
+    if mcfg.get("enabled", False) and hue is not None and n > 2:
+        g = max(1, round(float(mcfg["gap_mm"]) * grid.px_per_mm))
+        ker = np.ones((2 * g + 1, 2 * g + 1), np.uint8)
+        h0 = float(np.median(hue[region]))
+        limit = float(mcfg["max_merged_mm"]) * grid.px_per_mm
+        left = [
+            i
+            for i in range(1, n)
+            if i != big and stats[i, cv2.CC_STAT_AREA] / grid.px_per_mm**2 >= cfg["min_area_mm2"]
+        ]
+        grown = True
+        while (
+            grown and left
+        ):  # 가운데 조각을 거쳐 이어지는 조각도 합치도록 더 붙을 게 없을 때까지 반복
+            grown = False
+            near = cv2.dilate(region.astype(np.uint8), ker) > 0
+            for i in list(left):
+                part = labels == i
+                if not (part & near).any() or _hue_gap(float(np.median(hue[part])), h0) > float(
+                    mcfg["hue_tol"]
+                ):
+                    continue
+                ys, xs = np.nonzero(region | part)
+                if max(xs.max() - xs.min(), ys.max() - ys.min()) + 1 > limit:
+                    continue
+                region = region | part
+                left.remove(i)
+                grown = True
+    area_mm2 = region.sum() / grid.px_per_mm**2
     if area_mm2 < cfg["min_area_mm2"]:
         return None
-    x, y, w, h = stats[big, :4]
+    ys, xs = np.nonzero(region)
+    x, y, w, h = xs.min(), ys.min(), xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
     x0, y0 = grid.px_to_mm(x, y)
     x1, y1 = grid.px_to_mm(x + w, y + h)
     H, W = mask.shape
     touches = x <= 1 or y <= 1 or x + w >= W - 1 or y + h >= H - 1
-    return ChangeRegion(labels == big, (x0, y0, x1, y1), float(area_mm2), bool(touches))
+    return ChangeRegion(region, (x0, y0, x1, y1), float(area_mm2), bool(touches))

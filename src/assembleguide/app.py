@@ -1722,7 +1722,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
 
     from assembleguide.board.pose import RectifyGrid, estimate_pose, rectify
     from assembleguide.board.pose3d import CameraIntrinsics
-    from assembleguide.change.block import observe_new_block
+    from assembleguide.change.block import extract_geometry, find_stacked_block, observe_new_block
     from assembleguide.change.correction import correct_block_geometry
     from assembleguide.common.api_client import request
     from assembleguide.common.design import STUD_MM, footprint, load_blocks, load_design, resolve
@@ -1827,6 +1827,37 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
 
     ref_rect_cache = {}  # 한 판정 안에서 기준 프레임은 같음 → 펴진 기준 영상을 한 번만 계산
 
+    def stack_target():
+        """이번 단계가 '같은 색 블록 위에 같은 색 쌓기'면 예상 칸 (x, y, sx, sy), 아니면 None."""
+        active = plan or default_plan
+        if accepted >= len(active):
+            return None
+        t = active[accepted]
+        if t.layer < 2:
+            return None
+        cells = set(t.cells())
+        below = [q for q in active[:accepted] if q.layer == t.layer - 1 and cells & set(q.cells())]
+        if any(blocks[q.block]["color"] == blocks[t.block]["color"] for q in below):
+            return (t.x, t.y, t.sx, t.sy)
+        return None
+
+    def detect_block(ref_rect, cur_rect):
+        """새 블록 찾기. 같은 색 적층 단계에서 색 차분이 블록 크기의 일부만 잡으면 윤곽 차이로 다시 찾음."""
+        o = observe_new_block(ref_rect, cur_rect, grid, cfg["change"])
+        scfg = cfg["change"].get("same_color_stack") or {}
+        cells = stack_target() if scfg.get("enabled", False) else None
+        if cells is None:
+            return o
+        need = cells[2] * cells[3] * STUD_MM**2 * float(scfg["min_area_frac"])
+        if o is not None and o.region.area_mm2 >= need:
+            return o
+        r = find_stacked_block(ref_rect, cur_rect, grid, cells, scfg, STUD_MM)
+        if r is None:
+            return o
+        return extract_geometry(
+            cur_rect, r, grid, crop_margin_mm=float(cfg["change"].get("crop_margin_mm", 0.0))
+        )
+
     def observe(ref, cur):
         def rect(im):
             pose = estimate_pose(
@@ -1880,6 +1911,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             plate_surface_z_mm=z,
             max_reprojection_error_px=float(cal["max_reprojection_error_px"]),
             resolve_layer=None if lcfg["source"] == "side" else resolve_layer,
+            detect=detect_block,
         )
         height = getattr(o.layer_result, "height_mm", None)
         result = dict(
@@ -2230,10 +2262,22 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             )
             if skip_on and not interrupted and not cascade and pairs:
                 # 넘길 때 기준 영상 = 이 단계 블록이 놓인 뒤 (다음 단계 블록이 섞이기 전) 마지막 장면
+                # seen = 기대 블록을 본 실제 칸·회전·층 (다수결). 넘긴 뒤 뒤 단계를 이 실제 위치 기준으로 다시 펼침
+                seen_place = Counter(
+                    (o.stud_x, o.stud_y, o.orientation, o.layer)
+                    for o in obs
+                    if o.brick_id == e.brick_id
+                    and o.stud_x is not None
+                    and o.stud_y is not None
+                    and o.layer is not None
+                ).most_common(1)
                 skip_ctx = dict(
                     pair=pairs[-1],
                     proposal=proposal or plan or default_plan,
                     verdict=v.status,
+                    seen=(
+                        seen_place[0][0] if seen_place and seen_place[0][1] >= min_votes else None
+                    ),
                 )
         if confirm_on and action == "hold_and_retry" and not interrupted and not guards:
             # 블록 종류만 기대값으로 바꿔도 다수결 CORRECT 면 = 위치·회전·층은 맞고 종류만 헷갈림
@@ -2351,6 +2395,20 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         ctx, skip_ctx, confirm_ctx = skip_ctx, None, None
         before, ref_before = accepted + 1, ref.top.index
         ref, plan = ctx["pair"], ctx["proposal"]
+        moved = ""
+        if rt.get("skip_use_seen_position", False) and ctx.get("seen") is not None:
+            x, y, orient, layer = ctx["seen"]
+            want = plan[accepted]
+            rot = want.rot if orient is None else int(orient)
+            sx, sy = footprint(blocks[want.block], rot)
+            if (x, y, sx, sy, layer) != (want.x, want.y, want.sx, want.sy, want.layer) and (
+                0 <= x and 0 <= y and x + sx <= w and y + sy <= h
+            ):
+                # 이미 확정된 단계는 그대로, 넘긴 단계는 실제 위치, 그 뒤는 실제 위치 기준으로 다시 펼침
+                fixed = {q.step: q for q in plan[:accepted]}
+                fixed[want.step] = replace(want, x=x, y=y, sx=sx, sy=sy, rot=rot, layer=layer)
+                plan = resolve(design, blocks, fixed=fixed)
+                moved = f"; plan moved to seen ({x},{y}) rot {rot} layer {layer}"
         accepted += 1
         halted, review_reason, last = False, "", "OPERATOR_SKIP"
         result = dict(
@@ -2365,7 +2423,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             votes=0,
             verdict="OPERATOR_SKIP",
             errors="",
-            details=f"operator skipped; last verdict {ctx['verdict']}",
+            details=f"operator skipped; last verdict {ctx['verdict']}{moved}",
             window_stop="",
             guard_review="",
             action="operator_skip",
