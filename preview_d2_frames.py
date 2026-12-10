@@ -9,6 +9,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from assembleguide.common.imageio import save_jpg, tile
+
 
 def read_frames(path, times):
     path = Path(path).resolve()
@@ -38,41 +40,6 @@ def read_frames(path, times):
         return fps, [(i, images.get(i)) for i in targets]
     finally:
         cap.release()
-
-
-def save_jpg(path, image):
-    ok, buf = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 92])
-    if not ok:
-        raise RuntimeError(f"Cannot encode {path}")
-    buf.tofile(str(path))
-
-
-def tile(frame, label, width=520, height=390):
-    out = np.full((height, width, 3), 245, np.uint8)
-    cv2.putText(out, label, (9, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (20, 20, 20), 1, cv2.LINE_AA)
-    if frame is None:
-        cv2.putText(
-            out,
-            "FRAME UNAVAILABLE",
-            (20, height // 2),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.7,
-            (0, 0, 200),
-            2,
-        )
-        return out
-    h, w = frame.shape[:2]
-    scale = min((width - 12) / w, (height - 40) / h)
-    resized = cv2.resize(
-        frame,
-        (max(1, round(w * scale)), max(1, round(h * scale))),
-        interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR,
-    )
-    rh, rw = resized.shape[:2]
-    x = (width - rw) // 2
-    y = 32 + (height - 36 - rh) // 2
-    out[y : y + rh, x : x + rw] = resized
-    return out
 
 
 def main():

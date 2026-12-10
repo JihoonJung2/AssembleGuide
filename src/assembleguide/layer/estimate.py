@@ -16,6 +16,24 @@ class LayerConfig:
     tolerance_mm: float = 6.0
     diff_thresh: int = 25
     min_area_px: int = 100
+    kernel_px: int = 3
+    # 윗변이 이 높이(mm) 미만인 덩어리는 버림 (그림자·노출 변화). None = 가장 큰 덩어리 그대로
+    min_height_mm: float | None = None
+
+    @classmethod
+    def from_config(cls, side_cal: dict, layer_cfg: dict | None = None) -> LayerConfig:
+        """보정 파일의 side 섹션 + default.yaml 의 layer 섹션 → LayerConfig."""
+        layer_cfg = layer_cfg or {}
+        return cls(
+            base_y=float(side_cal["base_y"]),
+            px_per_mm=float(side_cal["px_per_mm"]),
+            block_height_mm=float(side_cal["block_height_mm"]),
+            tolerance_mm=float(side_cal["tolerance_mm"]),
+            diff_thresh=int(layer_cfg.get("diff_thresh", cls.diff_thresh)),
+            min_area_px=int(layer_cfg.get("min_area_px", cls.min_area_px)),
+            kernel_px=int(layer_cfg.get("kernel_px", cls.kernel_px)),
+            min_height_mm=layer_cfg.get("min_height_mm", cls.min_height_mm),
+        )
 
 
 @dataclass
@@ -73,7 +91,7 @@ def estimate_layer(
 
         mask = cv2.bitwise_and(mask, roi_mask)
 
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (cfg.kernel_px, cfg.kernel_px))
 
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
 
@@ -84,7 +102,17 @@ def estimate_layer(
     if n <= 1:
         return LayerResult(None, None, None, "no_change")
 
-    index = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    candidates = np.arange(1, n)
+
+    if cfg.min_height_mm is not None:
+        # 블록 윗변은 판 표면보다 위 → 윗변이 판 근처·아래인 덩어리(그림자, 노출 변화)는 버림
+        tops_mm = (cfg.base_y - stats[candidates, cv2.CC_STAT_TOP]) / cfg.px_per_mm
+        candidates = candidates[tops_mm >= cfg.min_height_mm]
+
+        if candidates.size == 0:
+            return LayerResult(None, None, None, "no_block_above_plate")
+
+    index = int(candidates[np.argmax(stats[candidates, cv2.CC_STAT_AREA])])
 
     area = stats[index, cv2.CC_STAT_AREA]
 
@@ -108,3 +136,53 @@ def estimate_layer(
         (x, y, w, h),
         reason,
     )
+
+
+# ── 상단 '겹침 규칙' (측면 없이 층 정하기) ─────────────────────────────
+# 블록은 레고판에 끼우므로 공중에 뜰 수 없다:
+# 새 블록이 이미 확정된 1층 블록 위에 겹치면 2층, 빈 판 위면 1층.
+
+
+def overlap_fraction(
+    mask: np.ndarray,
+    footprints_mm: list[tuple[float, float, float, float]],
+    px_per_mm: float,
+    margin_mm: float,
+) -> float:
+    """펴진 영상의 블록 마스크 중 확정 블록 발자국(x0,y0,x1,y1 mm) 안에 든 비율."""
+    m = mask.astype(bool)
+    total = int(m.sum())
+    if total == 0:
+        return 0.0
+    inside = np.zeros_like(m)
+    h, w = m.shape
+    for x0, y0, x1, y1 in footprints_mm:
+        u0, v0 = round((x0 + margin_mm) * px_per_mm), round((y0 + margin_mm) * px_per_mm)
+        u1, v1 = round((x1 + margin_mm) * px_per_mm), round((y1 + margin_mm) * px_per_mm)
+        inside[max(0, v0) : min(h, v1), max(0, u0) : min(w, u1)] = True
+    return float((m & inside).sum() / total)
+
+
+def layer_from_overlap(fraction: float, min_overlap: float) -> int:
+    """겹침 비율 → 층 (min_overlap 이상이면 2층)."""
+    return 2 if fraction >= min_overlap else 1
+
+
+def combine_layers(source: str, side: int | None, top: int | None) -> tuple[int | None, str]:
+    """설정 layer.source 에 따라 측면·상단 결과 합치기 → (층, 이유).
+
+    side: 측면만 / top: 상단만 / both: 둘 다 있으면 같아야 확정, 측면이 모르면 상단으로.
+    """
+    if source == "side":
+        return side, "side" if side is not None else "side_unknown"
+    if source == "top":
+        return top, "top" if top is not None else "top_unknown"
+    if source != "both":
+        raise ValueError(f"Unknown layer.source: {source}")
+    if top is None:
+        return side, "side_only" if side is not None else "both_unknown"
+    if side is None:
+        return top, "top_only"
+    if side == top:
+        return top, "agree"
+    return None, "layer_conflict"

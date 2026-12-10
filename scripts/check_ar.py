@@ -1,3 +1,4 @@
+import argparse
 from pathlib import Path
 
 import cv2
@@ -56,4 +57,6 @@ def main():
 
 
 if __name__ == "__main__":
+    # 옵션 없음: --help 는 설명만 보여주고 끝냄 (실수로 실행돼 결과 파일을 쓰지 않게)
+    argparse.ArgumentParser(description=__doc__).parse_args()
     main()

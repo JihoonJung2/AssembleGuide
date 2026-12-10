@@ -1,0 +1,1941 @@
+{
+ "meta": {
+  "trials": 20,
+  "placements": {
+   "B2x2": 12,
+   "B2x4": 10,
+   "R2x2": 12,
+   "R2x4": 11,
+   "Y2x2": 11,
+   "Y2x8": 10
+  }
+ },
+ "shots": {
+  "1": [
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p06"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p07"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p09"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p08"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p03"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p07"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p06"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p08"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p09"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p04"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p03"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p05"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p07"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p03"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p06"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p03"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p07"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p09"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p03"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p05"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p03"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p03"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p08"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p04"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p07"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p08"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p04"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p07"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p08"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p03"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p04"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p06"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p07"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p09"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p08"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p03"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p07"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p06"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p05"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p05"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p09"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p02"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p08"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p08"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p05"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p07"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p04"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p06"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p03"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p03"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p03"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p07"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p08"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p07"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p05"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p07"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p04"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00"
+    ]
+   }
+  ],
+  "3": [
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p06",
+     "D1_R2x2_TOP_p07"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p09"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p10",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p05"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p09"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p08"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p06"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p06"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p10",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p04"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p06"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p08"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p06"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p05"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p09",
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p06",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p06"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p04"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p07"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p04"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p08"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p05"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p07",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p06"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p08"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p05"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p09"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p04"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p06",
+     "D1_R2x2_TOP_p09"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p09"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p09"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p05"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p11",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p09"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p09"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p05"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p09"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p06"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p08"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p07"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p09"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p08"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p08",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p06"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p07",
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p08",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p09"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p05"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   }
+  ],
+  "5": [
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p09",
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p06",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p09"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p10",
+     "calib_intrinsic_6_TOP_p11",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p07",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p10",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p08",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p11",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p10",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p07",
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p06",
+     "D1_R2x2_TOP_p09"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p11",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p07",
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p06",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p10",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p10",
+     "calib_intrinsic_6_TOP_p11",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p07",
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p06",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p08",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p09",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p07"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p08",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p11",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p10",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p09"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p08"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p10",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p10",
+     "calib_intrinsic_6_TOP_p11",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p09"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p10"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p10",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p09",
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p11",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p04"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p07"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p09",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p08",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p10",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p09"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p07"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p00",
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p11"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p10",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p07",
+     "D1_B2x2_TOP_p08"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p03",
+     "calib_intrinsic_5_TOP_p04",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p05",
+     "D1_R2x2_TOP_p06",
+     "D1_R2x2_TOP_p08",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p11",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p05",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p09",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p11",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p00",
+     "D1_B2x2_TOP_p01",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p10",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p07",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p09"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p00",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p02",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p05",
+     "calib_intrinsic_6_TOP_p10"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p04",
+     "D1_B2x2_TOP_p05",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p07",
+     "D1_B2x2_TOP_p11"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p01",
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p10",
+     "calib_intrinsic_5_TOP_p11"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p01",
+     "D1_R2x2_TOP_p02",
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p04",
+     "D1_R2x2_TOP_p10"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p00",
+     "calib_intrinsic_7_TOP_p01",
+     "calib_intrinsic_7_TOP_p02",
+     "calib_intrinsic_7_TOP_p06",
+     "calib_intrinsic_7_TOP_p08"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p02",
+     "calib_intrinsic_4_TOP_p03",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p11"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p01",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p11",
+     "calib_intrinsic_6_TOP_p13"
+    ]
+   },
+   {
+    "B2x2": [
+     "D1_B2x2_TOP_p02",
+     "D1_B2x2_TOP_p03",
+     "D1_B2x2_TOP_p06",
+     "D1_B2x2_TOP_p08",
+     "D1_B2x2_TOP_p10"
+    ],
+    "B2x4": [
+     "calib_intrinsic_5_TOP_p00",
+     "calib_intrinsic_5_TOP_p02",
+     "calib_intrinsic_5_TOP_p05",
+     "calib_intrinsic_5_TOP_p09",
+     "calib_intrinsic_5_TOP_p10"
+    ],
+    "R2x2": [
+     "D1_R2x2_TOP_p03",
+     "D1_R2x2_TOP_p07",
+     "D1_R2x2_TOP_p09",
+     "D1_R2x2_TOP_p10",
+     "D1_R2x2_TOP_p11"
+    ],
+    "R2x4": [
+     "calib_intrinsic_7_TOP_p03",
+     "calib_intrinsic_7_TOP_p07",
+     "calib_intrinsic_7_TOP_p08",
+     "calib_intrinsic_7_TOP_p09",
+     "calib_intrinsic_7_TOP_p12"
+    ],
+    "Y2x2": [
+     "calib_intrinsic_4_TOP_p01",
+     "calib_intrinsic_4_TOP_p04",
+     "calib_intrinsic_4_TOP_p06",
+     "calib_intrinsic_4_TOP_p08",
+     "calib_intrinsic_4_TOP_p10"
+    ],
+    "Y2x8": [
+     "calib_intrinsic_6_TOP_p00",
+     "calib_intrinsic_6_TOP_p03",
+     "calib_intrinsic_6_TOP_p04",
+     "calib_intrinsic_6_TOP_p08",
+     "calib_intrinsic_6_TOP_p11"
+    ]
+   }
+  ]
+ }
+}

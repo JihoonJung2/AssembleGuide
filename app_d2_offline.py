@@ -48,7 +48,7 @@ def main():
     p.add_argument("--top", default=os.getenv("TOP"), required=not bool(os.getenv("TOP")))
     p.add_argument("--side", default=os.getenv("SIDE"), required=not bool(os.getenv("SIDE")))
     p.add_argument("--output", type=Path, required=True, help="New output directory")
-    p.add_argument("--data-dir", type=Path, default=ROOT.parent / "AssembleGuide/data/d1")
+    p.add_argument("--data-dir", type=Path, default=ROOT / "data/d1")
     p.add_argument("--calibration", type=Path, default=ROOT / "configs/calibration/d2.yaml")
     p.add_argument(
         "--side-offset",
@@ -88,7 +88,7 @@ def main():
     if reused and not reused.is_file():
         p.error(f"Missing candidate CSV: {reused}")
     if a.upload:
-        from replay_d2_to_server import request
+        from assembleguide.common.api_client import request
 
         if request(a.api.rstrip("/"), "/health").get("status") != "ok":
             p.error("API health check failed")

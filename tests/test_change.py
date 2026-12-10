@@ -6,6 +6,7 @@ from assembleguide.change.block import (
     find_new_block,
     observe_new_block,
 )
+from assembleguide.change.diff import load_change_config
 
 
 def make_grid():
@@ -214,8 +215,10 @@ def test_rgb_crop():
 
     h, w = crop.shape[:2]
 
-    assert h == pytest.approx(128, abs=4)
-    assert w == pytest.approx(256, abs=4)
+    # 크롭 = 블록 + 둘레 여백 (change.crop_margin_mm, 등록 사진과 같은 모양)
+    pad = 2 * round(load_change_config()["crop_margin_mm"] * grid.px_per_mm)
+    assert h == pytest.approx(128 + pad, abs=4)
+    assert w == pytest.approx(256 + pad, abs=4)
 
     center = crop[h // 2, w // 2]
 
@@ -510,3 +513,16 @@ def test_existing_shadow_and_new_block():
     assert result.center_mm == pytest.approx((160, 64), abs=1.0)
 
     assert result.region.area_mm2 == pytest.approx(1024, rel=0.05)
+
+
+def test_crop_margin_zero_is_tight():
+    """crop_margin_mm 0 이면 블록에 딱 맞게 자름 (예전 동작)."""
+    grid = make_grid()
+    ref = make_frame(grid)
+    cur = add_block(ref, grid, 32, 16, 64, 32, (0, 0, 255))
+    cfg = {**load_change_config(), "crop_margin_mm": 0}
+    result = observe_new_block(ref, cur, grid, cfg)
+    assert result is not None
+    h, w = result.crop.shape[:2]
+    assert h == pytest.approx(128, abs=4)
+    assert w == pytest.approx(256, abs=4)

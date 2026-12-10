@@ -1,0 +1,17 @@
+{
+  "id": "<kaggle-username>/assembleguide-exp2-head-aug",
+  "title": "assembleguide-exp2-head-aug",
+  "code_file": "exp2_head_aug.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "<kaggle-username>/assembleguide-d1"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "<kaggle-username>/assembleguide-exp2-kaggle-emb"
+  ]
+}

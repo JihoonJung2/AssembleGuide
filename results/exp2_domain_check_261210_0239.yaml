@@ -1,0 +1,70 @@
+time: '2026-12-10T02:42:10'
+command: experiments/exp2_recog/domain_check.py --heads runs/heads/dinov2_vits14_joint_strict_augmild_s0_261210_0146.pt
+  runs/heads/dinov2_vits14_joint_strict_augmild_s1_261210_0203.pt runs/heads/dinov2_vits14_joint_strict_augmild_s2_261210_0221.pt
+args:
+  heads:
+  - runs/heads/dinov2_vits14_joint_strict_augmild_s0_261210_0146.pt
+  - runs/heads/dinov2_vits14_joint_strict_augmild_s1_261210_0203.pt
+  - runs/heads/dinov2_vits14_joint_strict_augmild_s2_261210_0221.pt
+  d1: data\d1
+  web: data\d1_fixed_base
+  config: configs\default.yaml
+  split: splits\d1_head_split_seed0.json
+  min_area_ratio: 0.7
+  out_dir: results
+git:
+  commit: a14db8c82209a12963d2db7c7cd10e1c2c88c177
+  branch: fix/realtime-integration
+  dirty: true
+  dirty_files:
+  - configs/default.yaml
+  - docs/troubleshooting.md
+  - experiments/exp2_recog/README.md
+  - experiments/exp2_recog/d1_fixed_eval.py
+  - experiments/exp2_recog/d1_head_joint.py
+  - experiments/exp2_recog/domain_check.py
+data:
+  d1_meta:
+    path: data\d1\meta.csv
+    n_files: 1
+    md5: 898416517049b89d8d6eda6e372c18d6
+    method: content
+  web_meta:
+    path: data\d1_fixed_base\meta.csv
+    n_files: 1
+    md5: 46abf7156f42e29aca6a12e5b6e58ba6
+    method: content
+weights:
+  dinov2_vits14_joint_strict_augmild_s0_261210_0146.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_augmild_s0_261210_0146.pt
+    md5: c4a2c6eb272c44e5b74765e2a24c0cab
+  dinov2_vits14_joint_strict_augmild_s1_261210_0203.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_augmild_s1_261210_0203.pt
+    md5: b991441112a86a7b4f262d55456a95a7
+  dinov2_vits14_joint_strict_augmild_s2_261210_0221.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_augmild_s2_261210_0221.pt
+    md5: b1954ca383ba53519cd04b9f86c229df
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26300-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false
+summary:
+- head: dinov2_vits14_joint_strict_augmild_s0_261210_0146.pt
+  phone: 1.0
+  webcam: 0.9603
+  gap(phone-webcam): 0.0397
+- head: dinov2_vits14_joint_strict_augmild_s1_261210_0203.pt
+  phone: 1.0
+  webcam: 0.9683
+  gap(phone-webcam): 0.0317
+- head: dinov2_vits14_joint_strict_augmild_s2_261210_0221.pt
+  phone: 1.0
+  webcam: 0.9048
+  gap(phone-webcam): 0.0952

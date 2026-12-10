@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -49,6 +50,9 @@ class GeometryObservation:
     corrected_area_mm2: float | None = None
     corrected_size_mm: tuple[float, float] | None = None
     corrected_angle_deg: float | None = None
+    # resolve_layer 를 쓰면 여기에 최종 층과 이유 (layer_reason 이 비면 측면 결과 그대로)
+    resolved_layer: int | None = None
+    layer_reason: str = ""
 
     @property
     def ok(self) -> bool:
@@ -56,6 +60,9 @@ class GeometryObservation:
 
     @property
     def layer(self) -> int | None:
+        if self.layer_reason:
+            return self.resolved_layer
+
         if self.layer_result is None:
             return None
 
@@ -128,16 +135,22 @@ def correct_center(
 def observe_geometry(
     ref_top: np.ndarray,
     cur_top: np.ndarray,
-    ref_side: np.ndarray,
-    cur_side: np.ndarray,
+    ref_side: np.ndarray | None,
+    cur_side: np.ndarray | None,
     layer_cfg: LayerConfig,
     camera: CameraIntrinsics | None = None,
     grid: RectifyGrid | None = None,
     side_roi: tuple[int, int, int, int] | None = None,
     plate_surface_z_mm: float = 0.0,
     max_reprojection_error_px: float = 2.0,
+    resolve_layer: Callable[[BlockObservation, LayerResult], tuple[int | None, str]] | None = None,
+    detect: Callable[[np.ndarray, np.ndarray], BlockObservation | None] | None = None,
 ) -> GeometryObservation:
-    """Observe geometry from synchronized stable frames."""
+    """Observe geometry from synchronized stable frames.
+
+    resolve_layer: (상단 블록, 측면 결과) → (최종 층, 이유). None 이면 측면 결과만 쓴다.
+    detect: (펴진 기준, 펴진 현재) → 새 블록. None 이면 observe_new_block (앱은 같은 색 적층 보조를 끼움)
+    """
 
     if grid is None:
         grid = RectifyGrid()
@@ -155,14 +168,22 @@ def observe_geometry(
 
     cur_rect = rectify(cur_top, cur_pose, grid)
 
-    result.block = observe_new_block(ref_rect, cur_rect, grid)
-
-    result.layer_result = estimate_layer(
-        ref_side,
-        cur_side,
-        layer_cfg,
-        roi=side_roi,
+    result.block = (
+        detect(ref_rect, cur_rect)
+        if detect is not None
+        else observe_new_block(ref_rect, cur_rect, grid)
     )
+
+    # 측면이 없으면(트랙 2 폰, 상단만) 측면 층 결과 없음 → resolve_layer 의 상단 겹침 규칙만
+    if ref_side is None or cur_side is None:
+        result.layer_result = None
+    else:
+        result.layer_result = estimate_layer(
+            ref_side,
+            cur_side,
+            layer_cfg,
+            roi=side_roi,
+        )
 
     if result.block is None:
         if result.layer is not None:
@@ -171,6 +192,11 @@ def observe_geometry(
             result.reason = "no_new_block"
 
         return result
+
+    if resolve_layer is not None:
+        result.resolved_layer, result.layer_reason = resolve_layer(
+            result.block, result.layer_result
+        )
 
     if result.layer is None:
         result.reason = "layer_unknown"

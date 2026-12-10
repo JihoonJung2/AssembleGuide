@@ -13,21 +13,13 @@ import sys
 from pathlib import Path
 
 import cv2
-import numpy as np
 import yaml
+
+from assembleguide.common.imageio import read_image
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 CLASSES = ("B2x2", "B2x4", "R2x2", "R2x4", "Y2x2", "Y2x8", "B2x2S", "R2x2S")
-
-
-def read_image(path):
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    im = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
-    if im is None:
-        raise ValueError(f"Cannot decode {path}")
-    return im
 
 
 def write_jpg(path, im):
@@ -39,7 +31,7 @@ def write_jpg(path, im):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--data-dir", type=Path, default=ROOT.parent / "AssembleGuide/data/d1")
+    p.add_argument("--data-dir", type=Path, default=ROOT / "data/d1")
     p.add_argument("--run-dir", type=Path, default=ROOT / "runs/integration/D01_P1_01")
     a = p.parse_args()
     data, run = a.data_dir.resolve(), a.run_dir.resolve()

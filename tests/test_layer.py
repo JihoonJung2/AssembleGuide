@@ -4,7 +4,10 @@ import pytest
 from assembleguide.layer.estimate import (
     LayerConfig,
     classify_height,
+    combine_layers,
     estimate_layer,
+    layer_from_overlap,
+    overlap_fraction,
 )
 
 
@@ -155,3 +158,89 @@ def test_frame_size_mismatch():
 
     with pytest.raises(ValueError):
         estimate_layer(ref, cur, cfg)
+
+
+# ── 12/8 추가: 판 아래 덩어리 무시, 상단 겹침 규칙, 측면·상단 합치기 ──────────
+
+
+def add_shadow(frame):
+    """판 표면선(y=300) 아래로 넓게 밝기가 바뀐 영역 (그림자·자동 노출 흉내)."""
+    output = frame.copy()
+    output[305:400, 0:640] = 150
+    return output
+
+
+def test_big_shadow_below_plate_wins_without_filter():
+    # 12/8 D01_P1_01 2단계 재현: 블록보다 큰 그림자 덩어리를 골라 높이가 음수
+    cfg = make_config()
+    ref = make_frame()
+    cur = add_shadow(add_block(ref, 1, (0, 0, 255)))
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer is None
+    assert result.height_mm < 0
+
+
+def test_min_height_ignores_shadow_below_plate():
+    cfg = LayerConfig(base_y=300, px_per_mm=5, min_height_mm=6.0)
+    ref = make_frame()
+    cur = add_shadow(add_block(ref, 1, (0, 0, 255)))
+
+    result = estimate_layer(ref, cur, cfg)
+
+    assert result.layer == 1
+    assert result.height_mm == pytest.approx(19.2)
+
+
+def test_min_height_only_shadow():
+    cfg = LayerConfig(base_y=300, px_per_mm=5, min_height_mm=6.0)
+    ref = make_frame()
+
+    result = estimate_layer(ref, add_shadow(ref), cfg)
+
+    assert result.layer is None
+    assert result.reason == "no_block_above_plate"
+
+
+def test_from_config_reads_layer_section():
+    side = {"base_y": 470, "px_per_mm": 3.4, "block_height_mm": 19.2, "tolerance_mm": 6}
+    cfg = LayerConfig.from_config(side, {"diff_thresh": 30, "min_height_mm": 6.0})
+
+    assert cfg.base_y == 470 and cfg.diff_thresh == 30 and cfg.min_height_mm == 6.0
+    assert LayerConfig.from_config(side).min_height_mm is None  # 섹션 없으면 예전 동작
+
+
+def test_overlap_fraction_and_layer():
+    px_per_mm, margin = 1.0, 0.0
+    mask = np.zeros((100, 100), np.uint8)
+    mask[0:32, 0:32] = 1  # 새 블록: 판 (0,0)~(32,32) mm
+
+    on_top = [(0, 0, 64, 32)]  # 확정된 1층 R2x4 바로 위
+    beside = [(32, 0, 96, 32)]  # 오른쪽 옆
+
+    assert overlap_fraction(mask, on_top, px_per_mm, margin) == pytest.approx(1.0)
+    assert overlap_fraction(mask, beside, px_per_mm, margin) == pytest.approx(0.0)
+    assert overlap_fraction(mask, [], px_per_mm, margin) == 0.0
+    assert layer_from_overlap(1.0, 0.5) == 2
+    assert layer_from_overlap(0.2, 0.5) == 1  # 원근으로 옆 블록에 살짝 걸친 1층
+
+
+@pytest.mark.parametrize(
+    "source, side, top, expected",
+    [
+        ("side", 1, 2, (1, "side")),
+        ("side", None, 1, (None, "side_unknown")),
+        ("top", None, 2, (2, "top")),
+        ("both", None, 1, (1, "top_only")),  # 측면 실패해도 진행
+        ("both", 2, 2, (2, "agree")),
+        ("both", 1, 2, (None, "layer_conflict")),  # 다를 때만 보류
+    ],
+)
+def test_combine_layers(source, side, top, expected):
+    assert combine_layers(source, side, top) == expected
+
+
+def test_combine_layers_unknown_source():
+    with pytest.raises(ValueError):
+        combine_layers("front", 1, 1)

@@ -1,0 +1,101 @@
+run:
+  time: '2026-12-08T18:25:38'
+  command: scripts/calibrate_camera.py --videos C:/AssembleGuide_data/raw/webcam/calib_intrinsic_8_TOP.mp4
+    C:/AssembleGuide_data/raw/webcam/calib_intrinsic_9_TOP.mp4 --check C:/AssembleGuide_data/raw/webcam/D01_P1_01W_TOP.mp4
+    C:/AssembleGuide_data/raw/webcam/D02_P1_01W_TOP.mp4 --old configs/calibration/webcam.yaml
+  args:
+    videos:
+    - C:/AssembleGuide_data/raw/webcam/calib_intrinsic_8_TOP.mp4
+    - C:/AssembleGuide_data/raw/webcam/calib_intrinsic_9_TOP.mp4
+    board: configs/board.yaml
+    step: 3
+    max_motion_px: 1.0
+    min_sharpness: 60.0
+    min_diff_px: 25.0
+    max_frames: 60
+    check:
+    - C:/AssembleGuide_data/raw/webcam/D01_P1_01W_TOP.mp4
+    - C:/AssembleGuide_data/raw/webcam/D02_P1_01W_TOP.mp4
+    old: configs/calibration/webcam.yaml
+    out: results
+  git:
+    commit: 6944c2b190ced18acd529d05b90b6988774aaaa7
+    branch: fix/realtime-integration
+    dirty: true
+    dirty_files:
+    - configs/calibration/d2.yaml
+    - docs/troubleshooting.md
+    - scripts/record.py
+    - src/assembleguide/app.py
+  data:
+    videos:
+    - path: C:\AssembleGuide_data\raw\webcam\calib_intrinsic_8_TOP.mp4
+      n_files: 1
+      md5: 86e95e50bb151f5fb9bde9ad47957bc8
+      method: content
+    - path: C:\AssembleGuide_data\raw\webcam\calib_intrinsic_9_TOP.mp4
+      n_files: 1
+      md5: 25ec7a8c9eedd4e02ec922fffadb7793
+      method: content
+  weights: {}
+  env:
+    python: 3.11.9
+    platform: Windows-10-10.0.26300-SP0
+    cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+    numpy: 2.4.6
+    torch: 2.15.0
+    torchvision: 0.29.2
+    opencv: 5.0.0.93
+    ultralytics: 8.4.198
+    mlflow: 3.18.0
+    cuda: false
+resolution_wh:
+- 1280
+- 720
+n_views: 17
+rms_px: 1.0035355539127664
+per_view_max_px: 1.3056594133377075
+coverage_xy:
+- 0.22734375298023224
+- 0.9375
+- 0.02638888917863369
+- 0.9430555701255798
+camera_matrix:
+- - 817.571
+  - 0.0
+  - 693.403
+- - 0.0
+  - 818.604
+  - 358.111
+- - 0.0
+  - 0.0
+  - 1.0
+dist_coeffs:
+- -0.437131
+- 0.176579
+- 0.000104
+- 0.000139
+- 0.0
+check_pnp_reprojection:
+  D01_P1_01W_TOP.mp4:
+    new:
+      n: 25
+      median: 0.7977827787399292
+      p90: 0.8722854852676392
+      over_2px: 0.0
+    old:
+      n: 25
+      median: 1.9602768421173096
+      p90: 2.0620930194854736
+      over_2px: 0.24
+  D02_P1_01W_TOP.mp4:
+    new:
+      n: 33
+      median: 0.7895842790603638
+      p90: 0.8982949256896973
+      over_2px: 0.0
+    old:
+      n: 33
+      median: 1.9944636821746826
+      p90: 2.143895387649536
+      over_2px: 0.45454545454545453

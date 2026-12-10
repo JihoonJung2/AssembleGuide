@@ -14,6 +14,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from assembleguide.verify.placement import can_advance
+
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -91,16 +93,6 @@ def windows(states, requests, threshold, gap, window=0.4, spacing=0.06, count=5)
     return result
 
 
-def can_advance(status, votes, total, supporting):
-    return (
-        status == "CORRECT"
-        and total >= 3
-        and votes >= 3
-        and votes / total >= 0.6
-        and supporting >= 3
-    )
-
-
 def self_test():
     def row(i, hand=0, motion=0.0):
         return dict(
@@ -140,7 +132,7 @@ def main():
     p.add_argument("--side-offset", type=float, default=1.3)
     p.add_argument("--plate-surface-z-mm", type=float, default=None)
     p.add_argument("--calibration", type=Path, default=ROOT / "configs/calibration/d2.yaml")
-    p.add_argument("--data-dir", type=Path, default=ROOT.parent / "AssembleGuide/data/d1")
+    p.add_argument("--data-dir", type=Path, default=ROOT / "data/d1")
     a = p.parse_args()
     if a.self_test:
         self_test()
@@ -153,6 +145,8 @@ def main():
 
     from assembleguide.board.pose3d import CameraIntrinsics
     from assembleguide.common.design import STUD_MM, footprint, load_blocks, load_design, resolve
+    from assembleguide.common.imageio import read_image
+    from assembleguide.common.video_source import PairedFileSource
     from assembleguide.geometry import observe_geometry
     from assembleguide.layer.estimate import LayerConfig
     from assembleguide.recog.recognizer import Recognizer
@@ -163,9 +157,8 @@ def main():
         verify_frame,
         verify_majority,
     )
-    from check_d2_verify import orientation, snap
-    from check_top_recognition import CLASSES, read_image
-    from video_source import PairedFileSource
+    from assembleguide.verify.placement import orientation, snap
+    from check_top_recognition import CLASSES
 
     top_path, side_path = Path(a.top).resolve(), Path(a.side).resolve()
     out = a.output.resolve()

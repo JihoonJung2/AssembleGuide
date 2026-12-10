@@ -1,0 +1,92 @@
+time: '2026-12-10T00:19:33'
+command: experiments/exp2_recog/domain_check.py --heads runs/heads/dinov2_vits14_joint_strict_s0_261204_0737.pt
+  runs/heads/dinov2_vits14_joint_strict_s1_261204_0737.pt runs/heads/dinov2_vits14_joint_strict_s2_261204_0737.pt
+  runs/heads/dinov2_vits14_joint_strict_aug_s0_261209_2201.pt runs/heads/dinov2_vits14_joint_strict_aug_s1_261209_2244.pt
+  runs/heads/dinov2_vits14_joint_strict_aug_s2_261209_2333.pt
+args:
+  heads:
+  - runs/heads/dinov2_vits14_joint_strict_s0_261204_0737.pt
+  - runs/heads/dinov2_vits14_joint_strict_s1_261204_0737.pt
+  - runs/heads/dinov2_vits14_joint_strict_s2_261204_0737.pt
+  - runs/heads/dinov2_vits14_joint_strict_aug_s0_261209_2201.pt
+  - runs/heads/dinov2_vits14_joint_strict_aug_s1_261209_2244.pt
+  - runs/heads/dinov2_vits14_joint_strict_aug_s2_261209_2333.pt
+  d1: data\d1
+  web: data\d1_fixed_base
+  config: configs\default.yaml
+  split: splits\d1_head_split_seed0.json
+  min_area_ratio: 0.7
+  out_dir: results
+git:
+  commit: a14db8c82209a12963d2db7c7cd10e1c2c88c177
+  branch: fix/realtime-integration
+  dirty: true
+  dirty_files:
+  - experiments/exp2_recog/d1_fixed_eval.py
+  - experiments/exp2_recog/domain_check.py
+data:
+  d1_meta:
+    path: data\d1\meta.csv
+    n_files: 1
+    md5: 898416517049b89d8d6eda6e372c18d6
+    method: content
+  web_meta:
+    path: data\d1_fixed_base\meta.csv
+    n_files: 1
+    md5: 46abf7156f42e29aca6a12e5b6e58ba6
+    method: content
+weights:
+  dinov2_vits14_joint_strict_s0_261204_0737.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_s0_261204_0737.pt
+    md5: f69406ea04ec4999b827b29605effd19
+  dinov2_vits14_joint_strict_s1_261204_0737.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_s1_261204_0737.pt
+    md5: a96c0cf7f7068a573532667e591ec53a
+  dinov2_vits14_joint_strict_s2_261204_0737.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_s2_261204_0737.pt
+    md5: 451a82daa3db44989db8e98e8f6f574c
+  dinov2_vits14_joint_strict_aug_s0_261209_2201.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_aug_s0_261209_2201.pt
+    md5: 4c8de0730e6d8d38421201cd76da2d06
+  dinov2_vits14_joint_strict_aug_s1_261209_2244.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_aug_s1_261209_2244.pt
+    md5: e89e7d3118f7115e07a58e1585f800a8
+  dinov2_vits14_joint_strict_aug_s2_261209_2333.pt:
+    path: runs/heads/dinov2_vits14_joint_strict_aug_s2_261209_2333.pt
+    md5: 4aec926b862810c244ed49bcb07ac629
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26300-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false
+summary:
+- head: dinov2_vits14_joint_strict_aug_s0_261209_2201.pt
+  phone: 1.0
+  webcam: 1.0
+  gap(phone-webcam): 0.0
+- head: dinov2_vits14_joint_strict_aug_s1_261209_2244.pt
+  phone: 1.0
+  webcam: 0.9683
+  gap(phone-webcam): 0.0317
+- head: dinov2_vits14_joint_strict_aug_s2_261209_2333.pt
+  phone: 1.0
+  webcam: 0.9365
+  gap(phone-webcam): 0.0635
+- head: dinov2_vits14_joint_strict_s0_261204_0737.pt
+  phone: 1.0
+  webcam: 0.881
+  gap(phone-webcam): 0.119
+- head: dinov2_vits14_joint_strict_s1_261204_0737.pt
+  phone: 1.0
+  webcam: 0.873
+  gap(phone-webcam): 0.127
+- head: dinov2_vits14_joint_strict_s2_261204_0737.pt
+  phone: 1.0
+  webcam: 0.7857
+  gap(phone-webcam): 0.2143

@@ -10,7 +10,8 @@ import json
 import os
 from pathlib import Path
 
-from replay_d2_to_server import integer, number, request
+from assembleguide.common.api_client import request
+from replay_d2_to_server import integer, number
 
 ROOT = Path(__file__).resolve().parent
 RUN = ROOT / "runs/realtime/verify_check"

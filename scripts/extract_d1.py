@@ -58,6 +58,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--skin-h", type=int, nargs=2, default=[8, 25], help="피부 색상(H) 범위")
     p.add_argument("--skin-s", type=int, nargs=2, default=[30, 130], help="피부 채도(S) 범위")
     p.add_argument("--skin-v", type=int, default=70, help="피부 최소 밝기(V)")
+    p.add_argument(
+        "--skin-edge-only",
+        action="store_true",
+        help="화면 가장자리에 닿은 피부색 덩어리만 손으로 침 (웹캠: 노랑 블록 옆면이 피부색으로 잡힘)",
+    )
     p.add_argument("--per-placement", type=int, default=3, help="놓기마다 저장할 크롭 수")
     p.add_argument("--crop-margin-mm", type=float, default=8.0, help="칸 바깥으로 더 자를 폭")
     p.add_argument("--snap-tol-mm", type=float, default=4.0, help="칸에 맞출 때 무시할 삐져나옴")
@@ -188,6 +193,18 @@ def skin_mm2(rect: np.ndarray, grid: RectifyGrid, args) -> float:
     m = (h >= args.skin_h[0]) & (h <= args.skin_h[1]) & (s >= args.skin_s[0])
     m = (m & (s <= args.skin_s[1]) & (v >= args.skin_v)).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    if args.skin_edge_only:  # 손은 팔과 이어져 화면 밖까지 간다. 판 가운데 떠 있는 덩어리는 버림
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+        hh, ww = m.shape
+        keep = [
+            i
+            for i in range(1, n)
+            if st[i, 0] == 0
+            or st[i, 1] == 0
+            or st[i, 0] + st[i, 2] >= ww
+            or st[i, 1] + st[i, 3] >= hh
+        ]
+        return float(np.isin(lab, keep).sum()) / grid.px_per_mm**2
     return float(m.sum()) / grid.px_per_mm**2
 
 

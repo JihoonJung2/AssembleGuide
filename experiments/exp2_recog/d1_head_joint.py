@@ -41,6 +41,7 @@ from d1_head import embed_views, make_trials, split_placements
 
 from assembleguide.common.design import load_blocks
 from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
+from assembleguide.recog.augment import augment_copies, context_copies
 from assembleguide.recog.backbone import BACKBONES, load_backbone
 from assembleguide.recog.head import EmbeddingHead, prototypical_loss, save_head
 from assembleguide.recog.recognizer import CropFeatures, Recognizer
@@ -61,6 +62,22 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--out-dir", type=Path, default=Path("results"))
     p.add_argument("--heads-dir", type=Path, default=Path("runs/heads"))
     p.add_argument("--episode-grid", nargs="+", type=int, default=None, help="시험 실행용")
+    p.add_argument(
+        "--augment",
+        nargs="?",
+        const="strong",
+        default=None,
+        choices=["strong", "mild", "context"],
+        help="환경 차이 증강: 학습 크롭마다 망가뜨린 사본 추가."
+        " strong(값 없이 --augment) = 설정 head_train.augment, mild = head_train.augment_mild,"
+        " context = 배경 증강 head_train.augment_context (여백에 옆 블록·2층 윗면, README 7.10)",
+    )
+    p.add_argument(
+        "--extra-d1",
+        type=Path,
+        default=None,
+        help="헤드 학습에 더할 기존 블록 크롭 meta 폴더 (예: data/d1_fixed_base 웹캠). 새 블록·시험지 금지",
+    )
     p.add_argument("--mlflow", action="store_true")
     p.add_argument("--mlflow-experiment", default="exp2_d1_head_joint")
     return p.parse_args()
@@ -289,7 +306,11 @@ def main() -> None:
     if args.device == "auto":
         args.device = "cuda" if torch.cuda.is_available() else "cpu"
     dev = args.device
-    tag = f"s{args.train_seed}_{stamp}"
+    tag = (
+        {None: "", "strong": "aug_", "mild": "augmild_", "context": "augctx_"}[args.augment]
+        + ("web_" if args.extra_d1 else "")
+        + f"s{args.train_seed}_{stamp}"
+    )
     base = yaml.safe_load(args.config.read_text(encoding="utf-8"))["recog"]
     hp = dict(base["head_train"])
     grid = sorted(args.episode_grid or hp["episode_grid"])
@@ -303,6 +324,12 @@ def main() -> None:
     df_train = df[df.placement.isin(train_pl)].reset_index(drop=True)
     df_eval = df[~df.placement.isin(train_pl)].reset_index(drop=True)
     assert not set(df_train.block_id) & new_ids, "새 블록이 헤드 학습에 섞임"
+    if args.extra_d1:  # 다른 카메라로 찍은 기존 블록 (학습에만, 검증 문제·평가에는 안 씀)
+        ext = load_d1(args.extra_d1)
+        assert set(ext.block_id) <= base_ids, f"기존 블록만: {set(ext.block_id) - base_ids}"
+        ext["is_mid"] = False
+        print(f"[extra] {args.extra_d1}: {ext.groupby('block_id').size().to_dict()}")
+        df_train = pd.concat([df_train, ext], ignore_index=True)
     trials = make_trials(df_eval, args)
     crops_eval = [cv2.imread(p) for p in df_eval.abs_path]
     crops_train = [cv2.imread(p) for p in df_train.abs_path]
@@ -365,6 +392,26 @@ def main() -> None:
             "labels": df_train.block_id.tolist(),
             "placements": df_train.placement.tolist(),
         }
+        if (
+            args.augment
+        ):  # 사본은 원본과 같은 놓기·블록 → 판에서 등록·문제가 다른 놓기로 나뉘는 규칙 유지
+            acfg = hp[
+                {"strong": "augment", "mild": "augment_mild", "context": "augment_context"}[
+                    args.augment
+                ]
+            ]
+            t0 = time.perf_counter()
+            make = context_copies if args.augment == "context" else augment_copies
+            copies = make(crops_train, acfg["copies"], acfg, args.seed)
+            aug = [embed_views(model, c, hp["views"], base["img_size"]) for c in copies]
+            d1_all = {
+                "emb": torch.cat([train_emb, *aug]),
+                "labels": d1_all["labels"] * (1 + len(aug)),
+                "placements": d1_all["placements"] * (1 + len(aug)),
+            }
+            print(
+                f"[{bb}] 증강 사본 {len(aug)}×{len(crops_train)}장 {time.perf_counter() - t0:.0f}s"
+            )
         mid = df_train.is_mid.to_numpy()
         val = {
             "emb": train_emb[mid, 0],
@@ -432,7 +479,7 @@ def main() -> None:
 
         # 예전 Kaggle 7종 헤드는 k20only 로 대체 (Kaggle·로컬 실행의 후보를 같게)
         heads: dict[str, EmbeddingHead | None] = {"proto": None}
-        full_d1 = D1Data(train_emb.to(dev), d1_all["labels"], d1_all["placements"])
+        full_d1 = D1Data(d1_all["emb"].to(dev), d1_all["labels"], d1_all["placements"])
         for name, (m, w) in plan.items():
             ep = best[(m, w)][0]
             snaps, log = train_snapshots(

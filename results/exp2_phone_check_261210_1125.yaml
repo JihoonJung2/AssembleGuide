@@ -1,0 +1,126 @@
+time: '2026-12-10T11:27:49'
+command: experiments/exp2_recog/phone_check.py --backbone resnet18 --heads runs/heads/resnet18_webmix_r0.5_s0_261210_0426.pt
+  runs/heads/resnet18_webmix_r0.5_s1_261210_0426.pt runs/heads/resnet18_webmix_r0.5_s2_261210_0426.pt
+  runs/heads/resnet18_webmix_r1_s0_261210_0426.pt runs/heads/resnet18_webmix_r1_s1_261210_0426.pt
+  runs/heads/resnet18_webmix_r1_s2_261210_0426.pt runs/heads/resnet18_webmix_r1aug_s0_261210_0426.pt
+  runs/heads/resnet18_webmix_r1aug_s1_261210_0426.pt runs/heads/resnet18_webmix_r1aug_s2_261210_0426.pt
+  runs/heads/resnet18_webmix_r3aug_s0_261210_0426.pt runs/heads/resnet18_webmix_r3aug_s1_261210_0426.pt
+  runs/heads/resnet18_webmix_r3aug_s2_261210_0426.pt runs/heads/resnet18_webmix_r10_s0_261210_0426.pt
+  runs/heads/resnet18_webmix_r10_s1_261210_0426.pt runs/heads/resnet18_webmix_r10_s2_261210_0426.pt
+  runs/heads/resnet18_webmix_r10aug_s0_261210_0426.pt runs/heads/resnet18_webmix_r10aug_s1_261210_0426.pt
+  runs/heads/resnet18_webmix_r10aug_s2_261210_0426.pt
+args:
+  d1: data\d1
+  config: configs\default.yaml
+  backbone: resnet18
+  heads:
+  - runs\heads\resnet18_webmix_r0.5_s0_261210_0426.pt
+  - runs\heads\resnet18_webmix_r0.5_s1_261210_0426.pt
+  - runs\heads\resnet18_webmix_r0.5_s2_261210_0426.pt
+  - runs\heads\resnet18_webmix_r1_s0_261210_0426.pt
+  - runs\heads\resnet18_webmix_r1_s1_261210_0426.pt
+  - runs\heads\resnet18_webmix_r1_s2_261210_0426.pt
+  - runs\heads\resnet18_webmix_r1aug_s0_261210_0426.pt
+  - runs\heads\resnet18_webmix_r1aug_s1_261210_0426.pt
+  - runs\heads\resnet18_webmix_r1aug_s2_261210_0426.pt
+  - runs\heads\resnet18_webmix_r3aug_s0_261210_0426.pt
+  - runs\heads\resnet18_webmix_r3aug_s1_261210_0426.pt
+  - runs\heads\resnet18_webmix_r3aug_s2_261210_0426.pt
+  - runs\heads\resnet18_webmix_r10_s0_261210_0426.pt
+  - runs\heads\resnet18_webmix_r10_s1_261210_0426.pt
+  - runs\heads\resnet18_webmix_r10_s2_261210_0426.pt
+  - runs\heads\resnet18_webmix_r10aug_s0_261210_0426.pt
+  - runs\heads\resnet18_webmix_r10aug_s1_261210_0426.pt
+  - runs\heads\resnet18_webmix_r10aug_s2_261210_0426.pt
+  shots:
+  - 1
+  - 3
+  - 5
+  trials: 20
+  seed: 0
+  splits_dir: splits
+  out_dir: results
+git:
+  commit: cc2d0213385f0d9b3da608e5a911623bd8628e89
+  branch: fix/realtime-integration
+  dirty: true
+  dirty_files:
+  - experiments/exp2_recog/README.md
+data:
+  d1:
+    path: data\d1
+    n_files: 408
+    total_mb: 10.6
+    md5: 2d952631c84f32883478a696ccb8e403
+    method: content
+  split:
+    path: splits\d1_head_split_seed0.json
+    n_files: 1
+    md5: cef9dcff95263644f0ac95e15e636694
+    method: content
+weights:
+  resnet18_webmix_r0.5_s0_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r0.5_s0_261210_0426.pt
+    md5: a9f37ac3829b55cb5b1a33396900dffe
+  resnet18_webmix_r0.5_s1_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r0.5_s1_261210_0426.pt
+    md5: 5edf14d5fccee8aba10a08f441b6d363
+  resnet18_webmix_r0.5_s2_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r0.5_s2_261210_0426.pt
+    md5: 5396c53dc147ddf5cf262b5a10110d18
+  resnet18_webmix_r1_s0_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r1_s0_261210_0426.pt
+    md5: e2a8df3163c10b99c88f525861f5a1c3
+  resnet18_webmix_r1_s1_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r1_s1_261210_0426.pt
+    md5: f5e233cf4d1b4967a8c1e5010648ae49
+  resnet18_webmix_r1_s2_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r1_s2_261210_0426.pt
+    md5: a84ac571595364e24a0e084cecbfdaaa
+  resnet18_webmix_r1aug_s0_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r1aug_s0_261210_0426.pt
+    md5: 70013128d91b415ca341a727cf55e5b0
+  resnet18_webmix_r1aug_s1_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r1aug_s1_261210_0426.pt
+    md5: bd1b07867ad04a7e32b21253369bf7f5
+  resnet18_webmix_r1aug_s2_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r1aug_s2_261210_0426.pt
+    md5: c1b0ffc0c35deea01202b6e942ecfb2d
+  resnet18_webmix_r3aug_s0_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r3aug_s0_261210_0426.pt
+    md5: 74e54d5db1cc034e4628c74fc6d15037
+  resnet18_webmix_r3aug_s1_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r3aug_s1_261210_0426.pt
+    md5: f59f3f849cbb8d90fd9ad3a4f9fabb8c
+  resnet18_webmix_r3aug_s2_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r3aug_s2_261210_0426.pt
+    md5: 3528c41cc92c7f0f4f0414951d0ca8a4
+  resnet18_webmix_r10_s0_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r10_s0_261210_0426.pt
+    md5: 9b9f9209ed0130af54009b0bcb477e60
+  resnet18_webmix_r10_s1_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r10_s1_261210_0426.pt
+    md5: 77127a136fb1de31587710267851e25a
+  resnet18_webmix_r10_s2_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r10_s2_261210_0426.pt
+    md5: e79cde49807ffe964f329ca6ffc5ea91
+  resnet18_webmix_r10aug_s0_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r10aug_s0_261210_0426.pt
+    md5: 050a2d800c84107af7bbb5c60f6f7d17
+  resnet18_webmix_r10aug_s1_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r10aug_s1_261210_0426.pt
+    md5: 277c7ee02dd884aa09f7914f3640a88c
+  resnet18_webmix_r10aug_s2_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r10aug_s2_261210_0426.pt
+    md5: 75648321b6e171eceb3efa8494f2b3e9
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26300-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false

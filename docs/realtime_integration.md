@@ -13,18 +13,19 @@ A의 Geometry/AR, B의 Hand/Verify, C의 DINOv2 Few-shot 모델을 연결했다.
 
 ### 주요 구현 파일
 
+> 12/8 정리(정지훈): 최종 앱 하나만 패키지로 옮기고, 앱이 쓰던 루트 함수도 패키지로 옮김.
+> 옛 앱 복사본(`app_realtime.py`, `_retry`, `_perf`, `_parallel`)은 삭제했다. 필요하면 git 기록(`afac13a`)에서 볼 수 있다.
+
 | 파일 | 기능 |
 |---|---|
-| `video_source.py` | TOP/SIDE 프레임 대응 |
-| `realtime_hand.py`, `check_realtime_hand.py` | 안정화 및 판정 요청, 손 검출기 |
-| `check_realtime_verify.py` | 승인 조건 및 Verify 진단 |
-| `app_realtime_retry.py` | 오류 후 재판정, 정상 판정 시 기준 갱신 |
-| `app_realtime_perf.py` | 모듈별 시간 측정, AR 갱신 간격, 손 검출 해상도 조절 |
-| `app_realtime_parallel.py` | 두 카메라 손 검출 병렬화 |
-| `app_realtime_ui_hd.py` | 최종 HD 사용자 화면, 단계 카드, AR 경고 점멸 |
-| `test_video_source.py`, `test_realtime_hand.py` | 입력 및 손 게이트 단위 테스트 |
+| `src/assembleguide/app.py` (옛 `app_realtime_ui_hd.py`) | 최종 앱: HD 화면, 단계 카드, AR 경고 점멸, 재판정, 병렬 손 검출, `--compare` |
+| `src/assembleguide/common/video_source.py` (옛 `video_source.py`) | TOP/SIDE 프레임 대응 |
+| `src/assembleguide/hand/gate.py` (옛 `realtime_hand.py` + `check_realtime_hand.py` 일부) | 손 게이트(판정 요청), MediaPipe 손 검출기, 움직임 |
+| `src/assembleguide/verify/placement.py` | 승인 조건 `can_advance`, 회전 `orientation`, 칸 맞추기 `snap` |
+| `src/assembleguide/common/imageio.py`, `common/api_client.py` | 이미지 읽기·저장, 서버 호출 |
+| `tests/test_video_source.py`, `tests/test_hand_gate.py`, `tests/test_app_helpers.py` | 단위 테스트 |
 
-최종 UI는 위 일부 진단 파일(`check_top_recognition.py`, `check_d2_verify.py`, `check_d2_ar.py`, `replay_d2_to_server.py` 포함)과 `src/assembleguide`, 기존 설정 및 D1 등록 데이터를 참조한다. 이전 오프라인 통합 코드와 설정이 필요하다.
+루트의 `check_*.py`, `replay_*.py`, `preview_d2_frames.py` 는 진단 도구로 그대로 두고, 위 패키지 함수를 import 한다.
 
 ## 2. 오조립 수정·재판정 검증
 
@@ -79,12 +80,19 @@ Windows Anaconda Prompt, 기존 `assemble` 환경과 팀 저장소의 의존성,
 
 ```bat
 conda activate assemble
-set "PYTHONPATH=%CD%\src"
-python app_realtime_ui_hd.py --self-test
-python app_realtime_ui_hd.py
+pip install -e .
+python -m assembleguide.app --self-test
+python -m assembleguide.app
 ```
 
-GUI에서 동일 세션의 TOP/SIDE 영상 선택, 오프셋 확인, 첫 프레임의 빈 조립판 확인 후 시작한다. 지원 파일은 D01_P1_01 및 D01_P3_04. GUI 설정은 preview stride 5, hand max side 720, parallel hands 활성화, 임시 plate surface z=0이다. D1 기본 경로는 저장소의 형제 디렉터리 `AssembleGuide/data/d1`이며 환경이 다르면 CLI `--data-dir`로 지정할 수 있다.
+GUI에서 같은 세션의 `{세션}_TOP.mp4` / `{세션}_SIDE.mp4` 선택, 오프셋 확인, 첫 프레임의 빈 조립판 확인 후 시작한다. 측면 오프셋은 `configs/calibration/d2.yaml` 의 `side_offset_s` 표(지금 D01_P1_01 +1.30, D01_P3_04 -1.44)에서 채우고, 표에 없는 세션은 직접 입력한다. 설계는 세션 이름 앞부분(D01_P1_01 → `designs/D01.json`), `--design` 으로 바꿀 수 있다. GUI 설정은 preview stride 5, hand max side 720, parallel hands 활성화, 임시 plate surface z=0이다. D1 기본 경로는 레포 `data/d1`.
+
+CLI 예:
+
+```bat
+python -m assembleguide.app --top D01_P1_01_TOP.mp4 --side D01_P1_01_SIDE.mp4 --model hand_landmarker.task --plate-surface-z-mm 0 --inspect-start start.jpg
+python -m assembleguide.app --top D01_P1_01_TOP.mp4 --side D01_P1_01_SIDE.mp4 --model hand_landmarker.task --plate-surface-z-mm 0 --confirm-empty-start --preview
+```
 
 화면: TOP/AR, SIDE, 필요 블록, 목표 배치도, 단계별 진행 카드, 판정 메시지, 처리량, Pause/Restart/Stop 및 Flash 설정. 오조립 시 기존 AR 표시선 색상만 빨간색으로 점멸한다. 이전 UI의 정상 판정, 위치 오류 안내, 블록 제거, 재배치 안정화, 다음 단계 전환 화면을 실제 실행에서 확인했다. HD 최종 버전의 화면 개선은 실행자 확인 기준이다.
 
@@ -94,7 +102,7 @@ GUI에서 동일 세션의 TOP/SIDE 영상 선택, 오프셋 확인, 첫 프레�
 python app_realtime_parallel.py --compare runs\realtime\retry_d01_p3_04 runs\realtime\perf_v4
 ```
 
-기존 실행 결과는 `realtime_summary.json`, `step_verdicts.csv`, `frame_votes.csv`, 최적화 버전의 `performance.json`으로 확인한다. GUI 실행 결과는 `runs/realtime/ui_<session>_<timestamp>`에 저장된다. 원본 영상, 모델 바이너리, DB, 개인 로컬 경로 및 전체 runs 디렉터리는 커밋 대상에서 제외하는 것을 권장한다.
+기존 실행 결과는 `realtime_summary.json`, `step_verdicts.csv`, `frame_votes.csv`, 최적화 버전의 `performance.json`으로 확인한다. GUI 실행 결과는 `runs/realtime/ui_<session>_<timestamp>`, CLI 는 `--output` 없으면 `runs/realtime/<session>_<시각>`에 저장된다. 원본 영상, 모델 바이너리, DB, 개인 로컬 경로 및 전체 runs 디렉터리는 커밋 대상에서 제외하는 것을 권장한다.
 
 ## 6. 남은 문제 및 검증 범위
 
@@ -103,3 +111,23 @@ python app_realtime_parallel.py --compare runs\realtime\retry_d01_p3_04 runs\rea
 - 다른 D2 세션, D02 다층 조립, 전체 오조립 유형 및 실제 사용자 평가에 대한 일반화 검증은 미완료.
 - 초기 오프라인/실시간 방식 API 저장·재조회와 Streamlit 연결은 확인했으나 최적화 및 HD GUI 실행에서 API 전송을 다시 검증한 것은 아니다. 서버 승인 상태는 pending 유지.
 - 최종 HD UI 실행 결과와 병렬 baseline의 세부 판정 비교 및 반복 성능 측정은 추가 검증 권장.
+
+## 7. 12/8 정리 (정지훈)
+
+PR #7~#12 통합 뒤 D01_P1_01(조정용)로 돌려 보고 고친 것. 자세한 원인은 `docs/troubleshooting.md` 20~22.
+
+| 바꾼 것 | 내용 | 설정 |
+|---|---|---|
+| 앱 하나로 | 위 1절 표 | – |
+| 판정 숫자 설정으로 | 손 게이트 0.41 s·5프레임, 표본 간격, 신뢰도 0.6, 다수결 3표·60%, 칸 허용 0.45, 움직임 0.006 등 → **값은 그대로** 옮김 | `realtime:`, `judge.judge_frames`, `judge.rot_tol_deg` |
+| 측면 그림자 무시 | 윗변이 판 표면 6 mm 미만인 덩어리는 버림 (가장 큰 덩어리가 그림자일 때 음수 높이 → 층 모름) | `layer.min_height_mm` (null = 예전) |
+| 층 정하는 방법 선택 | side(예전) / top(상단 겹침 규칙) / both(상단 + 측면 확인). **기본 side 유지, 팀 회의에서 결정** | `layer.source` |
+| 면적 사용 | 예전 앱은 등록·인식에 면적을 안 넘겨 `use_area` 가 사실상 꺼져 있었음. 2층은 원근 보정 비율로 1층 기준 면적으로 환산 | `recog.use_area` |
+| 등록 = 실험 2 최종 구성 | 기존 6종은 미리 등록 파일(`load_registry`), 새 블록 2종은 D1 놓기 5번 + 실측 면적 | `recog.registry_path`, `recog.shots` |
+| 연쇄 오류 방지 | 앞 단계 보류 중 뒤 단계 블록이 놓이면 오류 대신 UNKNOWN(`previous_step_unconfirmed`) + "이전 단계 확인" 안내 | `realtime.cascade_guard` |
+| 세션 제한 해제 | D01_P1_01·D01_P3_04 만 받던 것 → 이름 규칙만 맞으면 모든 세션, 설계 자동 선택 | `--design` |
+| AR 기본 2D | 교수 멘토링(2D 오버레이로 충분) | `--ar-mode` |
+
+실행 결과 `realtime_summary.json` 의 `judge_settings` 에 이 설정들이 기록된다.
+
+**주의 (데이터 분리)**: `splits/d2_sessions.csv` 에서 D01_P3_04 는 `test`(시험용) 세션이다. 2~4절 트러블슈팅·속도 측정은 이 세션으로 했으므로, 앞으로 설정 조정은 `tune` 세션으로만 하고 P3_04 결과는 최종 시험 때만 본다.

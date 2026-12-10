@@ -16,6 +16,8 @@ import cv2
 import numpy as np
 import yaml
 
+from assembleguide.common.imageio import save_frame
+
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -25,13 +27,6 @@ def read_frame(path, wh):
     if img is None or tuple(img.shape[1::-1]) != tuple(wh):
         raise ValueError(f"Invalid frame or resolution: {path}")
     return img
-
-
-def save_frame(path, img):
-    ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 95])
-    if not ok:
-        raise RuntimeError(f"Cannot encode {path}")
-    buf.tofile(str(path))
 
 
 def main():
