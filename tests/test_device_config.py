@@ -137,3 +137,103 @@ def test_lookback_fill_only_spaced_quiet_frames():
     got = lookback_fill(quiet, [N(time_s=0.20)], 3, 0.06)
     assert [p.time_s for p in got] == [0.06, 0.13, 0.20]
     assert lookback_fill(quiet[:1], [N(time_s=0.20)], 3, 0.06) is None
+
+
+def test_resolve_fixed_moves_dependents():
+    from assembleguide.common.design import load_blocks, load_design, resolve
+    from dataclasses import replace
+
+    blocks, d = load_blocks(), load_design("designs/D01.json")
+    plan = resolve(d, blocks)
+    moved = replace(plan[2], x=plan[2].x + 1)  # 3단계 Y2x8 을 한 칸 옆에 놓고 넘김
+    new = resolve(d, blocks, fixed={q.step: q for q in plan[:2]} | {3: moved})
+    assert new[2].x == plan[2].x + 1 and new[4].x == plan[4].x + 1  # 5단계(Y2x8 기준)도 따라감
+    assert new[3] == plan[3]  # 4단계(B2x2 기준)는 그대로
+
+
+def test_merge_split_same_color_pieces():
+    import numpy as np
+
+    from assembleguide.board.pose import RectifyGrid
+    from assembleguide.change.diff import _largest
+
+    grid = RectifyGrid(4.0, 24.0, (192.0, 96.0))
+    cfg = {"open_mm": 1, "min_area_mm2": 50,
+           "merge": {"enabled": True, "gap_mm": 6, "hue_tol": 12, "max_merged_mm": 140}}
+    mask = np.zeros((480, 960), bool)
+    mask[200:330, 300:420] = True  # 왼쪽 반
+    mask[200:330, 436:556] = True  # 반사로 4 mm 띄워진 오른쪽 반
+    hue = np.full(mask.shape, 3.0)
+    assert _largest(mask, grid, cfg, hue=hue).area_mm2 > 1.9 * 120 * 130 / 16
+    cfg["merge"]["enabled"] = False
+    assert _largest(mask, grid, cfg, hue=hue).area_mm2 < 1.1 * 120 * 130 / 16
+
+
+def test_find_stacked_block_needs_texture_change():
+    import numpy as np
+
+    from assembleguide.board.pose import RectifyGrid
+    from assembleguide.change.block import find_stacked_block
+
+    grid = RectifyGrid(4.0, 24.0, (192.0, 96.0))
+    ref = np.full((480, 960, 3), (0, 200, 220), np.uint8)
+    cfg = {"search_mm": 16, "min_grad_diff": 3}  # 합성 무늬라 실제 기준(15)보다 낮게
+    assert find_stacked_block(ref, ref.copy(), grid, (2, 3, 2, 2), cfg) is None
+    cur = ref.copy()
+    u0, v0 = (int(t) for t in grid.mm_to_px(32, 48))
+    for k in range(4):  # 새 블록 윤곽 + 스터드 무늬
+        cur[v0 + 20 + 64 * (k // 2) : v0 + 44 + 64 * (k // 2), u0 + 20 + 64 * (k % 2) : u0 + 44 + 64 * (k % 2)] = (0, 120, 140)
+    r = find_stacked_block(ref, cur, grid, (2, 3, 2, 2), cfg)
+    assert r is not None and abs(r.bbox_mm[0] - 32) <= 8 and abs(r.bbox_mm[1] - 48) <= 8
+
+
+def test_fit_footprint_ignores_side_face_strip():
+    import numpy as np
+
+    from assembleguide.board.pose import RectifyGrid
+    from assembleguide.change.block import fit_footprint
+
+    grid = RectifyGrid(4.0, 24.0, (192.0, 96.0))
+    mask = np.zeros((480, 960), bool)
+
+    def box(x0, y0, x1, y1):
+        u0, v0 = (int(t) for t in grid.mm_to_px(x0, y0))
+        u1, v1 = (int(t) for t in grid.mm_to_px(x1, y1))
+        mask[v0:v1, u0:u1] = True
+
+    box(64, 16, 128, 48)  # 윗면 64×32 mm (R2x4)
+    box(128, 20, 150, 48)  # 합쳐진 옆면 띠 → 영역 86 mm
+    (cx, cy), fill = fit_footprint(mask, grid, 64, 32)
+    assert abs(cx - 96) <= 1.5 and abs(cy - 32) <= 1.5 and fill > 0.95
+    mask[:] = False
+    box(64, 16, 96, 48)  # 틀의 절반쯤만 찬 영역 (조각 둘)
+    box(120, 44, 150, 48)
+    assert fit_footprint(mask, grid, 64, 32)[1] < 0.6
+
+
+def test_lifted_overlap_runs_and_matches_planar_at_zero_height():
+    import numpy as np
+
+    from assembleguide.app import lifted_overlap
+    from assembleguide.board.pose import RectifyGrid
+
+    grid = RectifyGrid(4.0, 24.0, (192.0, 96.0))
+    mask = np.zeros((480, 960), bool)
+    u0, v0 = (int(t) for t in grid.mm_to_px(32, 48))
+    mask[v0 : v0 + 128, u0 : u0 + 128] = True  # 32×32 mm, 판 (32,48) 에서 시작
+
+    class Pose:  # 펴진 mm → 영상 px 가 그대로인 가짜 자세
+        pass
+
+    import assembleguide.ar.overlay as ov
+    import assembleguide.board.pose3d as p3
+
+    old = ov.project_points, p3.pixel_to_board
+    ov.project_points = lambda pts, pose: np.asarray(pts, float)
+    p3.pixel_to_board = lambda q, h, pose, cam: (q[0], q[1])
+    try:
+        half = lifted_overlap(mask, grid, Pose(), Pose(), None, 0.0, [(32, 48, 48, 80)])
+        full = lifted_overlap(mask, grid, Pose(), Pose(), None, 0.0, [(0, 0, 192, 96)])
+    finally:
+        ov.project_points, p3.pixel_to_board = old
+    assert abs(half - 0.5) < 0.05 and full == 1.0
