@@ -1,5 +1,7 @@
-﻿param(
-    [switch]$Run
+param(
+    [switch]$Run,
+    [ValidateSet("settle", "v4")]
+    [string]$HandVersion = "settle"
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,6 +29,7 @@ try {
 
     if (-not $Run) {
         Write-Host "DRY RUN: no inference"
+        Write-Host "Hand version: $HandVersion"
         foreach ($path in $required) {
             if (Test-Path $path) {
                 Write-Host "OK: $path"
@@ -52,7 +55,7 @@ try {
     }
 
     $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
-    $output = "runs/final_validation/$stamp"
+    $output = "runs/final_validation/${stamp}_${HandVersion}"
 
     New-Item -ItemType Directory -Path $output |
         Out-Null
@@ -71,6 +74,7 @@ try {
 
         python -m assembleguide.app `
             --device webcam `
+            --hand-version $HandVersion `
             --design $design `
             --top "$data/raw/webcam/${design}_P1_01W_TOP.mp4" `
             --side "$data/raw/webcam/${design}_P1_01W_SIDE.mp4" `

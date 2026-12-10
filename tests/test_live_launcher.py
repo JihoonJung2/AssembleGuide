@@ -1,4 +1,4 @@
-﻿from unittest.mock import patch
+from unittest.mock import patch
 
 import pytest
 
@@ -72,3 +72,15 @@ def test_launcher_connection(tmp_path):
         assert app.call_args.kwargs["live_mode"] is True
         assert app.call_args.kwargs["frames"] is camera.return_value
         assert "webcam" in app.call_args.args[0]
+
+        forwarded = app.call_args.args[0]
+        index = forwarded.index("--hand-version")
+        assert forwarded[index + 1] == "settle"
+
+        app.reset_mock()
+        main(args + ["--hand-version", "v4"])
+        app.assert_called_once()
+
+        forwarded = app.call_args.args[0]
+        index = forwarded.index("--hand-version")
+        assert forwarded[index + 1] == "v4"

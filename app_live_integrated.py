@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 from datetime import datetime
 from pathlib import Path
 
@@ -20,6 +20,11 @@ def main(argv=None):
     p.add_argument("--calibration", type=Path, required=True)
     p.add_argument("--model", type=Path, required=True)
     p.add_argument("--design", default="D01")
+    p.add_argument(
+        "--hand-version",
+        choices=["settle", "v4"],
+        default="settle",
+    )
     p.add_argument("--check-only", action="store_true")
 
     a = p.parse_args(argv)
@@ -63,6 +68,7 @@ def main(argv=None):
 
     args = [
         "--device", "webcam",
+        "--hand-version", a.hand_version,
         "--design", a.design,
         "--top", session + "_TOP.mp4",
         "--side", session + "_SIDE.mp4",

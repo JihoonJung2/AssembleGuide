@@ -1690,7 +1690,14 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
     p.add_argument("--ar-mode", choices=["2d", "3d"], default="2d")
     p.add_argument("--upload", action="store_true")
     p.add_argument("--api", default=os.getenv("ASSEMBLEGUIDE_API", "http://127.0.0.1:8001"))
+    p.add_argument(
+        "--hand-version",
+        choices=["settle", "v4"],
+        default="settle",
+    )
     a = p.parse_args(argv)
+    if a.device == "phone" and a.hand_version == "v4":
+        p.error("Hand v4 is not validated for phone mode")
     from assembleguide.common.config import load_config
 
     try:
@@ -2249,11 +2256,13 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
     skip_ctx = None
     last_pair = None
     hg = rt["hand_gate"]
-    gate = HandGate(
-        float(hg["quiet_s"]),
-        int(hg["quiet_frames"]),
-        float(hg["max_gap_s"]),
-        int(hg.get("motion_arm_frames", 0)),
+    from assembleguide.hand.runtime_gate import RuntimeHandGate
+
+    gate = RuntimeHandGate(
+        a.hand_version,
+        hg,
+        top["motion_roi"],
+        top["resolution_wh"],
     )
     motion_diff = int(rt["motion_diff"])
     mt = Motion(tuple(top["motion_roi"]), tuple(top["resolution_wh"]), motion_diff)
@@ -2824,6 +2833,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
                     "side_motion_ratio",
                     "gate_state",
                     "request",
+                    "hand_version",
+                    "gate_reason",
                 ]
             )
             if a.upload:
@@ -2871,7 +2882,14 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
                     operator_confirm(pair, vw, vf)
                 if skip_requested() and skip_ctx is not None and pending is None:
                     operator_skip(pair, vw, vf)
-                r = gate.update(pair.time_s, hand, motion)
+                r = gate.update(
+                    pair.time_s,
+                    hand,
+                    motion,
+                    top_hand=th,
+                    top_motion=tm,
+                    image=pair.top.image,
+                )
                 snapshot = False
                 hw.writerow(
                     [
@@ -2886,6 +2904,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
                         sm,
                         r.state,
                         int(r.request),
+                        a.hand_version,
+                        getattr(r, "reason", ""),
                     ]
                 )
                 if ref is None:
@@ -2949,16 +2969,23 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
                     )
                     snapshot = True
 
+                    if not live_mode and a.hand_version == "v4":
+                        gate.reset(pair.top.image)
+                        quiet_buf.clear()
+                        continue
+
                     if live_mode:
                         trial.begin()
-                        gate = HandGate(
-                            float(hg["quiet_s"]),
-                            int(hg["quiet_frames"]),
-                            float(hg["max_gap_s"]),
-                            int(hg.get("motion_arm_frames", 0)),
-                        )
+                        gate.reset(pair.top.image)
                         quiet_buf.clear()
-                        r = gate.update(pair.time_s, False, False)
+                        r = gate.update(
+                            pair.time_s,
+                            False,
+                            False,
+                            top_hand=False,
+                            top_motion=0.0,
+                            image=pair.top.image,
+                        )
                         continue
 
                 if pending is not None:
@@ -3153,6 +3180,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
         # 이 실행이 어떤 설정으로 돌았는지 (baseline 비교·재현용)
         summary["design_id"] = design_id
         summary["judge_settings"] = dict(
+            hand_version=a.hand_version,
+            hand_gate=dict(hg),
             layer_source=lcfg["source"],
             layer_min_height_mm=lcfg.get("min_height_mm"),
             cascade_guard=bool(rt["cascade_guard"]),
