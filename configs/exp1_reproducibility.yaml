@@ -1,0 +1,106 @@
+# AssembleGuide B - Exp1 reproducibility record
+# Offline candidate-timing experiment, not assembly correctness.
+
+experiment:
+  name: exp1_hand_verify
+  status: offline_evaluated
+  git_commit_at_recording: "89622da5bb4e8513fa2cf36c4218dc9113212a12"
+  git_branch: "feat/exp1-hand-verify"
+  hardware: "Apple MacBook Air M1"
+
+dataset:
+  manifest: "splits/d2_sessions.csv"
+  video_directory: "~/Downloads/AssembleGuide_D2/d2_top"
+  total_sessions: 24
+  splits:
+    development:
+      repeats: ["01", "02"]
+      sessions: 12
+      gt_labeled_sessions: 6
+      gt_intervals: 32
+    validation:
+      repeats: ["03"]
+      sessions: 6
+      gt_intervals: 33
+    test:
+      repeats: ["04"]
+      sessions: 6
+      eligible_intervals: 39
+      transient_intervals: 1
+      place: 32
+      remove: 3
+      reposition: 4
+
+preprocessing:
+  roi_reference_resolution: [1080, 1920]
+  roi:
+    D01: [324, 216, 726, 1015]
+    D02: [347, 206, 746, 1009]
+  hand:
+    detector: "MediaPipe HandLandmarker"
+    num_hands: 2
+    min_detection_confidence: 0.35
+    min_presence_confidence: 0.35
+    min_tracking_confidence: 0.35
+    rotated_fallback: true
+  motion:
+    pixel_diff_threshold: 25
+    motion_ratio_threshold: 0.006
+
+algorithms:
+  v3:
+    hold_ms: 700
+    stable_frames: 10
+    motion_confirm_frames: 3
+    cooldown_frames: 5
+    deferred_quiet_ms: 300
+    min_change_ratio: 0.010
+  fast_probe:
+    exit_ms: 230
+    quiet_frames: 5
+    hand_window: 8
+    hand_confirm: 3
+    min_change: 0.010
+    min_gap_ms: 700
+  v4:
+    confirm_ms: 180
+    max_motion_frames: 1
+    quiet_tail_frames: 3
+    min_change: 0.010
+    dedup_ms: 1000
+  v4_1:
+    additional_guard_ms_for_v3_only: 350
+
+evaluation:
+  timing_window_max_s: 1.5
+  one_to_one_matching: true
+  exclude_transient_from_test_denominator: true
+  methods:
+    - single
+    - hand_mask
+    - fixed_wait
+    - settle
+    - v3
+    - v4
+    - v4.1
+  script: "experiments/exp1_judge/exp1_compare_seven_methods.py"
+  validation_gt: "results/exp1/validation/gt"
+  test_gt: "results/exp1/test/gt"
+  result_directory: "results/exp1/seven_methods_recheck"
+  comparison_is_posthoc: true
+
+cpu_benchmark:
+  video: "D01_P2_03_TOP.mp4"
+  frames: 951
+  hand_elapsed_s: 57.22
+  hand_fps: 16.62
+  motion_elapsed_s: 16.65
+  motion_fps: 57.12
+  v4_csv_postprocessing_elapsed_s: 0.06
+  full_live_fps_measured: false
+
+limitations:
+  - "Timing correspondence is not assembly correctness."
+  - "Saved candidates are evaluated; full pipeline regeneration is separate."
+  - "Test seven-method comparison is post-hoc."
+  - "Live system performance has not been verified."
