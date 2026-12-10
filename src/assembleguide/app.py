@@ -1329,19 +1329,23 @@ def register_blocks(
 
     → {블록 ID: '등록 방법'}. 실험 2 최종 구성(condition base_full)과 같은 방식.
     """
-    import csv as _csv
+    from assembleguide.recog.d1_paths import (
+        read_d1_meta, resolve_d1_image,
+    )
 
     # use_registry=False: 기존 블록도 d1_dir 사진으로 등록 (예: 웹캠 크롭, 카메라가 바뀐 현장)
     done = {name: "registry" for name in model.load_registry()} if use_registry else {}
-    with (Path(d1_dir) / "meta.csv").open(encoding="utf-8-sig", newline="") as f:
-        meta = list(_csv.DictReader(f))
+    meta = read_d1_meta(d1_dir)
     for block_id in blocks:
         if block_id in done:
             continue
         rows = pick_support(meta, block_id, shots)
         if len(rows) != shots:
             raise ValueError(f"{block_id}: D1 등록 사진이 {shots}번 놓기만큼 없음 ({len(rows)})")
-        images = [read_image(Path(d1_dir).parent / r["path"]) for r in rows]
+        images = [
+            read_image(resolve_d1_image(d1_dir, r["path"]))
+            for r in rows
+        ]
         model.register(block_id, images, [float(r["area_mm2"]) for r in rows])
         done[block_id] = f"d1_{shots}shot"
     return done
@@ -1707,8 +1711,6 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
     dev = full_cfg["device"] or {}
     if a.calibration is None:
         a.calibration = ROOT / dev["calibration"] if dev else DEFAULT_CALIBRATION
-    if a.data_dir is None:
-        a.data_dir = ROOT / dev.get("new_block_dir", "data/d1")
     if a.compare:
         compare_runs(*a.compare)
         return
@@ -1832,7 +1834,15 @@ def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode
 
         a.output = ROOT / "runs/realtime" / f"{session}_{datetime.now():%y%m%d_%H%M%S}"
     out = a.output.resolve()
-    data = a.data_dir.resolve()
+    from assembleguide.recog.d1_paths import find_d1_dir
+
+    data = find_d1_dir(
+        ROOT,
+        dev.get("new_block_dir", "data/d1"),
+        explicit=a.data_dir,
+    )
+    a.data_dir = data
+    print("D1 DATA:", data, flush=True)
     calpath = a.calibration.resolve()
     cfgpath = a.config.resolve()
     a.model = a.model.resolve()

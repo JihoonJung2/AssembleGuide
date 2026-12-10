@@ -1,3 +1,4 @@
+from assembleguide.recog.d1_paths import selected_d1_args
 import argparse
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +25,11 @@ def main(argv=None):
         "--hand-version",
         choices=["settle", "v4"],
         default="settle",
+    )
+    data_group = p.add_mutually_exclusive_group()
+    data_group.add_argument("--data-dir", type=Path)
+    data_group.add_argument(
+        "--choose-data-dir", action="store_true"
     )
     p.add_argument("--check-only", action="store_true")
 
@@ -79,7 +85,11 @@ def main(argv=None):
         "--confirm-empty-start",
         "--preview",
         "--output", str(ROOT / "runs/live_integrated" / session),
-    ]
+    ] + selected_d1_args(
+        explicit=a.data_dir,
+        choose=a.choose_data_dir,
+        initial=Path(__file__).resolve().parent / "data/d1_fixed",
+    )
 
     if a.check_only:
         print("LAUNCHER CONFIG CHECK OK")
