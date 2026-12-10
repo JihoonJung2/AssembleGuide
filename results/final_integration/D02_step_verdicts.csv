@@ -1,0 +1,7 @@
+request_id,step_before,step_after,reference_top_before,reference_top_after,request_time_s,decision_video_time_s,samples,votes,verdict,errors,details,window_stop,guard_review,action,assembly_verdict
+1,1,2,0,103,3.1666666666666665,3.433333333333333,5,5,CORRECT,,,sample_limit,,simulated_accept,pending
+2,2,2,103,103,7.133333333333334,7.4,5,0,UNKNOWN,,No sufficiently complete observations,sample_limit,,hold_and_retry,pending
+3,2,2,103,103,10.433333333333334,10.7,5,0,UNKNOWN,,No sufficiently complete observations,sample_limit,,hold_and_retry,pending
+4,2,2,103,103,14.466666666666667,14.733333333333333,5,0,UNKNOWN,,No sufficiently complete observations,sample_limit,,hold_and_retry,pending
+5,2,2,103,103,18.033333333333335,18.3,5,5,MULTIPLE_ERRORS,WRONG_BLOCK;WRONG_POSITION;WRONG_LAYER,,sample_limit,,hold_and_retry,pending
+6,2,2,103,103,21.633333333333333,21.9,5,0,UNKNOWN,,No sufficiently complete observations,sample_limit,,hold_and_retry,pending

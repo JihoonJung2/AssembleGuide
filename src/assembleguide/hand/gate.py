@@ -21,13 +21,15 @@ class GateResult:
 
 
 class HandGate:
-    def __init__(self, quiet_s=0.41, quiet_frames=5, max_gap_s=0.15):
+    def __init__(self, quiet_s=0.41, quiet_frames=5, max_gap_s=0.15, motion_arm_frames=0):
+        """motion_arm_frames>0 이면 손이 안 잡혀도 움직임이 연속 N프레임이면 무장(상단만 트랙 2용)."""
         if not (
             math.isfinite(quiet_s)
             and math.isfinite(max_gap_s)
             and quiet_s > 0
             and quiet_frames >= 2
             and max_gap_s > 0
+            and motion_arm_frames >= 0
         ):
             raise ValueError("Invalid gate settings")
         self.quiet_s, self.quiet_frames, self.max_gap_s = quiet_s, quiet_frames, max_gap_s
@@ -35,6 +37,8 @@ class HandGate:
         self.armed = False
         self.quiet_start = None
         self.n_quiet = 0
+        self.motion_arm_frames = int(motion_arm_frames)
+        self.n_motion = 0
 
     def reset_quiet(self):
         self.quiet_start = None
@@ -48,12 +52,18 @@ class HandGate:
         if gap:
             self.reset_quiet()
             self.armed = False
+            self.n_motion = 0
+        self.n_motion = self.n_motion + 1 if motion and not hand else 0
         if hand:
             self.armed = True
             self.reset_quiet()
             return GateResult("HAND_IN", reason="hand_detected")
         if gap:
             return GateResult("IDLE", reason="frame_gap_reset")
+        if not self.armed and self.motion_arm_frames and self.n_motion >= self.motion_arm_frames:
+            self.armed = True
+            self.reset_quiet()
+            return GateResult("HAND_IN", reason="motion_armed")
         if not self.armed:
             return GateResult("IDLE", reason="await_hand")
         if motion:

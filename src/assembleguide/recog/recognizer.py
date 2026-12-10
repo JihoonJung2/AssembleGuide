@@ -75,10 +75,23 @@ class Recognizer:
 
     @classmethod
     def from_config(
-        cls, path: str | Path = "configs/default.yaml", device: str = "cpu", **overrides
+        cls,
+        path: str | Path = "configs/default.yaml",
+        device: str = "cpu",
+        profile: str | None = None,
+        **overrides,
     ) -> Recognizer:
-        """configs/default.yaml 의 recog 설정으로 만든다. overrides 로 일부만 바꿀 수 있다."""
-        cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["recog"]
+        """configs/default.yaml 의 recog 설정으로 만든다. overrides 로 일부만 바꿀 수 있다.
+
+        profile = 장치 이름(webcam / phone) → configs/device_{장치}.yaml 의 recog 로 덮어씀.
+        device 는 torch 장치(cpu/cuda)라 이름이 다르다.
+        """
+        if profile is None:
+            cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["recog"]
+        else:
+            from assembleguide.common.config import load_config  # noqa: PLC0415
+
+            cfg = load_config(path, profile)["recog"]
         return cls({**cfg, **overrides}, device)
 
     # ── 특징 ──────────────────────────────────────────────────────

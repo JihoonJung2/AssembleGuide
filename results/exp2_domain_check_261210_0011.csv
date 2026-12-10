@@ -1,0 +1,13 @@
+head,query,acc,acc_B2x4,acc_R2x4,acc_Y2x2,acc_Y2x8,top_errors
+dinov2_vits14_joint_strict_s0_261204_0737.pt,webcam,0.881,0.9,0.6364,1.0,1.0,R2x4->R2x2 11; B2x4->B2x2 3; R2x4->B2x2 1
+dinov2_vits14_joint_strict_s0_261204_0737.pt,phone,1.0,1.0,1.0,1.0,1.0,
+dinov2_vits14_joint_strict_s1_261204_0737.pt,webcam,0.873,0.9333,0.6667,0.9091,1.0,R2x4->R2x2 9; Y2x2->R2x2 3; B2x4->B2x2 2; R2x4->B2x4 2
+dinov2_vits14_joint_strict_s1_261204_0737.pt,phone,1.0,1.0,1.0,1.0,1.0,
+dinov2_vits14_joint_strict_s2_261204_0737.pt,webcam,0.7857,0.7667,0.3939,1.0,1.0,R2x4->R2x2 16; B2x4->B2x2 7; R2x4->B2x2 2; R2x4->B2x4 2
+dinov2_vits14_joint_strict_s2_261204_0737.pt,phone,1.0,1.0,1.0,1.0,1.0,
+dinov2_vits14_joint_strict_aug_s0_261209_2201.pt,webcam,1.0,1.0,1.0,1.0,1.0,
+dinov2_vits14_joint_strict_aug_s0_261209_2201.pt,phone,1.0,1.0,1.0,1.0,1.0,
+dinov2_vits14_joint_strict_aug_s1_261209_2244.pt,webcam,0.9683,1.0,0.9394,0.9394,1.0,Y2x2->R2x2 2; R2x4->R2x2 2
+dinov2_vits14_joint_strict_aug_s1_261209_2244.pt,phone,1.0,1.0,1.0,1.0,1.0,
+dinov2_vits14_joint_strict_aug_s2_261209_2333.pt,webcam,0.9365,1.0,0.9091,0.8485,1.0,Y2x2->R2x2 5; R2x4->R2x2 3
+dinov2_vits14_joint_strict_aug_s2_261209_2333.pt,phone,1.0,1.0,1.0,1.0,1.0,

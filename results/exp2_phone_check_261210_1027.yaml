@@ -1,0 +1,71 @@
+time: '2026-12-10T10:28:21'
+command: experiments/exp2_recog/phone_check.py --backbone resnet18 --heads runs/heads/resnet18_joint_strict_s0_261204_0737.pt
+  runs/heads/resnet18_joint_strict_s1_261204_0737.pt runs/heads/resnet18_joint_strict_s2_261204_0737.pt
+  runs/heads/resnet18_webmix_r3_s0_261210_0426.pt runs/heads/resnet18_webmix_r3_s1_261210_0426.pt
+  runs/heads/resnet18_webmix_r3_s2_261210_0426.pt
+args:
+  d1: data\d1
+  config: configs\default.yaml
+  backbone: resnet18
+  heads:
+  - runs\heads\resnet18_joint_strict_s0_261204_0737.pt
+  - runs\heads\resnet18_joint_strict_s1_261204_0737.pt
+  - runs\heads\resnet18_joint_strict_s2_261204_0737.pt
+  - runs\heads\resnet18_webmix_r3_s0_261210_0426.pt
+  - runs\heads\resnet18_webmix_r3_s1_261210_0426.pt
+  - runs\heads\resnet18_webmix_r3_s2_261210_0426.pt
+  shots:
+  - 1
+  - 3
+  - 5
+  trials: 20
+  seed: 0
+  splits_dir: splits
+  out_dir: results
+git:
+  commit: 517b9f866e885029e2c10d5effc5e866300f8e49
+  branch: fix/realtime-integration
+  dirty: false
+  dirty_files: []
+data:
+  d1:
+    path: data\d1
+    n_files: 408
+    total_mb: 10.6
+    md5: 2d952631c84f32883478a696ccb8e403
+    method: content
+  split:
+    path: splits\d1_head_split_seed0.json
+    n_files: 1
+    md5: cef9dcff95263644f0ac95e15e636694
+    method: content
+weights:
+  resnet18_joint_strict_s0_261204_0737.pt:
+    path: runs\heads\resnet18_joint_strict_s0_261204_0737.pt
+    md5: 55d9395b84b1b34695c4c8068f4af259
+  resnet18_joint_strict_s1_261204_0737.pt:
+    path: runs\heads\resnet18_joint_strict_s1_261204_0737.pt
+    md5: cbdfafca41f54bd9355df3dd9224456e
+  resnet18_joint_strict_s2_261204_0737.pt:
+    path: runs\heads\resnet18_joint_strict_s2_261204_0737.pt
+    md5: 59eb9a94fad9067cd0b47e1c35d3c354
+  resnet18_webmix_r3_s0_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r3_s0_261210_0426.pt
+    md5: f018705082629356962962cc8fd471bd
+  resnet18_webmix_r3_s1_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r3_s1_261210_0426.pt
+    md5: 9651c4079c41b2bd14ec2cf7edc7ab25
+  resnet18_webmix_r3_s2_261210_0426.pt:
+    path: runs\heads\resnet18_webmix_r3_s2_261210_0426.pt
+    md5: d0fb12dc993a2d2bd1d91540daa1614a
+env:
+  python: 3.11.9
+  platform: Windows-10-10.0.26300-SP0
+  cpu: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel
+  numpy: 2.4.6
+  torch: 2.15.0
+  torchvision: 0.29.2
+  opencv: 5.0.0.93
+  ultralytics: 8.4.198
+  mlflow: 3.18.0
+  cuda: false

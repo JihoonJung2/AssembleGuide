@@ -36,3 +36,4 @@ side_offset_s:
 
 layer_overrides:
   fallback_min_area_px: 30
+  use_color_filter: true

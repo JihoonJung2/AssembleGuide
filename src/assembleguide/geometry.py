@@ -135,8 +135,8 @@ def correct_center(
 def observe_geometry(
     ref_top: np.ndarray,
     cur_top: np.ndarray,
-    ref_side: np.ndarray,
-    cur_side: np.ndarray,
+    ref_side: np.ndarray | None,
+    cur_side: np.ndarray | None,
     layer_cfg: LayerConfig,
     camera: CameraIntrinsics | None = None,
     grid: RectifyGrid | None = None,
@@ -168,12 +168,16 @@ def observe_geometry(
 
     result.block = observe_new_block(ref_rect, cur_rect, grid)
 
-    result.layer_result = estimate_layer(
-        ref_side,
-        cur_side,
-        layer_cfg,
-        roi=side_roi,
-    )
+    # 측면이 없으면(트랙 2 폰, 상단만) 측면 층 결과 없음 → resolve_layer 의 상단 겹침 규칙만
+    if ref_side is None or cur_side is None:
+        result.layer_result = None
+    else:
+        result.layer_result = estimate_layer(
+            ref_side,
+            cur_side,
+            layer_cfg,
+            roi=side_roi,
+        )
 
     if result.block is None:
         if result.layer is not None:

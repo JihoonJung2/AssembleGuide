@@ -25,12 +25,14 @@ class Frame:
 @dataclass(frozen=True)
 class FramePair:
     top: Frame
-    side: Frame
+    side: Frame | None  # None = 상단만 (트랙 2 폰)
     side_offset_s: float
 
     @property
     def skew_ms(self) -> float:
-        """SIDE timestamp minus TOP timestamp after applying offset."""
+        """SIDE timestamp minus TOP timestamp after applying offset (상단만이면 0)."""
+        if self.side is None:
+            return 0.0
         return (self.side.time_s - self.side_offset_s - self.top.time_s) * 1000
 
     @property
@@ -140,6 +142,36 @@ class PairedFileSource:
     def close(self):
         self.top.close()
         self.side.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+
+class TopOnlyFileSource:
+    """상단 영상 하나 (트랙 2 폰). PairedFileSource 와 같은 모양, pair.side = None."""
+
+    def __init__(self, top_path):
+        self.top = FileSource(top_path)
+        self.stats = PairStats()
+        self._started = False
+
+    def __iter__(self):
+        if self._started:
+            raise RuntimeError("Source is single-pass; reopen to replay")
+        self._started = True
+        return self._frames()
+
+    def _frames(self) -> Iterator[FramePair]:
+        while (t := self.top.read()) is not None:
+            self.stats.top_read += 1
+            self.stats.paired += 1
+            yield FramePair(t, None, 0.0)
+
+    def close(self):
+        self.top.close()
 
     def __enter__(self):
         return self

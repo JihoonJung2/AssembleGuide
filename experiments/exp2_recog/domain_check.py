@@ -79,6 +79,8 @@ def main() -> None:
     for h in args.heads:
         over = {"use_color": False, "use_area": False}
         over |= {"use_head": False} if h == "none" else {"use_head": True, "head_path": h}
+        if h != "none" and Path(h) != Path(cfg["head_path"].format(backbone=cfg["backbone"])):
+            over["head_hub"] = None  # 설정 md5 는 배포 헤드 전용 → 다른 헤드는 검사·다운로드 안 함
         rec = Recognizer({**cfg, **over}, "cpu", model=model)
         model = rec.model
         if h != "none":

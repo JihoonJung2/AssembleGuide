@@ -20,7 +20,7 @@ import math
 import os
 import sys
 import time
-from collections import Counter
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
@@ -54,6 +54,64 @@ class StableWindow:
         return "sample_limit" if len(self.samples) == self.count else None
 
 
+def lookback_fill(lookback, samples, count, spacing):
+    """끊긴 판정 창 채우기: 요청 전 조용했던 프레임(lookback)을 뒤에서부터 spacing 간격으로 붙여 count 장.
+    못 채우면 None (트러블슈팅 41). 조용한 프레임만 들어 있으므로 손 가림 기준은 그대로다.
+    """
+    out = list(samples)
+    for pair in reversed(lookback):
+        if len(out) >= count:
+            break
+        if not out or out[0].time_s - pair.time_s >= spacing - 1e-9:
+            out.insert(0, pair)
+    return out if len(out) >= count else None
+
+
+def mask_confirmed_blocks(crop_rgb, block_mask, footprints_mm, grid, pad_px, mcfg, plate_hue):
+    """인식 크롭에서 이미 확정된 블록 자리를 판 초록으로 칠함 (등록 사진처럼 '혼자 놓인 블록', 트러블슈팅 42).
+
+    block_mask: 펴진 영상 크기의 새 블록 마스크. footprints_mm: 확정 블록 (x0, y0, x1, y1) 판 mm.
+    새 블록 마스크(+keep_mm)는 안 칠함 → 2층이면 아래 블록 중 새 블록 밖으로 나온 부분만 지워짐.
+    """
+    import cv2
+    import numpy as np
+
+    pts = cv2.findNonZero(block_mask.astype(np.uint8))
+    if pts is None or not footprints_mm:
+        return crop_rgb
+    x, y, _, _ = cv2.boundingRect(pts)
+    ox, oy = max(0, x - pad_px), max(0, y - pad_px)
+    h, w = crop_rgb.shape[:2]
+    paint = np.zeros((h, w), bool)
+    g = float(mcfg.get("grow_mm", 1.0))
+    for x0, y0, x1, y1 in footprints_mm:
+        u0, v0 = grid.mm_to_px(x0 - g, y0 - g)
+        u1, v1 = grid.mm_to_px(x1 + g, y1 + g)
+        c0, r0 = max(0, int(u0) - ox), max(0, int(v0) - oy)
+        c1, r1 = min(w, int(np.ceil(u1)) - ox), min(h, int(np.ceil(v1)) - oy)
+        if c1 > c0 and r1 > r0:
+            paint[r0:r1, c0:c1] = True
+    keep = int(round(float(mcfg.get("keep_mm", 2.0)) * grid.px_per_mm))
+    own = block_mask[oy : oy + h, ox : ox + w].astype(np.uint8)
+    if keep > 0:
+        own = cv2.dilate(own, np.ones((2 * keep + 1, 2 * keep + 1), np.uint8))
+    hsv = cv2.cvtColor(crop_rgb, cv2.COLOR_RGB2HSV)
+    lo, hi = plate_hue
+    is_plate = (hsv[..., 0] >= lo) & (hsv[..., 0] <= hi)
+    colored = ~is_plate & (hsv[..., 1] >= int(mcfg.get("sat_min", 70)))
+    # 확정 칸(+원근으로 기운 윗면 여유) 안의 블록 색 픽셀만. 판 초록·흰 종이·새 블록은 그대로
+    paint &= colored & ~own.astype(bool)
+    if not paint.any():
+        return crop_rgb
+    plate = is_plate & ~paint & ~own.astype(bool)
+    out = crop_rgb.copy()
+    if plate.sum() >= 20:
+        out[paint] = np.median(crop_rgb[plate], axis=0).astype(np.uint8)
+    else:
+        out[paint] = np.asarray(mcfg.get("fallback_rgb", [60, 120, 60]), np.uint8)
+    return out
+
+
 def retry_action(can_accept, no_change, guard_clear, interrupted):
     """Never promote a reference on an unresolved or interrupted observation."""
     if interrupted or not guard_clear:
@@ -65,16 +123,61 @@ def retry_action(can_accept, no_change, guard_clear, interrupted):
     return "hold_and_retry"
 
 
-def change_guard(ref_rect, cur_rect, observe):
+def block_color_mask(img, color_cfg):
+    """판 초록이 아닌 '블록 색' 픽셀 (change.color 기준과 같음)."""
+    import cv2
+
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    lo, hi = color_cfg["plate_hue"]
+    return (sat >= color_cfg["sat_min"]) & (val >= color_cfg["val_min"]) & ~((h >= lo) & (h <= hi))
+
+
+def reverse_is_occlusion(reverse, primary, rcfg, px_per_mm, cur_rect=None, color_cfg=None):
+    """사라진 영역이 작거나, 지금 프레임에서 다른 블록이 덮고 있으면 True (적층·옆면 가림, 트러블슈팅 35).
+    진짜로 블록을 뺐으면 그 자리에 판 초록이 드러나므로 '덮임'이 아니다.
+    """
+    if not rcfg or not rcfg.get("ignore_occluded", False):
+        return False
+    import cv2
+    import numpy as np
+
+    rev = reverse.region
+    area = getattr(rev, "area_mm2", None)
+    if area is not None and area < float(rcfg["min_area_mm2"]):
+        return True
+    rmask = rev.mask.astype(bool)
+    if not rmask.any():
+        return False
+    frac = float(rcfg["covered_frac"])
+    if cur_rect is not None and color_cfg is not None and cur_rect.shape[:2] == rmask.shape:
+        covered = block_color_mask(cur_rect, color_cfg)
+        if float((rmask & covered).sum()) / float(rmask.sum()) >= frac:
+            return True
+    if primary is None:
+        return False
+    fmask = primary.region.mask.astype(np.uint8)
+    if rmask.shape != fmask.shape:
+        return False
+    k = max(1, int(round(float(rcfg["adjacent_mm"]) * px_per_mm)))
+    near = cv2.dilate(fmask, np.ones((2 * k + 1, 2 * k + 1), np.uint8)).astype(bool)
+    return float((rmask & near).sum()) / float(rmask.sum()) >= frac
+
+
+def change_guard(ref_rect, cur_rect, observe, reverse_cfg=None, px_per_mm=1.0, color_cfg=None):
     """Reuse A's directional detector; reverse flags possible accepted loss.
     Residual check flags a second disconnected addition. Neither proves integrity.
     The candidate mask is taken from the same rectified coordinate system.
+    reverse_cfg(change.reverse) 가 켜져 있으면 새 블록에 덮이거나 아주 작은 '사라짐'은 무시한다.
     """
     if ref_rect is None or cur_rect is None or ref_rect.shape != cur_rect.shape:
         return "board_unavailable"
-    if observe(cur_rect, ref_rect) is not None:
-        return "reverse_change_review"
+    reverse = observe(cur_rect, ref_rect)
     primary = observe(ref_rect, cur_rect)
+    if reverse is not None and not reverse_is_occlusion(
+        reverse, primary, reverse_cfg, px_per_mm, cur_rect, color_cfg
+    ):
+        return "reverse_change_review"
     if primary is None:
         return "clear"
     if primary.region.touches_edge:
@@ -154,7 +257,14 @@ def self_test():
     assert change_guard(empty, two, fake_observe) == "extra_change_review"
     assert change_guard(one, one, fake_observe) == "clear"
     assert change_guard(None, one, fake_observe) == "board_unavailable"
-    print("SELF TEST OK: 20 checks (window, retry, reference retention, change guard)")
+    rcfg = dict(ignore_occluded=True, min_area_mm2=0, adjacent_mm=1, covered_frac=0.5)
+    under = one.copy()
+    under[1, 1] = (0, 0, 50)  # 아래 블록이 다른 색 새 블록에 덮임: 사라짐+생김이 같은 칸
+    under[1, 2] = (0, 0, 200)
+    assert change_guard(one, under, fake_observe) == "reverse_change_review"
+    assert change_guard(one, under, fake_observe, rcfg) != "reverse_change_review"
+    assert change_guard(one, empty, fake_observe, rcfg) == "reverse_change_review"
+    print("SELF TEST OK: 23 checks (window, retry, reference retention, change guard)")
 
 
 class StageTimes:
@@ -727,6 +837,8 @@ def build_user_view(
     fps=None,
     view_size=(VIEW_W, VIEW_H),
     design_id="D01",
+    confirmable=False,
+    skippable=False,
 ):
     """Display only; never mutates inference frames or decisions."""
     import numpy as np
@@ -794,8 +906,13 @@ def build_user_view(
         green if tracked else amber,
     )
     fit(top_image, TOP_BOX)
-    label("02  SIDE / HEIGHT VIEW", 616, 96, 0.69, white, 2)
-    fit(side_image, (616, 108, 624, 229))
+    if side_image is not None:
+        label("02  SIDE / HEIGHT VIEW", 616, 96, 0.69, white, 2)
+        fit(side_image, (616, 108, 624, 229))
+    else:  # 트랙 2 (폰 상단만): 층은 상단 겹침 규칙
+        label("02  TOP ONLY (PHONE)", 616, 96, 0.69, white, 2)
+        label("No side camera: layer from top overlap", 616, 140, 0.55, muted)
+        label("Layer 1 assembly recommended", 616, 170, 0.55, amber)
     label("03  REQUIRED BLOCK", 616, 386, 0.58, white, 2)
     label("04  TARGET ASSEMBLY", 1000, 386, 0.52, white, 2)
     if target is not None:
@@ -884,7 +1001,11 @@ def build_user_view(
                         )
                         if verdict == "WRONG_POSITION"
                         else (
-                            "Use the required block."
+                            (
+                                "Block looks similar. If correct, press C to confirm."
+                                if confirmable
+                                else "Use the required block."
+                            )
                             if verdict == "WRONG_BLOCK"
                             else (
                                 "Check the required layer."
@@ -900,6 +1021,8 @@ def build_user_view(
                 )
             )
         )
+        if skippable and not confirmable:
+            hint += " S: skip step."
         tint = red if kind == "wrong" else amber
     elif not tracked:
         heading = "BOARD NOT TRACKED"
@@ -954,6 +1077,8 @@ class PreviewControls:
         self.blink = True
         self.restart = False
         self.stop = False
+        self.confirm_requested = False  # 작업자 '맞음' 확인 (c 키, 트러블슈팅 38)
+        self.skip_requested = False  # 작업자 '넘어가기' (s 키, 트러블슈팅 40)
         self.canvas = None
         self.alternate = None
         self.kind = None
@@ -999,6 +1124,10 @@ class PreviewControls:
             self.stop = True
         elif key == "stop":
             self.stop = True
+        elif key == "confirm":
+            self.confirm_requested = True
+        elif key == "skip":
+            self.skip_requested = True
         elif key == "blink":
             self.blink = not self.blink
 
@@ -1058,6 +1187,10 @@ class PreviewControls:
                 self.action("restart")
             elif key in (ord("b"), ord("B")):
                 self.action("blink")
+            elif key in (ord("c"), ord("C")):
+                self.action("confirm")
+            elif key in (ord("s"), ord("S")):
+                self.action("skip")
             try:
                 if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                     self.stop = True
@@ -1215,6 +1348,37 @@ def session_of(top_path: Path, side_path: Path) -> str:
             f"측면 영상이 같은 세션이 아님: {side_path.name} (기대 {session}_SIDE.mp4)"
         )
     return session
+
+
+def target_corners_px(H, target, stud_mm: float) -> list[list[float]] | None:
+    """다음 블록 자리(판 mm 사각형) → 영상 픽셀 꼭짓점 4개 (H = 영상 픽셀 → 판 mm)."""
+    import cv2
+    import numpy as np
+
+    if H is None:
+        return None
+    x0, y0 = target.x * stud_mm, target.y * stud_mm
+    x1, y1 = (target.x + target.sx) * stud_mm, (target.y + target.sy) * stud_mm
+    mm = np.float32([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).reshape(-1, 1, 2)
+    px = cv2.perspectiveTransform(mm, np.linalg.inv(H)).reshape(-1, 2)
+    return [[round(float(u), 1), round(float(v), 1)] for u, v in px]
+
+
+def top_session(top_path: Path) -> str:
+    """{세션}_TOP.mp4 → 세션 ID (상단만 쓰는 트랙 2)."""
+    name = Path(top_path).name
+    if not name.endswith("_TOP.mp4"):
+        raise ValueError(f"상단 영상 이름은 {{세션}}_TOP.mp4 여야 함: {name}")
+    return name.removesuffix("_TOP.mp4")
+
+
+def open_source(top_path: Path, side_path: Path | None, offset: float, max_skew_ms: float):
+    """영상 입력: 측면이 있으면 상단·측면 짝, 없으면 상단만(트랙 2, pair.side = None)."""
+    from assembleguide.common.video_source import PairedFileSource, TopOnlyFileSource
+
+    if side_path is None:
+        return TopOnlyFileSource(top_path)
+    return PairedFileSource(top_path, side_path, offset, max_skew_ms)
 
 
 def load_calibration(path: Path) -> dict:
@@ -1375,9 +1539,14 @@ def launch_gui():
     return result
 
 
-def main():
+def main(argv: list[str] | None = None, frames=None, on_event=None):
+    """실시간 앱. 서버(트랙 2)는 argv·source(프레임 줄)·on_event(결과 콜백)를 넘겨 같은 판정 코드를 쓴다.
+
+    source: FramePair 를 내는 반복자 (with 지원). None 이면 --top/--side 영상 파일.
+    on_event(dict): 프레임마다 {'type': 'frame', ...}, 판정마다 {'type': 'verdict', ...}.
+    """
     dpi_aware()
-    if len(sys.argv) == 1:
+    if argv is None and len(sys.argv) == 1:
         args = launch_gui()
         if not args:
             return
@@ -1420,10 +1589,24 @@ def main():
     )
     p.add_argument("--max-skew-ms", type=float, default=40.0)
     p.add_argument("--plate-surface-z-mm", type=float, default=None)
-    p.add_argument("--calibration", type=Path, default=DEFAULT_CALIBRATION)
+    p.add_argument(
+        "--device",
+        default=None,
+        help="장치 설정 configs/device_{장치}.yaml (webcam = 트랙 1, phone = 트랙 2). "
+        "헤드·등록 파일·보정·층 판정 방식을 장치에 맞춤. 없으면 default.yaml 그대로",
+    )
+    p.add_argument(
+        "--calibration",
+        type=Path,
+        default=None,
+        help="기본: 장치 설정 또는 configs/calibration/d2.yaml",
+    )
     p.add_argument("--config", type=Path, default=ROOT / "configs/default.yaml")
     p.add_argument(
-        "--data-dir", type=Path, default=ROOT / "data/d1", help="새 블록 등록 사진 (D1 크롭)"
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="새 블록 등록 사진 (크롭 폴더). 기본: 장치 설정 new_block_dir 또는 data/d1",
     )
     p.add_argument(
         "--no-registry",
@@ -1447,11 +1630,33 @@ def main():
         help="Manually verified first paired frame is empty",
     )
     p.add_argument("--preview", action="store_true")
+    p.add_argument(
+        "--auto-confirm",
+        action="store_true",
+        help="평가용: '맞음' 버튼이 열리면 작업자가 바로 누른 것으로 침 (operator_confirm 로 기록)",
+    )
+    p.add_argument(
+        "--auto-skip",
+        action="store_true",
+        help="평가용: 오류 판정(WRONG_*·MULTIPLE_ERRORS), 같은 단계 보류 2번, 앞 단계 미확정 보류에서 "
+        "작업자가 '넘어가기'를 누른 것으로 침",
+    )
     # 교수 멘토링(11/2): AR 은 2D 오버레이로 충분 → 기본 2d. 3d 는 높이 반영 윤곽(임시 보정값 사용)
     p.add_argument("--ar-mode", choices=["2d", "3d"], default="2d")
     p.add_argument("--upload", action="store_true")
     p.add_argument("--api", default=os.getenv("ASSEMBLEGUIDE_API", "http://127.0.0.1:8001"))
-    a = p.parse_args()
+    a = p.parse_args(argv)
+    from assembleguide.common.config import load_config
+
+    try:
+        full_cfg = load_config(a.config, a.device)
+    except (FileNotFoundError, KeyError, ValueError) as exc:
+        p.error(str(exc))
+    dev = full_cfg["device"] or {}
+    if a.calibration is None:
+        a.calibration = ROOT / dev["calibration"] if dev else DEFAULT_CALIBRATION
+    if a.data_dir is None:
+        a.data_dir = ROOT / dev.get("new_block_dir", "data/d1")
     if a.compare:
         compare_runs(*a.compare)
         return
@@ -1489,13 +1694,21 @@ def main():
     if a.preview_stride < 1 or a.hand_max_side < 0:
         p.error("Invalid preview stride or hand max side")
     perf = StageTimes()
-    if not a.top or not a.side:
-        p.error("--top 과 --side 영상이 필요함")
-    top_path, side_path = Path(a.top).resolve(), Path(a.side).resolve()
+    top_only = bool(dev.get("top_only"))
+    if not a.top or not (a.side or top_only):
+        p.error("--top 과 --side 영상이 필요함 (상단만 = --device phone)")
+    if top_only and a.side:
+        p.error(f"장치 {a.device} 는 상단만 씀 → --side 빼기")
+    if top_only and full_cfg["layer"]["source"] != "top":
+        p.error("상단만 쓰는 장치는 layer.source: top 이어야 함 (측면 층 판정 불가)")
+    top_path = Path(a.top).resolve()
+    side_path = None if top_only else Path(a.side).resolve()
     try:
-        session = session_of(top_path, side_path)
+        session = session_of(top_path, side_path) if side_path else top_session(top_path)
     except ValueError as exc:
         p.error(str(exc))
+    if top_only:
+        a.side_offset = 0.0
     if a.side_offset is None:
         a.side_offset = default_side_offset(load_calibration(a.calibration), session)
     if a.side_offset is None or not math.isfinite(a.side_offset):
@@ -1506,7 +1719,6 @@ def main():
         p.error(f"Model missing: {a.model}")
     import cv2
     import numpy as np
-    import yaml
 
     from assembleguide.board.pose import RectifyGrid, estimate_pose, rectify
     from assembleguide.board.pose3d import CameraIntrinsics
@@ -1515,7 +1727,6 @@ def main():
     from assembleguide.common.api_client import request
     from assembleguide.common.design import STUD_MM, footprint, load_blocks, load_design, resolve
     from assembleguide.common.imageio import read_image, save_frame
-    from assembleguide.common.video_source import PairedFileSource
     from assembleguide.geometry import GeometryObservation, observe_geometry, render_guidance
     from assembleguide.hand.gate import HandDetector, HandGate, Motion
     from assembleguide.layer.estimate import (
@@ -1537,7 +1748,7 @@ def main():
     if a.inspect_start:
         from assembleguide.common.imageio import save_jpg, tile
 
-        with PairedFileSource(top_path, side_path, a.side_offset, a.max_skew_ms) as source:
+        with open_source(top_path, side_path, a.side_offset, a.max_skew_ms) as source:
             first = next(iter(source), None)
             if first is None:
                 raise RuntimeError("No paired frames")
@@ -1545,12 +1756,12 @@ def main():
                 raise RuntimeError("First pair is too late for the known empty start")
             target = a.inspect_start.resolve()
             target.parent.mkdir(parents=True, exist_ok=True)
-            image = np.hstack(
-                [
-                    tile(first.top.image, f"TOP {first.top.time_s:.3f}s f{first.top.index}"),
-                    tile(first.side.image, f"SIDE {first.side.time_s:.3f}s f{first.side.index}"),
-                ]
-            )
+            tiles = [tile(first.top.image, f"TOP {first.top.time_s:.3f}s f{first.top.index}")]
+            if first.side is not None:
+                tiles.append(
+                    tile(first.side.image, f"SIDE {first.side.time_s:.3f}s f{first.side.index}")
+                )
+            image = np.hstack(tiles)
             save_jpg(target, image)
             print("INSPECT EMPTY START:", target)
             return
@@ -1575,9 +1786,14 @@ def main():
         matrix=np.asarray(top["camera_matrix"], dtype=np.float64),
         dist_coeffs=np.asarray(top["dist_coeffs"], dtype=np.float64),
     )
-    cfg = yaml.safe_load(cfgpath.read_text(encoding="utf-8-sig"))
-    jcfg, rt, lcfg = cfg["judge"], cfg["realtime"], cfg["layer"]
+    cfg = full_cfg  # default.yaml + (--device 면) configs/device_{장치}.yaml
+    from assembleguide.layer.initialize import initialize_side_layer
+
+    jcfg, rt = cfg["judge"], cfg["realtime"]
+    lcfg = dict(cfg["layer"])
+    lcfg.update(cal.get("layer_overrides") or {})
     layer_cfg = LayerConfig.from_config(side, lcfg)
+    auto_calibration = {"status": "not_started"}
     roi = tuple(map(int, side["roi"]))
     wside, hside = side["resolution_wh"]
     if not (0 <= roi[0] < roi[2] <= wside and 0 <= roi[1] < roi[3] <= hside):
@@ -1589,12 +1805,12 @@ def main():
     design = load_design(ROOT / f"designs/{design_id}.json")
     blocks = load_blocks(ROOT / "configs/blocks.yaml")
     w, h = design["plate"]
-    model = Recognizer.from_config(str(cfgpath), device="cpu")
+    model = Recognizer(rcfg, "cpu")
     registered = register_blocks(
         model, blocks, data, int(rcfg["shots"]), read_image, use_registry=not a.no_registry
     )
     print(
-        f"REGISTER OK | {rcfg['backbone']} head={rcfg['use_head']} "
+        f"REGISTER OK | device={a.device or 'default'} | {rcfg['backbone']} head={rcfg['use_head']} "
         f"color={rcfg['use_color']} area={rcfg['use_area']} | {registered}",
         flush=True,
     )
@@ -1610,6 +1826,12 @@ def main():
         gap=float(rt["window"]["gap_s"]),
     )
 
+    # 판정 창이 손·움직임으로 끊겼을 때만, 요청 전 조용히 기다린 프레임으로 채움 (손 빠른 작업자, 트러블슈팅 41)
+    lookback_on = bool(rt["window"].get("lookback_on_interrupt", False))
+    quiet_buf = deque(maxlen=max(1, int(rt["window"].get("lookback_max_frames", 30))))
+
+    ref_rect_cache = {}  # 한 판정 안에서 기준 프레임은 같음 → 펴진 기준 영상을 한 번만 계산
+
     def observe(ref, cur):
         def rect(im):
             pose = estimate_pose(
@@ -1620,11 +1842,21 @@ def main():
             )
             return rectify(im, pose, grid) if pose.ok and not pose.stale else None
 
+        def ref_rect():
+            key = ref.top.index
+            if key not in ref_rect_cache:
+                ref_rect_cache.clear()
+                ref_rect_cache[key] = rect(ref.top.image)
+            return ref_rect_cache[key]
+
         with perf.measure("change_guard"):
             guard = change_guard(
-                rect(ref.top.image),
+                ref_rect(),
                 rect(cur.top.image),
                 lambda r, c: observe_new_block(r, c, grid, cfg["change"]),
+                reverse_cfg=cfg["change"].get("reverse"),
+                px_per_mm=grid.px_per_mm,
+                color_cfg=cfg["change"]["color"],
             )
         if guard != "clear":
             return unknown, dict(
@@ -1644,8 +1876,8 @@ def main():
             observe_geometry,
             ref.top.image,
             cur.top.image,
-            ref.side.image,
-            cur.side.image,
+            None if ref.side is None else ref.side.image,
+            None if cur.side is None else cur.side.image,
             layer_cfg=layer_cfg,
             camera=camera,
             grid=grid,
@@ -1679,9 +1911,23 @@ def main():
             result["geometry_reason"] = "edge_touch_review"
             return unknown, result
         area = recog_area(o)
-        pred = perf.call(
-            "fewshot", model.predict, cv2.cvtColor(o.block.crop, cv2.COLOR_RGB2BGR), area
-        )
+        crop = o.block.crop
+        mcfg = rcfg.get("mask_confirmed") or {}
+        if mcfg.get("enabled", False) and accepted > 0:
+            active = plan or default_plan
+            crop = mask_confirmed_blocks(
+                crop,
+                o.block.region.mask,
+                [
+                    (q.x * STUD_MM, q.y * STUD_MM, (q.x + q.sx) * STUD_MM, (q.y + q.sy) * STUD_MM)
+                    for q in active[:accepted]
+                ],
+                grid,
+                round(float(cfg["change"].get("crop_margin_mm", 0.0)) * grid.px_per_mm),
+                mcfg,
+                cfg["change"]["color"]["plate_hue"],
+            )
+        pred = perf.call("fewshot", model.predict, cv2.cvtColor(crop, cv2.COLOR_RGB2BGR), area)
         bid = pred.block_id if pred.block_id in blocks else None
         score = float(pred.score)
         if not math.isfinite(score) or not 0 <= score <= 1 or bid is None:
@@ -1826,9 +2072,20 @@ def main():
     last = "START"
     stop = "eof"
     source = None
+    # 작업자 확인 버튼: 직전 보류가 '블록 종류만' 갈린 경우에만 열림 (위치·회전·층은 맞음)
+    confirm_on = bool(rt.get("operator_confirm", False))
+    confirm_ctx = None
+    # 넘어가기 버튼: 보류 중인 단계를 시스템 정답 없이 넘김 (오류 확인 후 계속 조립, skip 으로 기록)
+    skip_on = bool(rt.get("operator_skip", False))
+    skip_ctx = None
     last_pair = None
     hg = rt["hand_gate"]
-    gate = HandGate(float(hg["quiet_s"]), int(hg["quiet_frames"]), float(hg["max_gap_s"]))
+    gate = HandGate(
+        float(hg["quiet_s"]),
+        int(hg["quiet_frames"]),
+        float(hg["max_gap_s"]),
+        int(hg.get("motion_arm_frames", 0)),
+    )
     motion_diff = int(rt["motion_diff"])
     mt = Motion(tuple(top["motion_roi"]), tuple(top["resolution_wh"]), motion_diff)
     ms = Motion(roi, tuple(side["resolution_wh"]), motion_diff)
@@ -1891,7 +2148,8 @@ def main():
         save_receipt()
 
     def finish(win, why, decision_pair, fw, vw, ff, vf):
-        nonlocal accepted, plan, ref, halted, last, review_reason
+        nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx, skip_ctx
+        confirm_ctx = None
         before = accepted + 1
         ref_before = ref.top.index
         obs = []
@@ -1966,6 +2224,7 @@ def main():
             accepted += 1
             halted = False
             review_reason = ""
+            skip_ctx = None
         elif action == "keep_reference_no_change":
             halted = False
             review_reason = ""
@@ -1974,6 +2233,42 @@ def main():
             review_reason = ";".join(guards) or (
                 "previous_step_unconfirmed" if cascade else v.status
             )
+            if skip_on and not interrupted and not cascade and pairs:
+                # 넘길 때 기준 영상 = 이 단계 블록이 놓인 뒤 (다음 단계 블록이 섞이기 전) 마지막 장면
+                skip_ctx = dict(
+                    pair=pairs[-1],
+                    proposal=proposal or plan or default_plan,
+                    verdict=v.status,
+                )
+        if confirm_on and action == "hold_and_retry" and not interrupted and not guards:
+            # 블록 종류만 기대값으로 바꿔도 다수결 CORRECT 면 = 위치·회전·층은 맞고 종류만 헷갈림
+            alt = [
+                (
+                    verify_frame(
+                        e, replace(o, brick_id=e.brick_id, confidence=1.0), min_confidence=min_conf
+                    )
+                    if o.brick_id is not None
+                    else Verdict("UNKNOWN")
+                )
+                for o in obs
+            ]
+            ok = [i for i, d in enumerate(alt) if d.status == "CORRECT"]
+            if (
+                proposal is not None
+                and len(ok) >= min_votes
+                and len(ok) / max(1, len(obs)) >= min_frac
+            ):
+                seen = Counter(obs[i].brick_id for i in ok).most_common(1)[0][0]
+                want, got = blocks.get(e.brick_id), blocks.get(seen)
+                # 쌍둥이(같은 색·같은 바닥 칸 수)만: 다른 색을 놓은 진짜 오류는 버튼으로 못 넘김
+                twin = bool(
+                    want
+                    and got
+                    and want["color"] == got["color"]
+                    and want["w"] * want["h"] == got["w"] * got["h"]
+                )
+                if twin or not rt.get("operator_confirm_twins_only", True):
+                    confirm_ctx = dict(pair=pairs[ok[-1]], proposal=proposal, seen=seen)
         for pair, d, ver in zip(pairs, details, per):
             fw.writerow(
                 dict(
@@ -1981,7 +2276,7 @@ def main():
                     step=before,
                     reference_top_index=ref_before,
                     top_index=pair.top.index,
-                    side_index=pair.side.index,
+                    side_index=None if pair.side is None else pair.side.index,
                     time_s=pair.time_s,
                     frame_verdict=ver.status,
                     **d,
@@ -2010,6 +2305,9 @@ def main():
         vf.flush()
         results.append(result)
         last = v.status
+        result = dict(result, operator_confirmable=confirm_ctx is not None)
+        if on_event is not None:
+            on_event(dict(type="verdict", **result))
         print(
             f"REQ {rid} STEP {before}: {last} | {v.winning_votes}/{len(obs)} | {action} | ref {ref_before}->{ref.top.index}",
             flush=True,
@@ -2017,6 +2315,136 @@ def main():
         # An interrupted window is not a confirmed hand-free event; keep local only.
         if not interrupted:
             upload(result, details, pairs, support)
+
+    def operator_confirm(pair, vw, vf):
+        """작업자가 '맞음'을 눌러 보류 중인 단계를 정답으로 넘김. 시스템 판정이 아니라 개입으로 기록."""
+        nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx
+        nonlocal skip_ctx
+        ctx, confirm_ctx, skip_ctx = confirm_ctx, None, None
+        before, ref_before = accepted + 1, ref.top.index
+        ref, plan = ctx["pair"], ctx["proposal"]
+        accepted += 1
+        halted, review_reason, last = False, "", "OPERATOR_CONFIRM"
+        result = dict(
+            request_id=rid,
+            step_before=before,
+            step_after=accepted + 1 if accepted < len(design["steps"]) else "complete",
+            reference_top_before=ref_before,
+            reference_top_after=ref.top.index,
+            request_time_s=pair.time_s,
+            decision_video_time_s=pair.time_s,
+            samples=0,
+            votes=0,
+            verdict="OPERATOR_CONFIRM",
+            errors="",
+            details=f"operator accepted; system saw {ctx['seen']}",
+            window_stop="",
+            guard_review="",
+            action="operator_confirm",
+            assembly_verdict="pending",
+        )
+        vw.writerow(result)
+        vf.flush()
+        results.append(result)
+        if on_event is not None:
+            on_event(dict(type="verdict", **result))
+        print(f"REQ {rid} STEP {before}: OPERATOR_CONFIRM | ref {ref_before}->{ref.top.index}")
+
+    def operator_skip(pair, vw, vf):
+        """작업자가 '넘어가기'를 눌러 보류 중인 단계를 넘김. 정답 처리가 아니라 skip 으로 기록."""
+        nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx, skip_ctx
+        ctx, skip_ctx, confirm_ctx = skip_ctx, None, None
+        before, ref_before = accepted + 1, ref.top.index
+        ref, plan = ctx["pair"], ctx["proposal"]
+        accepted += 1
+        halted, review_reason, last = False, "", "OPERATOR_SKIP"
+        result = dict(
+            request_id=rid,
+            step_before=before,
+            step_after=accepted + 1 if accepted < len(design["steps"]) else "complete",
+            reference_top_before=ref_before,
+            reference_top_after=ref.top.index,
+            request_time_s=pair.time_s,
+            decision_video_time_s=pair.time_s,
+            samples=0,
+            votes=0,
+            verdict="OPERATOR_SKIP",
+            errors="",
+            details=f"operator skipped; last verdict {ctx['verdict']}",
+            window_stop="",
+            guard_review="",
+            action="operator_skip",
+            assembly_verdict="pending",
+        )
+        vw.writerow(result)
+        vf.flush()
+        results.append(result)
+        if on_event is not None:
+            on_event(dict(type="verdict", **result))
+        print(f"REQ {rid} STEP {before}: OPERATOR_SKIP | ref {ref_before}->{ref.top.index}")
+
+    def skip_requested():
+        """서버(QueueSource.take_skip)·미리보기(s 키) 중 하나라도 눌렸으면 True (한 번 쓰면 지움)."""
+        hit = False
+        take = getattr(source, "take_skip", None)
+        if take is not None:
+            hit = bool(take()) or hit
+        if controls.skip_requested:
+            controls.skip_requested = False
+            hit = True
+        return hit
+
+    def confirm_requested():
+        """서버(QueueSource.take_confirm)·미리보기(c 키) 중 하나라도 눌렸으면 True (한 번 쓰면 지움)."""
+        hit = False
+        take = getattr(source, "take_confirm", None)
+        if take is not None:
+            hit = bool(take()) or hit
+        if controls.confirm_requested:
+            controls.confirm_requested = False
+            hit = True
+        return hit
+
+    def frame_event(pair, state, judging, hand):
+        """서버로 보낼 프레임 결과: 상태, 다음 단계, 다음 위치 사각형(영상 픽셀)."""
+        active = plan or default_plan
+        target = active[accepted] if accepted < len(active) else None
+        pose = estimate_pose(
+            pair.top.image, min_markers=board["min_markers"], pad_px=board["pad_px"]
+        )
+        tracked = bool(pose.ok and not pose.stale)
+        corners = None
+        if tracked and target is not None and (plan is not None or accepted > 0):
+            corners = target_corners_px(pose.H, target, STUD_MM)
+        return dict(
+            type="frame",
+            t=round(pair.time_s, 3),
+            index=pair.top.index,
+            pose_ok=tracked,
+            markers=list(pose.markers),
+            state="judge" if judging else state,
+            hand=bool(hand),
+            hold=bool(halted),
+            hold_reason=review_reason or None,
+            step=min(accepted + 1, len(design["steps"])),
+            total=len(design["steps"]),
+            complete=accepted >= len(design["steps"]),
+            next=(
+                None
+                if target is None
+                else dict(
+                    block=target.block,
+                    layer=target.layer,
+                    x=target.x,
+                    y=target.y,
+                    rot=target.rot,
+                    corners_px=corners,
+                )
+            ),
+            last_verdict=last,
+            confirmable=confirm_ctx is not None,
+            skippable=skip_ctx is not None,
+        )
 
     controls = PreviewControls()
 
@@ -2106,10 +2534,14 @@ def main():
             plan=active,
             fps=fps,
             design_id=design_id,
+            confirmable=confirm_ctx is not None,
+            skippable=skip_ctx is not None,
         )
 
         def compose(size):
-            normal = build_user_view(image, pair.side.image, **view_args, view_size=size)
+            normal = build_user_view(
+                image, None if pair.side is None else pair.side.image, **view_args, view_size=size
+            )
             dim = None
             if alt is not None:
                 # Only replace the TOP video panel; all UI elements are identical.
@@ -2135,16 +2567,18 @@ def main():
     try:
         with ExitStack() as stack:
             source = stack.enter_context(
-                PairedFileSource(top_path, side_path, a.side_offset, a.max_skew_ms)
+                frames
+                if frames is not None
+                else open_source(top_path, side_path, a.side_offset, a.max_skew_ms)
             )
             hand_conf = float(rt["hand_min_confidence"])
-            if a.parallel_hands:
+            if a.parallel_hands and side_path is not None:
                 detect_parallel = stack.enter_context(
                     parallel_hand_detectors(lambda st, m: HandDetector(st, m, hand_conf), a.model)
                 )
             else:
                 td = HandDetector(stack, a.model, hand_conf)
-                sd = HandDetector(stack, a.model, hand_conf)
+                sd = HandDetector(stack, a.model, hand_conf) if side_path is not None else None
             ff = stack.enter_context(
                 (out / "frame_votes.csv").open("w", encoding="utf-8", newline="")
             )
@@ -2189,11 +2623,16 @@ def main():
             for pair in perf.iterate(source):
                 n += 1
                 last_pair = pair
-                if pair.top.image.shape[1::-1] != tuple(
-                    top["resolution_wh"]
-                ) or pair.side.image.shape[1::-1] != tuple(side["resolution_wh"]):
+                if pair.top.image.shape[1::-1] != tuple(top["resolution_wh"]) or (
+                    pair.side is not None
+                    and pair.side.image.shape[1::-1] != tuple(side["resolution_wh"])
+                ):
                     raise ValueError("Calibration resolution mismatch")
-                if a.parallel_hands:
+                if pair.side is None:  # 트랙 2: 상단만
+                    with perf.measure("hand_top"):
+                        th, _ = td.detect(hand_frame(pair.top, a.hand_max_side))
+                    sh = 0
+                elif a.parallel_hands:
                     # Measure joint wall time once; avoid double-counting overlap.
                     with perf.measure("hand_pair_parallel"):
                         (th, _), (sh, _) = detect_parallel(
@@ -2206,17 +2645,22 @@ def main():
                     with perf.measure("hand_side"):
                         sh, _ = sd.detect(hand_frame(pair.side, a.hand_max_side))
                 with perf.measure("motion"):
-                    tm, sm = mt.update(pair.top.image), ms.update(pair.side.image)
+                    tm = mt.update(pair.top.image)
+                    sm = 0.0 if pair.side is None else ms.update(pair.side.image)
                 hand = bool(th or sh)
                 motion = tm is None or sm is None or max(tm, sm) >= float(rt["motion_ratio"])
+                if confirm_requested() and confirm_ctx is not None and pending is None:
+                    operator_confirm(pair, vw, vf)
+                if skip_requested() and skip_ctx is not None and pending is None:
+                    operator_skip(pair, vw, vf)
                 r = gate.update(pair.time_s, hand, motion)
                 snapshot = False
                 hw.writerow(
                     [
                         pair.top.index,
-                        pair.side.index,
+                        None if pair.side is None else pair.side.index,
                         pair.time_s,
-                        pair.side.time_s,
+                        None if pair.side is None else pair.side.time_s,
                         pair.skew_ms,
                         th,
                         sh,
@@ -2230,18 +2674,57 @@ def main():
                     pose = estimate_pose(pair.top.image)
                     if pair.time_s >= 2.0 or hand or not pose.ok or pose.stale:
                         raise RuntimeError("Initial empty reference not usable")
+
+                    if lcfg.get("source", "side") == "top":
+                        auto_calibration = {"status": "skipped_top"}
+                    else:
+                        if pair.side is None:
+                            raise RuntimeError(
+                                "SIDE frame required for layer calibration"
+                            )
+
+                        layer_cfg, auto_calibration = initialize_side_layer(
+                            pair.side.image,
+                            layer_cfg,
+                            lcfg,
+                            side,
+                        )
+
+                    print("SIDE CALIBRATION:", auto_calibration, flush=True)
                     ref = pair
                     initial_pair = dict(
                         top_index=pair.top.index,
-                        side_index=pair.side.index,
+                        side_index=None if pair.side is None else pair.side.index,
                         top_time_s=pair.top.time_s,
-                        side_time_s=pair.side.time_s,
+                        side_time_s=None if pair.side is None else pair.side.time_s,
                     )
                     snapshot = True
                 if pending is not None:
                     why = pending.feed(pair, not (hand or motion), r.request)
+                    if why == "hand_or_motion" and lookback_on:
+                        fill = lookback_fill(
+                            pending.lookback, pending.samples, pending.count, pending.spacing
+                        )
+                        if fill is not None:
+                            pending.samples, why = fill, "lookback_fill"
                     if why is not None:
                         finish(pending, why, pair, fw, vw, ff, vf)
+                        if a.auto_confirm and confirm_ctx is not None:
+                            operator_confirm(pair, vw, vf)
+                        elif a.auto_skip and skip_ctx is not None:
+                            cascade = review_reason == "previous_step_unconfirmed"
+                            holds = sum(
+                                r["step_before"] == accepted + 1
+                                and r["action"] == "hold_and_retry"
+                                and r["window_stop"] in ("sample_limit", "lookback_fill")
+                                for r in results
+                            )
+                            definite = last.startswith("WRONG") or last == "MULTIPLE_ERRORS"
+                            if cascade or (halted and (definite or holds >= 2)):
+                                operator_skip(pair, vw, vf)
+                                if cascade and accepted < len(design["steps"]):
+                                    # 다음 단계 블록이 이미 놓인 창 → 넘긴 뒤 같은 창을 다음 단계로 다시 판정
+                                    finish(pending, why, pair, fw, vw, ff, vf)
                         pending = None
                         snapshot = True
                 if r.request:
@@ -2272,7 +2755,14 @@ def main():
                         print(f'REQ {rid}: {result["verdict"]}', flush=True)
                     elif pending is None:
                         pending = StableWindow(pair.time_s, pair.top.index, **window_kw)
+                        pending.lookback = list(quiet_buf)
                         pending.feed(pair, not (hand or motion))
+                if hand or motion:
+                    quiet_buf.clear()  # 조용한 구간이 끊기면 새로 모음
+                else:
+                    quiet_buf.append(pair)
+                if on_event is not None:
+                    on_event(frame_event(pair, r.state, pending is not None, hand))
                 if n % 100 == 0:
                     print(f"PAIR {n}: {r.state} | simulated accepted {accepted}", flush=True)
                 if should_render(snapshot, a.preview, n, a.preview_stride):
@@ -2329,6 +2819,8 @@ def main():
             processed_pairs=n,
             requests=rid,
             simulated_accepted_steps=accepted,
+            operator_confirms=sum(r["action"] == "operator_confirm" for r in results),
+            operator_skips=sum(r["action"] == "operator_skip" for r in results),
             total_steps=len(design["steps"]),
             counts=dict(Counter(r["verdict"] for r in results)),
             held_on_unaccepted_change=halted,
@@ -2377,9 +2869,12 @@ def main():
                 use_head=rcfg["use_head"],
                 use_color=rcfg["use_color"],
                 use_area=rcfg["use_area"],
+                head_path=rcfg["head_path"].format(backbone=rcfg["backbone"]),
+                registry_path=rcfg["registry_path"].format(backbone=rcfg["backbone"]),
                 registered=registered,
             ),
             ar_mode=a.ar_mode,
+            device=a.device,
             config=str(cfgpath),
             calibration=str(calpath),
         )
