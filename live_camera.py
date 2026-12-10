@@ -6,7 +6,7 @@ from threading import Thread, Condition, Event
 import math
 import time
 import cv2
-from video_source import Frame, FramePair
+from assembleguide.common.video_source import Frame, FramePair
 
 @dataclass
 class LiveStats:
@@ -66,6 +66,7 @@ class LatestCameraSource:
             if cap is not None:cap.release()
     def __enter__(self):
         if self.threads:raise RuntimeError('Source already started')
+        self.origin=time.monotonic()
         for k in range(2):
             t=Thread(target=self._worker,args=(k,),daemon=True,name=f'capture-{k}');self.threads.append(t);t.start()
         return self

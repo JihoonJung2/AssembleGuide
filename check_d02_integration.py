@@ -295,7 +295,7 @@ def main():
     from check_top_recognition import CLASSES,read_image
     from check_d2_verify import orientation,snap
     from check_realtime_verify import can_advance
-    from video_source import PairedFileSource
+    from assembleguide.common.video_source import PairedFileSource
     from check_realtime_hand import HandDetector,Motion
     from realtime_hand import HandGate
     from assembleguide.board.pose import estimate_pose,rectify,RectifyGrid

@@ -14,6 +14,8 @@ side:
   rotation_deg: null
   resolution_wh: null
   base_y: null
+  base_x: null
+  reference_edge_y: null
   px_per_mm: null
   block_height_mm: 19.2
   tolerance_mm: 6.0

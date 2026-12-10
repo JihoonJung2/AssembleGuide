@@ -747,7 +747,7 @@ def live_commit_clear(source,reference,top_roi,side_roi):
     Does not prove that no motion occurred in between.
     """
     from live_camera import choose_pair
-    from check_realtime_hand import Motion
+    from assembleguide.hand.gate import Motion
     with source.cv:
         if source.error:return False
         now=time.monotonic()-source.origin

@@ -1074,6 +1074,8 @@ class PreviewControls:
 
     def __init__(self):
         self.paused = False
+        self.live_mode = False
+        self.live_pause_requested = False
         self.blink = True
         self.restart = False
         self.stop = False
@@ -1118,7 +1120,15 @@ class PreviewControls:
 
     def action(self, key):
         if key == "pause" and not self.final:
-            self.paused = not self.paused
+            if self.live_mode:
+                self.live_pause_requested = True
+                self.stop = True
+                print(
+                    "Live pause: stopped safely. Relaunch to continue.",
+                    flush=True,
+                )
+            else:
+                self.paused = not self.paused
         elif key == "restart":
             self.restart = True
             self.stop = True
@@ -1539,12 +1549,23 @@ def launch_gui():
     return result
 
 
-def main(argv: list[str] | None = None, frames=None, on_event=None):
+def main(argv: list[str] | None = None, frames=None, on_event=None, *, live_mode=False):
     """실시간 앱. 서버(트랙 2)는 argv·source(프레임 줄)·on_event(결과 콜백)를 넘겨 같은 판정 코드를 쓴다.
 
     source: FramePair 를 내는 반복자 (with 지원). None 이면 --top/--side 영상 파일.
     on_event(dict): 프레임마다 {'type': 'frame', ...}, 판정마다 {'type': 'verdict', ...}.
     """
+
+    window_class = StableWindow
+
+    if live_mode:
+        if frames is None:
+            raise ValueError("Live mode requires a camera source")
+
+        from assembleguide.live_window import LiveStableWindow
+
+        window_class = LiveStableWindow
+
     dpi_aware()
     if argv is None and len(sys.argv) == 1:
         args = launch_gui()
@@ -1745,6 +1766,11 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
     )
     from assembleguide.verify.placement import can_advance, orientation, snap
 
+    if live_mode and (a.inspect_start or a.upload):
+        raise ValueError(
+            "Live diagnostic does not support file inspection or API upload"
+        )
+
     if a.inspect_start:
         from assembleguide.common.imageio import save_jpg, tile
 
@@ -1788,6 +1814,14 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
     )
     cfg = full_cfg  # default.yaml + (--device 면) configs/device_{장치}.yaml
     from assembleguide.layer.initialize import initialize_side_layer
+
+    if live_mode:
+        from assembleguide.live_config import live_runtime_config
+
+        cfg = live_runtime_config(cfg)
+
+        if a.auto_confirm or a.auto_skip:
+            raise ValueError("Automatic operator intervention is disabled in live mode")
 
     jcfg, rt = cfg["judge"], cfg["realtime"]
     lcfg = dict(cfg["layer"])
@@ -2066,6 +2100,17 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
     results = []
     ref = None
     initial_pair = None
+    trial = None
+
+    if live_mode:
+        from experiment_log import TrialLog
+
+        trial = TrialLog(
+            out,
+            design_id,
+            "diagnostic",
+            len(design["steps"]),
+        )
     pending = None
     rid = 0
     n = 0
@@ -2218,6 +2263,25 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             not guards,
             interrupted,
         )
+        if live_mode and action == "simulated_accept":
+            from app_realtime_live import live_commit_clear
+
+            if not live_commit_clear(
+                frames,
+                pairs[support[-1]],
+                tuple(top["motion_roi"]),
+                roi,
+            ):
+                why = "live_board_changed"
+                interrupted = True
+                action = "hold_and_retry"
+                v = Verdict(
+                    "UNKNOWN",
+                    total_frames=len(obs),
+                    details="Live board changed or fresh pair unavailable",
+                )
+                guards.append("live_board_changed")
+
         if action == "simulated_accept":
             ref = pairs[support[-1]]
             plan = proposal
@@ -2306,6 +2370,9 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         results.append(result)
         last = v.status
         result = dict(result, operator_confirmable=confirm_ctx is not None)
+
+        if trial is not None:
+            trial.decision(result, accepted)
         if on_event is not None:
             on_event(dict(type="verdict", **result))
         print(
@@ -2447,6 +2514,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         )
 
     controls = PreviewControls()
+    controls.live_mode = live_mode
 
     def render(pair, state, snapshot=False, final=False):
         active = plan or default_plan
@@ -2672,8 +2740,30 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                 )
                 if ref is None:
                     pose = estimate_pose(pair.top.image)
-                    if pair.time_s >= 2.0 or hand or not pose.ok or pose.stale:
-                        raise RuntimeError("Initial empty reference not usable")
+                    if live_mode:
+                        from live_camera_setup import confirm_empty
+                        from app_realtime_live import live_commit_clear
+
+                        if pair.side is None:
+                            raise RuntimeError("Live mode requires SIDE frames")
+
+                        if hand or motion or not pose.ok or pose.stale:
+                            continue
+
+                        if not confirm_empty(pair):
+                            raise RuntimeError("Empty board confirmation cancelled")
+
+                        if not live_commit_clear(
+                            frames,
+                            pair,
+                            tuple(top["motion_roi"]),
+                            roi,
+                        ):
+                            print("Board changed; confirm again", flush=True)
+                            continue
+                    else:
+                        if pair.time_s >= 2.0 or hand or not pose.ok or pose.stale:
+                            raise RuntimeError("Initial empty reference not usable")
 
                     if lcfg.get("source", "side") == "top":
                         auto_calibration = {"status": "skipped_top"}
@@ -2691,6 +2781,15 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                         )
 
                     print("SIDE CALIBRATION:", auto_calibration, flush=True)
+                    if live_mode:
+                        if not live_commit_clear(
+                            frames,
+                            pair,
+                            tuple(top["motion_roi"]),
+                            roi,
+                        ):
+                            continue
+
                     ref = pair
                     initial_pair = dict(
                         top_index=pair.top.index,
@@ -2699,6 +2798,19 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                         side_time_s=None if pair.side is None else pair.side.time_s,
                     )
                     snapshot = True
+
+                    if live_mode:
+                        trial.begin()
+                        gate = HandGate(
+                            float(hg["quiet_s"]),
+                            int(hg["quiet_frames"]),
+                            float(hg["max_gap_s"]),
+                            int(hg.get("motion_arm_frames", 0)),
+                        )
+                        quiet_buf.clear()
+                        r = gate.update(pair.time_s, False, False)
+                        continue
+
                 if pending is not None:
                     why = pending.feed(pair, not (hand or motion), r.request)
                     if why == "hand_or_motion" and lookback_on:
@@ -2729,6 +2841,9 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                         snapshot = True
                 if r.request:
                     rid += 1
+
+                    if trial is not None:
+                        trial.request(rid)
                     if accepted == len(design["steps"]):
                         result = dict(
                             request_id=rid,
@@ -2754,13 +2869,17 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                         results.append(result)
                         print(f'REQ {rid}: {result["verdict"]}', flush=True)
                     elif pending is None:
-                        pending = StableWindow(pair.time_s, pair.top.index, **window_kw)
+                        pending = window_class(pair.time_s, pair.top.index, **window_kw)
                         pending.lookback = list(quiet_buf)
                         pending.feed(pair, not (hand or motion))
                 if hand or motion:
                     quiet_buf.clear()  # 조용한 구간이 끊기면 새로 모음
                 else:
                     quiet_buf.append(pair)
+                if live_mode and accepted == len(design["steps"]):
+                    stop = "complete"
+                    break
+
                 if on_event is not None:
                     on_event(frame_event(pair, r.state, pending is not None, hand))
                 if n % 100 == 0:
@@ -2811,7 +2930,11 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
     finally:
         elapsed = time.perf_counter() - start
         summary = dict(
-            mode="one_pass_retry_file_simulation",
+            mode=(
+                "live_camera_diagnostic"
+                if live_mode
+                else "one_pass_retry_file_simulation"
+            ),
             video_pair=session,
             initial_pair=initial_pair,
             stop_reason=stop,
@@ -2846,7 +2969,26 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                 "synchronous processing may be too slow for live capture",
             ],
         )
-        summary["ui_mode"] = "dual_view_recorded_demo_hd"
+        if live_mode:
+            summary["ui_mode"] = "dual_view_live_hd"
+            summary["experiment_result"] = "experiment_result.json"
+            summary["physical_sync_verified"] = False
+            summary["independent_gt_verified"] = False
+            summary["assembly_verdict"] = "pending"
+
+            summary["limitations"] = [
+                "Live diagnostic; independent final-board verification pending",
+                "Host timestamps are not sensor exposure timestamps",
+                "Dropped frames may hide short hand movements",
+                "Fresh ROI guard cannot prove absence of intervening motion",
+                "Operator confirmation and skip disabled",
+                "No automatic rollback",
+            ]
+
+            trial.paused = controls.live_pause_requested
+            trial.finish(stop, accepted)
+        else:
+            summary["ui_mode"] = "dual_view_recorded_demo_hd"
         summary["ar_recolor_unavailable"] = bool(getattr(controls, "warned_stroke", False))
         summary["ui_restart_requested"] = controls.restart
         summary["limitations"].append(
@@ -2914,7 +3056,13 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             finally:
                 cv2.destroyAllWindows()
 
-    if controls.restart and error is None:
+    if live_mode and controls.restart:
+        print(
+            "Live restart requires relaunch and empty-board confirmation",
+            flush=True,
+        )
+
+    if not live_mode and controls.restart and error is None:
         from datetime import datetime
 
         args = []
