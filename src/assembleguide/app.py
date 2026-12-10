@@ -67,6 +67,51 @@ def lookback_fill(lookback, samples, count, spacing):
     return out if len(out) >= count else None
 
 
+def mask_confirmed_blocks(crop_rgb, block_mask, footprints_mm, grid, pad_px, mcfg, plate_hue):
+    """인식 크롭에서 이미 확정된 블록 자리를 판 초록으로 칠함 (등록 사진처럼 '혼자 놓인 블록', 트러블슈팅 42).
+
+    block_mask: 펴진 영상 크기의 새 블록 마스크. footprints_mm: 확정 블록 (x0, y0, x1, y1) 판 mm.
+    새 블록 마스크(+keep_mm)는 안 칠함 → 2층이면 아래 블록 중 새 블록 밖으로 나온 부분만 지워짐.
+    """
+    import cv2
+    import numpy as np
+
+    pts = cv2.findNonZero(block_mask.astype(np.uint8))
+    if pts is None or not footprints_mm:
+        return crop_rgb
+    x, y, _, _ = cv2.boundingRect(pts)
+    ox, oy = max(0, x - pad_px), max(0, y - pad_px)
+    h, w = crop_rgb.shape[:2]
+    paint = np.zeros((h, w), bool)
+    g = float(mcfg.get("grow_mm", 1.0))
+    for x0, y0, x1, y1 in footprints_mm:
+        u0, v0 = grid.mm_to_px(x0 - g, y0 - g)
+        u1, v1 = grid.mm_to_px(x1 + g, y1 + g)
+        c0, r0 = max(0, int(u0) - ox), max(0, int(v0) - oy)
+        c1, r1 = min(w, int(np.ceil(u1)) - ox), min(h, int(np.ceil(v1)) - oy)
+        if c1 > c0 and r1 > r0:
+            paint[r0:r1, c0:c1] = True
+    keep = int(round(float(mcfg.get("keep_mm", 2.0)) * grid.px_per_mm))
+    own = block_mask[oy : oy + h, ox : ox + w].astype(np.uint8)
+    if keep > 0:
+        own = cv2.dilate(own, np.ones((2 * keep + 1, 2 * keep + 1), np.uint8))
+    hsv = cv2.cvtColor(crop_rgb, cv2.COLOR_RGB2HSV)
+    lo, hi = plate_hue
+    is_plate = (hsv[..., 0] >= lo) & (hsv[..., 0] <= hi)
+    colored = ~is_plate & (hsv[..., 1] >= int(mcfg.get("sat_min", 70)))
+    # 확정 칸(+원근으로 기운 윗면 여유) 안의 블록 색 픽셀만. 판 초록·흰 종이·새 블록은 그대로
+    paint &= colored & ~own.astype(bool)
+    if not paint.any():
+        return crop_rgb
+    plate = is_plate & ~paint & ~own.astype(bool)
+    out = crop_rgb.copy()
+    if plate.sum() >= 20:
+        out[paint] = np.median(crop_rgb[plate], axis=0).astype(np.uint8)
+    else:
+        out[paint] = np.asarray(mcfg.get("fallback_rgb", [60, 120, 60]), np.uint8)
+    return out
+
+
 def retry_action(can_accept, no_change, guard_clear, interrupted):
     """Never promote a reference on an unresolved or interrupted observation."""
     if interrupted or not guard_clear:
@@ -1861,9 +1906,23 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             result["geometry_reason"] = "edge_touch_review"
             return unknown, result
         area = recog_area(o)
-        pred = perf.call(
-            "fewshot", model.predict, cv2.cvtColor(o.block.crop, cv2.COLOR_RGB2BGR), area
-        )
+        crop = o.block.crop
+        mcfg = rcfg.get("mask_confirmed") or {}
+        if mcfg.get("enabled", False) and accepted > 0:
+            active = plan or default_plan
+            crop = mask_confirmed_blocks(
+                crop,
+                o.block.region.mask,
+                [
+                    (q.x * STUD_MM, q.y * STUD_MM, (q.x + q.sx) * STUD_MM, (q.y + q.sy) * STUD_MM)
+                    for q in active[:accepted]
+                ],
+                grid,
+                round(float(cfg["change"].get("crop_margin_mm", 0.0)) * grid.px_per_mm),
+                mcfg,
+                cfg["change"]["color"]["plate_hue"],
+            )
+        pred = perf.call("fewshot", model.predict, cv2.cvtColor(crop, cv2.COLOR_RGB2BGR), area)
         bid = pred.block_id if pred.block_id in blocks else None
         score = float(pred.score)
         if not math.isfinite(score) or not 0 <= score <= 1 or bid is None:
