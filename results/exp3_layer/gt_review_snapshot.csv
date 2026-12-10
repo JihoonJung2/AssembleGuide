@@ -1,116 +1,116 @@
-session_id,split,evaluation_split,step,ref_time,cur_time,expected_layer,design_layer,valid,note,label_source,exp3_split,review_status,review_note
-D01_P1_01,tune,development,1,0,8,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P1_01,tune,development,2,8,11,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P1_01,tune,development,3,11,15,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P1_01,tune,development,4,15,19,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P1_01,tune,development,5,19,23,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P1_02,test,holdout_candidate,1,0,6,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_02,test,holdout_candidate,2,6,9,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_02,test,holdout_candidate,3,9,11,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_02,test,holdout_candidate,4,11,14,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_02,test,holdout_candidate,5,14,17,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_03,test,holdout_candidate,1,0,9,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_03,test,holdout_candidate,2,9,16,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_03,test,holdout_candidate,3,16,21,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_03,test,holdout_candidate,4,21,26,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_03,test,holdout_candidate,5,26,32,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_04,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_04,test,holdout_candidate,2,5,9,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_04,test,holdout_candidate,3,9,13,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P1_04,test,holdout_candidate,5,13,17,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_01,tune,development,1,0,5,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P2_01,tune,development,2,5,9,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P2_01,tune,development,3,9,14,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P2_01,tune,development,4,14,17,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P2_01,tune,development,5,17,21,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P2_02,test,holdout_candidate,1,0,3,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_02,test,holdout_candidate,2,3,5,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_02,test,holdout_candidate,3,5,9,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_02,test,holdout_candidate,4,9,12,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_02,test,holdout_candidate,5,12,15,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_03,test,holdout_candidate,1,0,7,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_03,test,holdout_candidate,2,7,11,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_03,test,holdout_candidate,3,11,17,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_03,test,holdout_candidate,4,17,23,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P2_03,test,holdout_candidate,5,23,29,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
+﻿session_id,split,evaluation_split,step,ref_time,cur_time,expected_layer,design_layer,valid,note,label_source,exp3_split,review_status,review_note
+D01_P1_01,tune,development,1,0,8,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_01,tune,development,2,8,11,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_01,tune,development,3,11,15,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_01,tune,development,4,15,19,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_01,tune,development,5,19,23,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_02,test,holdout_candidate,1,0,6,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_02,test,holdout_candidate,2,6,9,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_02,test,holdout_candidate,3,9,11,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_02,test,holdout_candidate,4,11,14,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_02,test,holdout_candidate,5,14,17,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_03,test,holdout_candidate,1,0,9,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_03,test,holdout_candidate,2,9,16,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_03,test,holdout_candidate,3,16,21,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_03,test,holdout_candidate,4,21,26,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_03,test,holdout_candidate,5,26,32,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_04,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_04,test,holdout_candidate,2,5,9,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_04,test,holdout_candidate,3,9,13,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P1_04,test,holdout_candidate,5,13,17,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_01,tune,development,1,0,5,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_01,tune,development,2,5,9,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_01,tune,development,3,9,14,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_01,tune,development,4,14,17,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_01,tune,development,5,17,21,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_02,test,holdout_candidate,1,0,3,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_02,test,holdout_candidate,2,3,5,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_02,test,holdout_candidate,3,5,9,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_02,test,holdout_candidate,4,9,12,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_02,test,holdout_candidate,5,12,15,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_03,test,holdout_candidate,1,0,7,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_03,test,holdout_candidate,2,7,11,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_03,test,holdout_candidate,3,11,17,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_03,test,holdout_candidate,4,17,23,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P2_03,test,holdout_candidate,5,23,29,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
 D01_P2_04,test,holdout_candidate,1,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s,retrospective_test,excluded,fast sequence; no verified clean isolated pair at 1s
 D01_P2_04,test,holdout_candidate,2,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s,retrospective_test,excluded,fast sequence; no verified clean isolated pair at 1s
 D01_P2_04,test,holdout_candidate,3,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s,retrospective_test,excluded,fast sequence; no verified clean isolated pair at 1s
 D01_P2_04,test,holdout_candidate,4,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s,retrospective_test,excluded,fast sequence; no verified clean isolated pair at 1s
 D01_P2_04,test,holdout_candidate,5,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s,retrospective_test,excluded,fast sequence; no verified clean isolated pair at 1s
-D01_P3_01,tune,development,1,0,3,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P3_01,tune,development,2,3,7,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P3_01,tune,development,3,7,11,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P3_01,tune,development,4,11,15,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P3_01,tune,development,5,15,18,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P3_02,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
+D01_P3_01,tune,development,1,0,3,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance. Moving block visible in reference frame; layer label only.
+D01_P3_01,tune,development,2,3,7,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance. Block color differs from design; actual layer L1.
+D01_P3_01,tune,development,3,7,11,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_01,tune,development,4,11,15,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_01,tune,development,5,15,18,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_02,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
 D01_P3_02,test,holdout_candidate,2,,,,1,0,no clean intermediate frame,side_contact_sheet_1s,retrospective_test,excluded,no clean intermediate frame
 D01_P3_02,test,holdout_candidate,3,,,,1,0,no clean intermediate frame,side_contact_sheet_1s,retrospective_test,excluded,no clean intermediate frame
-D01_P3_02,test,holdout_candidate,4,14,17,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P3_02,test,holdout_candidate,5,17,20,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P3_03,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P3_03,test,holdout_candidate,2,5,9,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P3_03,test,holdout_candidate,3,9,15,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P3_03,test,holdout_candidate,4,15,19,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P3_03,test,holdout_candidate,5,19,24,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D01_P3_04,test,development,1,0,3,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P3_04,test,development,2,3,6,1,1,1,initial placement,side_contact_sheet_1s,development,pending,
-D01_P3_04,test,development,3,6,9,1,1,1,initial placement,side_contact_sheet_1s,development,pending,
-D01_P3_04,test,development,4,22,24,1,1,1,,side_contact_sheet_1s,development,pending,
-D01_P3_04,test,development,5,24,28,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P1_01,tune,development,1,0,5,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P1_01,tune,development,2,5,9,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P1_01,tune,development,3,9,12,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P1_01,tune,development,4,12,14,2,2,1,,side_contact_sheet_1s,development,pending,
-D02_P1_01,tune,development,5,14,17,2,2,1,,side_contact_sheet_1s,development,pending,
-D02_P1_01,tune,development,6,17,20,2,2,1,,side_contact_sheet_1s,development,pending,
-D02_P1_02,test,holdout_candidate,1,0,4,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_02,test,holdout_candidate,2,4,7,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_02,test,holdout_candidate,3,7,11,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_02,test,holdout_candidate,4,11,14,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_02,test,holdout_candidate,5,14,17,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_02,test,holdout_candidate,6,17,21,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_03,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_03,test,holdout_candidate,2,5,8,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_03,test,holdout_candidate,3,8,14,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_03,test,holdout_candidate,4,14,19,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_03,test,holdout_candidate,5,19,26,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_03,test,holdout_candidate,6,26,31,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_04,test,holdout_candidate,1,0,4,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_04,test,holdout_candidate,2,4,8,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_04,test,holdout_candidate,3,8,12,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_04,test,holdout_candidate,4,12,16,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P1_04,test,holdout_candidate,5,16,20,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_01,tune,development,1,0,5,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P2_01,tune,development,2,5,9,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P2_01,tune,development,3,9,13,1,1,1,,side_contact_sheet_1s,development,pending,
+D01_P3_02,test,holdout_candidate,4,14,17,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_02,test,holdout_candidate,5,17,20,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_03,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_03,test,holdout_candidate,2,5,9,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_03,test,holdout_candidate,3,9,15,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_03,test,holdout_candidate,4,15,19,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_03,test,holdout_candidate,5,19,24,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_04,test,development,1,0,3,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_04,test,development,2,3,6,1,1,1,initial placement,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_04,test,development,3,6,9,1,1,1,initial placement,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_04,test,development,4,22,24,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D01_P3_04,test,development,5,24,28,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_01,tune,development,1,0,5,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_01,tune,development,2,5,9,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_01,tune,development,3,9,12,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_01,tune,development,4,12,14,2,2,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_01,tune,development,5,14,17,2,2,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_01,tune,development,6,17,20,2,2,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_02,test,holdout_candidate,1,0,4,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_02,test,holdout_candidate,2,4,7,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_02,test,holdout_candidate,3,7,11,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_02,test,holdout_candidate,4,11,14,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_02,test,holdout_candidate,5,14,17,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_02,test,holdout_candidate,6,17,21,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_03,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_03,test,holdout_candidate,2,5,8,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_03,test,holdout_candidate,3,8,14,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_03,test,holdout_candidate,4,14,19,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_03,test,holdout_candidate,5,19,26,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_03,test,holdout_candidate,6,26,31,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_04,test,holdout_candidate,1,0,4,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_04,test,holdout_candidate,2,4,8,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_04,test,holdout_candidate,3,8,12,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_04,test,holdout_candidate,4,12,16,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P1_04,test,holdout_candidate,5,16,20,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_01,tune,development,1,0,5,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_01,tune,development,2,5,9,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_01,tune,development,3,9,13,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
 D02_P2_01,tune,development,4,,,,2,0,hand at 16s,side_contact_sheet_1s,development,excluded,hand at 16s
 D02_P2_01,tune,development,5,,,,2,0,no clean reference,side_contact_sheet_1s,development,excluded,no clean reference
-D02_P2_01,tune,development,6,22,28,2,2,1,,side_contact_sheet_1s,development,pending,
-D02_P2_02,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_02,test,holdout_candidate,2,5,9,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_02,test,holdout_candidate,3,9,12,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_02,test,holdout_candidate,4,12,15,1,2,1,"actual layer 1, planned layer 2",side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_02,test,holdout_candidate,5,15,18,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_02,test,holdout_candidate,6,18,21,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_03,test,holdout_candidate,1,0,6,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_03,test,holdout_candidate,2,6,12,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_03,test,holdout_candidate,3,12,18,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_03,test,holdout_candidate,4,18,23,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_03,test,holdout_candidate,5,23,28,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_03,test,holdout_candidate,6,28,34,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_04,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_04,test,holdout_candidate,2,5,7,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P2_04,test,holdout_candidate,3,7,9,1,1,1,,side_contact_sheet_1s,retrospective_test,pending,
+D02_P2_01,tune,development,6,22,28,2,2,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_02,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_02,test,holdout_candidate,2,5,9,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_02,test,holdout_candidate,3,9,12,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_02,test,holdout_candidate,4,12,15,1,2,1,"actual layer 1, planned layer 2",side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance. Actual L1; design L2; wrong-layer case.
+D02_P2_02,test,holdout_candidate,5,15,18,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_02,test,holdout_candidate,6,18,21,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_03,test,holdout_candidate,1,0,6,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_03,test,holdout_candidate,2,6,12,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_03,test,holdout_candidate,3,12,18,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_03,test,holdout_candidate,4,18,23,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_03,test,holdout_candidate,5,23,28,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_03,test,holdout_candidate,6,28,34,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_04,test,holdout_candidate,1,0,5,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_04,test,holdout_candidate,2,5,7,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P2_04,test,holdout_candidate,3,7,9,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
 D02_P2_04,test,holdout_candidate,4,,,,2,0,no clean intermediate frame,side_contact_sheet_1s,retrospective_test,excluded,no clean intermediate frame
 D02_P2_04,test,holdout_candidate,5,,,,2,0,no clean reference,side_contact_sheet_1s,retrospective_test,excluded,no clean reference
-D02_P2_04,test,holdout_candidate,6,15,19,2,2,1,,side_contact_sheet_1s,retrospective_test,pending,
-D02_P3_01,tune,development,1,0,4,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P3_01,tune,development,2,4,8,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P3_01,tune,development,3,8,13,1,1,1,,side_contact_sheet_1s,development,pending,
-D02_P3_01,tune,development,4,13,18,2,2,1,,side_contact_sheet_1s,development,pending,
-D02_P3_01,tune,development,5,18,22,2,2,1,,side_contact_sheet_1s,development,pending,
-D02_P3_01,tune,development,6,22,26,2,2,1,,side_contact_sheet_1s,development,pending,
+D02_P2_04,test,holdout_candidate,6,15,19,2,2,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P3_01,tune,development,1,0,4,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P3_01,tune,development,2,4,8,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P3_01,tune,development,3,8,13,1,1,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P3_01,tune,development,4,13,18,2,2,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P3_01,tune,development,5,18,22,2,2,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
+D02_P3_01,tune,development,6,22,26,2,2,1,,side_contact_sheet_1s,development,confirmed,SIDE before/after contact sheet visually reviewed with AI assistance.
 D02_P3_02,test,holdout_candidate,1,0,6,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before-after visually reviewed
 D02_P3_02,test,holdout_candidate,2,6,9,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before-after visually reviewed
 D02_P3_02,test,holdout_candidate,3,9,12,1,1,1,,side_contact_sheet_1s,retrospective_test,confirmed,SIDE before-after visually reviewed

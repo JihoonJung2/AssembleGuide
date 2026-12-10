@@ -1,8 +1,8 @@
-# Exp3: Preliminary SIDE Layer Evaluation
+# Exp3: GT-Reviewed Retrospective SIDE Layer Evaluation
 
 ## Evaluation protocol
 - 24 sessions: 7 development, 17 retrospective test.
-- 130 GT rows: 17 confirmed, 101 pending, 12 excluded.
+- 130 GT rows: 118 confirmed, 0 pending, 12 excluded.
 - 118 selected step pairs, five methods, 590 predictions.
 - Existing predictions reused; no new inference.
 - Fixed SIDE ROI; no independent blind test.
@@ -58,21 +58,8 @@
 | retrospective_test | 2 | position | 22/23 | 95.65% | 1 |
 | retrospective_test | 2 | combined | 23/23 | 100.00% | 0 |
 | retrospective_test | 2 | auto_calibration | 23/23 | 100.00% | 0 |
-| visually_confirmed | all | baseline | 15/17 | 88.24% | 2 |
-| visually_confirmed | all | color | 15/17 | 88.24% | 2 |
-| visually_confirmed | all | position | 16/17 | 94.12% | 1 |
-| visually_confirmed | all | combined | 17/17 | 100.00% | 0 |
-| visually_confirmed | all | auto_calibration | 17/17 | 100.00% | 0 |
-| visually_confirmed | 1 | baseline | 6/8 | 75.00% | 2 |
-| visually_confirmed | 1 | color | 7/8 | 87.50% | 1 |
-| visually_confirmed | 1 | position | 7/8 | 87.50% | 1 |
-| visually_confirmed | 1 | combined | 8/8 | 100.00% | 0 |
-| visually_confirmed | 1 | auto_calibration | 8/8 | 100.00% | 0 |
-| visually_confirmed | 2 | baseline | 9/9 | 100.00% | 0 |
-| visually_confirmed | 2 | color | 8/9 | 88.89% | 1 |
-| visually_confirmed | 2 | position | 9/9 | 100.00% | 0 |
-| visually_confirmed | 2 | combined | 9/9 | 100.00% | 0 |
-| visually_confirmed | 2 | auto_calibration | 9/9 | 100.00% | 0 |
+
+The visually confirmed subset now contains all 118 included pairs and is identical to the overall evaluation set.
 
 ## Findings
 - Auto calibration: 118/118, versus baseline 82/118.
@@ -83,7 +70,7 @@
 - Unknown predictions count as unsuccessful.
 
 ## Wrong-layer case
-D02_P2_02 step 4: draft actual L1, design L2; GT pending.
+D02_P2_02 step 4: visually confirmed actual L1, design L2.
 - baseline: predicted=, actual=1, status=UNKNOWN
 - color: predicted=, actual=1, status=UNKNOWN
 - position: predicted=1, actual=1, status=CORRECT
@@ -105,8 +92,8 @@ D02_P2_02 step 4: draft actual L1, design L2; GT pending.
 - D02_P3_04 step 2: net change includes retry; excluded from primary
 
 ## Limitations and remaining work
-- Exclusion reasons and pending GT require visual review.
-- Confirmed GT is not independently reviewed.
+- All 118 included SIDE layer labels were visually reviewed with AI assistance; 12 excluded rows remain excluded.
+- GT review is not independent or blinded; SIDE images do not establish block identity, position, orientation or end-to-end correctness.
 - Selected-pair accuracy is not end-to-end accuracy.
 - Event matching, retries, skips and error detection remain pending.
 - TOP overlap versus SIDE versus fusion is a separate comparison.
@@ -119,3 +106,10 @@ D02_P2_02 step 4: draft actual L1, design L2; GT pending.
 - results/exp3_layer/gt_review_snapshot.csv
 - results/exp3_layer/step_layer_details.csv
 - results/exp3_layer/step_layer_summary.csv
+
+## GT review completion
+- Confirmed layer labels: L1 = 88, L2 = 30.
+- Original timestamps, labels and predictions unchanged.
+- D01_P3_01 step 1 contains a moving block in the reference frame; layer label only.
+- D01_P3_01 step 2 has a block color mismatch; actual layer L1.
+- No new inference or independent blind evaluation was performed.
