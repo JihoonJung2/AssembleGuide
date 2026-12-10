@@ -85,8 +85,14 @@ def main():
         summary_path.read_text(encoding="utf-8-sig")
     )
 
-    if runtime.get("error"):
+    if "error" not in runtime:
+        raise ValueError("Missing runtime error field")
+
+    if runtime["error"]:
         raise ValueError("Runtime ended with an error")
+
+    if runtime.get("design_id") != gt[0]["design_id"]:
+        raise ValueError("GT and runtime design mismatch")
 
     if len(predictions) != int(runtime["requests"]):
         raise ValueError("Prediction count mismatch")

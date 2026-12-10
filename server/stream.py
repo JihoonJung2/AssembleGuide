@@ -53,6 +53,8 @@ class QueueSource:
         self.dropped = 0
         self.t0 = None
         self.received = 0
+        self._ended = False
+        self._input_lock = threading.Lock()
         self._confirm = threading.Event()
         self._skip = threading.Event()
 
@@ -77,38 +79,60 @@ class QueueSource:
         return hit
 
     def push(self, image: np.ndarray, t: float | None = None) -> None:
-        """프레임 넣기. t = 초 (없으면 받은 시각). 크기가 보정과 다르면 같은 비율일 때만 맞춰 줄임."""
-        h, w = image.shape[:2]
-        tw, th = self.size_wh
-        if (w, h) != (tw, th):
-            if abs(w / h - tw / th) > 0.02:
-                raise ValueError(f"화면 비율이 보정({tw}x{th})과 다름: {w}x{h}")
-            image = cv2.resize(image, (tw, th), interpolation=cv2.INTER_LINEAR)
-        item = (image, time.monotonic() if t is None else t, self.received)
-        self.received += 1  # 받은 순서 번호 = 앱 프레임 번호 (폰이 보낸 순서와 같음, 버린 것도 셈)
-        while True:
-            try:
-                self.q.put_nowait(item)
+        with self._input_lock:
+            if self._ended:
                 return
-            except queue.Full:
+
+            h, w = image.shape[:2]
+            tw, th = self.size_wh
+
+            if (w, h) != (tw, th):
+                if abs(w / h - tw / th) > 0.02:
+                    raise ValueError(
+                        f"Invalid aspect ratio: {w}x{h}; expected {tw}x{th}"
+                    )
+
+                image = cv2.resize(
+                    image, (tw, th),
+                    interpolation=cv2.INTER_LINEAR,
+                )
+
+            if t is None:
+                t = time.monotonic()
+
+            item = (image, t, self.received)
+            self.received += 1
+
+            while True:
                 try:
-                    self.q.get_nowait()  # 가장 오래된 것 버림
-                    self.dropped += 1
-                    self.stats.top_unpaired += 1
-                except queue.Empty:
-                    pass
+                    self.q.put_nowait(item)
+                    return
+                except queue.Full:
+                    try:
+                        self.q.get_nowait()
+                        self.dropped += 1
+                        self.stats.top_unpaired += 1
+                    except queue.Empty:
+                        pass
 
     def end(self) -> None:
-        """입력 끝 (앱 루프가 남은 판정을 마무리하고 끝남)."""
-        while True:
-            try:
-                self.q.put_nowait(_END)
+        with self._input_lock:
+            if self._ended:
                 return
-            except queue.Full:
+
+            self._ended = True
+
+            while True:
                 try:
-                    self.q.get_nowait()
-                except queue.Empty:
-                    pass
+                    self.q.put_nowait(_END)
+                    return
+                except queue.Full:
+                    try:
+                        self.q.get_nowait()
+                        self.dropped += 1
+                        self.stats.top_unpaired += 1
+                    except queue.Empty:
+                        pass
 
     def __iter__(self):
         while (
@@ -118,6 +142,7 @@ class QueueSource:
             if item is _END:
                 return
             self.dropped += 1
+            self.stats.top_unpaired += 1
         if self.on_ready is not None:
             self.on_ready()
         while True:
@@ -229,7 +254,13 @@ async def ws_frames(ws: WebSocket, design: str = "D01", device: str = "phone"):
             if msg["type"] == "websocket.disconnect":
                 return
             if msg.get("bytes") is not None:
-                image = cv2.imdecode(np.frombuffer(msg["bytes"], np.uint8), cv2.IMREAD_COLOR)
+                try:
+                    image = cv2.imdecode(
+                        np.frombuffer(msg["bytes"], np.uint8),
+                        cv2.IMREAD_COLOR,
+                    )
+                except cv2.error:
+                    image = None
                 if image is None:
                     await outbox.put({"type": "warn", "message": "JPEG 해독 실패"})
                     continue
@@ -238,7 +269,27 @@ async def ws_frames(ws: WebSocket, design: str = "D01", device: str = "phone"):
                 except ValueError as exc:
                     await outbox.put({"type": "error", "message": str(exc)})
             elif msg.get("text"):
-                kind = json.loads(msg["text"]).get("type")
+                try:
+                    payload = json.loads(msg["text"])
+
+                    if not isinstance(payload, dict):
+                        raise ValueError("Expected JSON object")
+
+                    kind = payload.get("type")
+
+                except (ValueError, TypeError):
+                    await outbox.put({
+                        "type": "warn",
+                        "message": "Invalid JSON control message",
+                    })
+                    continue
+
+                if kind not in ("end", "confirm", "skip"):
+                    await outbox.put({
+                        "type": "warn",
+                        "message": "Unknown control message",
+                    })
+                    continue
                 if kind == "end":
                     source.end()
                 elif kind == "confirm":

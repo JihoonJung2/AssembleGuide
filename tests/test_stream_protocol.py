@@ -149,3 +149,85 @@ def test_operator_flags():
 
     assert not source.take_confirm()
     assert not source.take_skip()
+
+
+def test_invalid_controls_recovery(monkeypatch):
+    finished = threading.Event()
+
+    def worker(argv, source, emit):
+        try:
+            for pair in source:
+                emit({
+                    "type": "frame",
+                    "index": pair.top.index,
+                })
+            emit({"type": "done"})
+        finally:
+            finished.set()
+
+    with make_client(monkeypatch, worker) as client:
+        with client.websocket_connect("/ws/frames") as ws:
+            assert ws.receive_json()["type"] == "session"
+            assert ws.receive_json()["type"] == "ready"
+
+            invalid_messages = [
+                "{",
+                "null",
+                "[]",
+                "123",
+                '"text"',
+                "{}",
+                '{"type": "unknown"}',
+                '{"type": []}',
+                '{"type": {}}',
+            ]
+
+            for message in invalid_messages:
+                ws.send_text(message)
+                result = ws.receive_json()
+                assert result["type"] == "warn", result
+
+            ws.send_bytes(jpeg())
+
+            result = ws.receive_json()
+            assert result["type"] == "frame"
+            assert result["index"] == 0
+
+            ws.send_json({"type": "end"})
+            assert ws.receive_json()["type"] == "done"
+
+    assert finished.wait(2)
+
+
+def test_empty_jpeg_recovery(monkeypatch):
+    finished = threading.Event()
+
+    def worker(argv, source, emit):
+        try:
+            for pair in source:
+                emit({
+                    "type": "frame",
+                    "index": pair.top.index,
+                })
+            emit({"type": "done"})
+        finally:
+            finished.set()
+
+    with make_client(monkeypatch, worker) as client:
+        with client.websocket_connect("/ws/frames") as ws:
+            assert ws.receive_json()["type"] == "session"
+            assert ws.receive_json()["type"] == "ready"
+
+            ws.send_bytes(b"")
+            assert ws.receive_json()["type"] == "warn"
+
+            ws.send_bytes(jpeg())
+
+            result = ws.receive_json()
+            assert result["type"] == "frame"
+            assert result["index"] == 0
+
+            ws.send_json({"type": "end"})
+            assert ws.receive_json()["type"] == "done"
+
+    assert finished.wait(2)

@@ -106,6 +106,80 @@ def validate_requests(requests):
             raise ValueError("Invalid step transition")
 
 
+def audit_all_advances(events, requests):
+    automatic_wrong = set()
+    manual_wrong = set()
+    unattributed = 0
+    boundary_crossing = 0
+    advances = 0
+
+    for request in requests:
+        before = int(request["step_before"])
+        after = int(request["step_after"])
+
+        if after <= before:
+            continue
+
+        advances += 1
+        start = number(request["request_time_s"])
+        decision = number(request["decision_video_time_s"])
+        event = None
+
+        for i, candidate in enumerate(events):
+            end = number(candidate["t_hand_out"])
+
+            if i + 1 < len(events):
+                next_start = number(events[i + 1]["t_hand_in"])
+            else:
+                next_start = math.inf
+
+            if end <= start < next_start:
+                if decision >= next_start:
+                    boundary_crossing += 1
+                else:
+                    event = candidate
+                break
+
+        if event is None:
+            unattributed += 1
+            continue
+
+        if not is_wrong(event["gt_verdict"]):
+            continue
+
+        event_id = str(event["event_id"])
+
+        if request["action"] in {
+            "operator_confirm", "operator_skip"
+        }:
+            manual_wrong.add(event_id)
+        else:
+            automatic_wrong.add(event_id)
+
+    wrong_total = sum(
+        is_wrong(e["gt_verdict"]) for e in events
+    )
+
+    combined = automatic_wrong | manual_wrong
+
+    return {
+        "all_advances": advances,
+        "all_attempts_automatic_wrong_events": len(automatic_wrong),
+        "all_attempts_manual_wrong_events": len(manual_wrong),
+        "all_attempts_combined_wrong_events": len(combined),
+        "all_attempts_wrong_acceptance_rate": ratio(
+            len(combined), wrong_total
+        ),
+        "unattributed_advances": unattributed,
+        "boundary_crossing_advances": boundary_crossing,
+        "advance_audit_scope": (
+            "All requests; stable interval attribution; "
+            "unattributed advances require manual review"
+        ),
+        "advance_audit_requires_review": unattributed > 0,
+    }
+
+
 def evaluate_events(events, requests, *, window_s=1.5):
     window_s = number(window_s)
 
@@ -303,5 +377,7 @@ def evaluate_events(events, requests, *, window_s=1.5):
 
     assert counts["matched"] + counts["missed"] == len(events)
     assert counts["matched"] + len(unmatched) == len(requests)
+
+    summary.update(audit_all_advances(events, requests))
 
     return summary, details, unmatched
