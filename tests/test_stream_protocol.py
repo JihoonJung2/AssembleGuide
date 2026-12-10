@@ -231,3 +231,69 @@ def test_empty_jpeg_recovery(monkeypatch):
             assert ws.receive_json()["type"] == "done"
 
     assert finished.wait(2)
+
+
+def test_concurrent_session_rejected(monkeypatch):
+    finished = threading.Event()
+
+    def worker(argv, source, emit):
+        try:
+            for _ in source:
+                pass
+            emit({"type": "done"})
+        finally:
+            finished.set()
+
+    with make_client(monkeypatch, worker) as client:
+        with client.websocket_connect("/ws/frames") as first:
+            assert first.receive_json()["type"] == "session"
+            assert first.receive_json()["type"] == "ready"
+
+            with client.websocket_connect("/ws/frames") as second:
+                result = second.receive_json()
+                assert result["type"] == "error"
+                assert "busy" in result["message"].lower()
+
+            first.send_json({"type": "end"})
+            assert first.receive_json()["type"] == "done"
+
+    assert finished.wait(2)
+
+
+def test_session_reconnect(monkeypatch):
+    from server.stream import _SESSION_LOCK
+
+    def worker(argv, source, emit):
+        for _ in source:
+            pass
+        emit({"type": "done"})
+
+    with make_client(monkeypatch, worker) as client:
+        for _ in range(3):
+            with client.websocket_connect("/ws/frames") as ws:
+                assert ws.receive_json()["type"] == "session"
+                assert ws.receive_json()["type"] == "ready"
+
+                ws.send_json({"type": "end"})
+                assert ws.receive_json()["type"] == "done"
+
+            acquired = _SESSION_LOCK.acquire(timeout=2)
+            assert acquired, "Session lock was not released"
+            _SESSION_LOCK.release()
+
+
+def test_session_reconnect_after_error(monkeypatch):
+    from server.stream import _SESSION_LOCK
+
+    def worker(argv, source, emit):
+        emit({"type": "error", "message": "Synthetic failure"})
+
+    with make_client(monkeypatch, worker) as client:
+        for _ in range(2):
+            with client.websocket_connect("/ws/frames") as ws:
+                assert ws.receive_json()["type"] == "session"
+                assert ws.receive_json()["type"] == "error"
+
+            acquired = _SESSION_LOCK.acquire(timeout=2)
+            assert acquired, "Session lock was not released"
+            _SESSION_LOCK.release()

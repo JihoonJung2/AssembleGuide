@@ -56,6 +56,54 @@ def provision_assets(assets):
             shutil.copy2(source, target)
 
 
+def validate_registry(path):
+    import numpy as np
+
+    with np.load(path, allow_pickle=False) as data:
+        if "_tag" not in data.files:
+            raise ValueError("Registry tag missing")
+
+        tag = data["_tag"]
+
+        if tag.ndim != 0 or not str(tag).strip():
+            raise ValueError("Invalid registry tag")
+
+        names = {
+            key.split("/")[0]
+            for key in data.files
+            if key != "_tag"
+        }
+
+        if not names:
+            raise ValueError("Empty registry")
+
+        for name in sorted(names):
+            for field in ("hue", "log_area"):
+                key = f"{name}/{field}"
+
+                if key not in data.files:
+                    raise ValueError(f"Missing registry field: {key}")
+
+            for field in ("hue", "log_area", "emb"):
+                key = f"{name}/{field}"
+
+                if key not in data.files:
+                    continue
+
+                values = data[key]
+
+                if values.size == 0:
+                    raise ValueError(f"Empty registry field: {key}")
+
+                if not np.issubdtype(values.dtype, np.number):
+                    raise ValueError(f"Invalid registry dtype: {key}")
+
+                if not np.isfinite(values).all():
+                    raise ValueError(f"Nonfinite registry values: {key}")
+
+    return sorted(names)
+
+
 def check_assets(assets):
     missing = []
 
@@ -82,6 +130,17 @@ def check_assets(assets):
                 print(f"Invalid registration: {exc}", flush=True)
         else:
             valid = path.is_file() and path.stat().st_size > 0
+
+        if valid and name == "registry":
+            try:
+                names = validate_registry(path)
+                print(
+                    f"Registry structure: {len(names)} classes",
+                    flush=True,
+                )
+            except Exception as exc:
+                valid = False
+                print(f"Invalid registry: {exc}", flush=True)
 
         if valid:
             print(f"OK: {name}", flush=True)

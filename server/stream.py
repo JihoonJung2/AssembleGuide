@@ -40,6 +40,7 @@ from assembleguide.common.video_source import Frame, FramePair, PairStats
 ROOT = Path(__file__).resolve().parents[1]
 router = APIRouter()
 _END = object()
+_SESSION_LOCK = threading.Lock()
 
 
 class QueueSource:
@@ -188,10 +189,40 @@ def run_session(argv: list[str], source: QueueSource, emit) -> None:
     from assembleguide.app import main as app_main  # noqa: PLC0415 (무거움: 연결될 때만)
 
     try:
-        app_main(argv, frames=source, on_event=emit)
-        emit(
-            {"type": "done", "output": argv[argv.index("--output") + 1], "dropped": source.dropped}
+        restart = app_main(argv, frames=source, on_event=emit)
+
+        if restart:
+            raise RuntimeError("Unexpected restart in stream session")
+
+        out = Path(argv[argv.index("--output") + 1])
+        summary_path = out / "realtime_summary.json"
+
+        if not summary_path.is_file():
+            raise RuntimeError("Runtime summary missing")
+
+        summary = json.loads(
+            summary_path.read_text(encoding="utf-8-sig")
         )
+
+        if not isinstance(summary, dict):
+            raise RuntimeError("Invalid runtime summary")
+
+        if "error" not in summary:
+            raise RuntimeError("Runtime error status missing")
+
+        if summary["error"] is not None:
+            raise RuntimeError(str(summary["error"]))
+
+        if summary.get("stop_reason") != "eof":
+            raise RuntimeError(
+                f"Unexpected stop: {summary.get('stop_reason')}"
+            )
+
+        emit({
+            "type": "done",
+            "output": str(out),
+            "dropped": source.dropped,
+        })
     except SystemExit as exc:  # argparse p.error
         emit({"type": "error", "message": f"설정 오류 (exit {exc.code})"})
     except Exception as exc:  # noqa: BLE001 (폰에 이유를 보여줌)
@@ -228,9 +259,40 @@ async def ws_frames(ws: WebSocket, design: str = "D01", device: str = "phone"):
     session = f"{design}_WS_{stamp}"
     out = ROOT / "runs/stream" / session
     argv = session_argv(design, device, out, f"{session}_TOP.mp4")
-    worker = threading.Thread(target=run_session, args=(argv, source, emit), daemon=True)
-    worker.start()
-    await ws.send_json({"type": "session", "session": session, "design": design, "device": device})
+    if not _SESSION_LOCK.acquire(blocking=False):
+        await ws.send_json({
+            "type": "error",
+            "message": "Server busy: another session is active",
+        })
+        await ws.close()
+        return
+
+    def guarded_worker():
+        try:
+            run_session(argv, source, emit)
+        finally:
+            _SESSION_LOCK.release()
+
+    worker = threading.Thread(
+        target=guarded_worker,
+        daemon=True,
+    )
+
+    try:
+        worker.start()
+    except Exception:
+        _SESSION_LOCK.release()
+        raise
+    try:
+        await ws.send_json({
+            "type": "session",
+            "session": session,
+            "design": design,
+            "device": device,
+        })
+    except BaseException:
+        source.end()
+        raise
 
     async def sender():
         while True:
