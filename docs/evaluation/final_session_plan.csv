@@ -1,0 +1,36 @@
+session_id,design_id,physical_step,planned_verdict,expected_block,expected_rotation,expected_layer,priority,instruction
+FINAL_D01_NORMAL,D01,1,CORRECT,R2x4,0,1,required,Place according to design
+FINAL_D01_NORMAL,D01,2,CORRECT,B2x2,0,1,required,Place according to design
+FINAL_D01_NORMAL,D01,3,CORRECT,Y2x8,0,1,required,Place according to design
+FINAL_D01_NORMAL,D01,4,CORRECT,B2x4,0,1,required,Place according to design
+FINAL_D01_NORMAL,D01,5,CORRECT,R2x2,0,1,required,Place according to design
+FINAL_D02_NORMAL,D02,1,CORRECT,Y2x8,0,1,required,Place according to design
+FINAL_D02_NORMAL,D02,2,CORRECT,R2x4,0,1,required,Place according to design
+FINAL_D02_NORMAL,D02,3,CORRECT,B2x4,0,1,required,Place according to design
+FINAL_D02_NORMAL,D02,4,CORRECT,B2x2,0,2,required,Place according to design
+FINAL_D02_NORMAL,D02,5,CORRECT,Y2x2,0,2,required,Place according to design
+FINAL_D02_NORMAL,D02,6,CORRECT,R2x4,0,2,required,Place according to design
+FINAL_D01_ERROR,D01,1,WRONG_BLOCK,R2x4,0,1,required,"Introduce one error, then correct it"
+FINAL_D01_ERROR,D01,1,CORRECT,R2x4,0,1,required,Place according to design
+FINAL_D01_ERROR,D01,2,WRONG_POSITION,B2x2,0,1,required,"Introduce one error, then correct it"
+FINAL_D01_ERROR,D01,2,CORRECT,B2x2,0,1,required,Place according to design
+FINAL_D01_ERROR,D01,3,CORRECT,Y2x8,0,1,required,Place according to design
+FINAL_D01_ERROR,D01,4,WRONG_ORIENTATION,B2x4,0,1,required,"Introduce one error, then correct it"
+FINAL_D01_ERROR,D01,4,CORRECT,B2x4,0,1,required,Place according to design
+FINAL_D01_ERROR,D01,5,CORRECT,R2x2,0,1,required,Place according to design
+FINAL_D02_ERROR,D02,1,CORRECT,Y2x8,0,1,required,Place according to design
+FINAL_D02_ERROR,D02,2,CORRECT,R2x4,0,1,required,Place according to design
+FINAL_D02_ERROR,D02,3,CORRECT,B2x4,0,1,required,Place according to design
+FINAL_D02_ERROR,D02,4,WRONG_LAYER,B2x2,0,2,required,"Introduce one error, then correct it"
+FINAL_D02_ERROR,D02,4,CORRECT,B2x2,0,2,required,Place according to design
+FINAL_D02_ERROR,D02,5,WRONG_LAYER,Y2x2,0,2,required,"Introduce one error, then correct it"
+FINAL_D02_ERROR,D02,5,CORRECT,Y2x2,0,2,required,Place according to design
+FINAL_D02_ERROR,D02,6,CORRECT,R2x4,0,2,required,Place according to design
+FINAL_D03_NORMAL,D03,1,CORRECT,Y2x8,0,1,optional,Place according to design
+FINAL_D03_NORMAL,D03,2,CORRECT,R2x4,0,1,optional,Place according to design
+FINAL_D03_NORMAL,D03,3,CORRECT,B2x4,0,1,optional,Place according to design
+FINAL_D03_NORMAL,D03,4,CORRECT,B2x4,90,1,optional,Place according to design
+FINAL_D03_NORMAL,D03,5,CORRECT,Y2x2,0,1,optional,Place according to design
+FINAL_D03_NORMAL,D03,6,CORRECT,R2x4,90,2,optional,Place according to design
+FINAL_D03_NORMAL,D03,7,CORRECT,B2x2,0,2,optional,Place according to design
+FINAL_D03_NORMAL,D03,8,CORRECT,R2x2,0,2,optional,Place according to design
