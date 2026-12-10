@@ -48,6 +48,8 @@
 - 트랙 2(폰): 폰 브라우저 웹앱 → 노트북 FastAPI 서버로 프레임 전송·추론(네이티브 앱 아님). ResNet18 + 헤드(폰 D1 학습 헤드 그대로).
   가정: 폰을 판에 거의 수직으로 들고 마커 4개가 화면에 또렷이. 층은 상단만으로 판정(확정된 1층 블록 칸과 겹치면 2층 + 윗면 크기 보조),
   앱·문서에 **"1층 조립 권장"** 명시. 장치별 설정은 `configs/device_*.yaml` 로 분리(헤드·등록 파일·렌즈 보정·해상도).
+  사용: 앱 `--device webcam|phone`(phone 은 `--top` 만, 상단 겹침 층), 등록 파일 `scripts/build_registry.py --device`,
+  폰 스트림 서버 `server/stream.py` WebSocket `/ws/frames?design=D01&device=phone`(앱 판정 코드 그대로), 시험 `scripts/ws_replay.py`(D2 상단 영상을 폰처럼 전송).
   제출(12/13)에는 트랙 1 완성이 우선, 트랙 2 는 시연 + 폰 인식 정확도까지가 최소 목표.
 - 도전: 3층, 사용자 실험, HF Space 데모
 - **LLM 연동은 범위 밖** ("향후 확장"으로만 언급). `src/llm/`, `POST /designs/generate`는 만들지 않는다.

@@ -1,5 +1,6 @@
 """AssembleGuide session API, data_format.md v3.
 Run from repository root: python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
+Track 2 phone stream: WebSocket /ws/frames?design=D01&device=phone (server/stream.py)
 Set ASSEMBLEGUIDE_DB to use a separate demo/test database.
 """
 
@@ -74,6 +75,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="AssembleGuide API", version="0.1.0", lifespan=lifespan)
+
+# 트랙 2: 폰 프레임 스트림 → 판정 (server/stream.py). torch·mediapipe 는 연결될 때 불러옴
+from server.stream import router as stream_router  # noqa: E402
+
+app.include_router(stream_router)
 
 
 class SessionCreate(BaseModel):

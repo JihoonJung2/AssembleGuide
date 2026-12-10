@@ -1,0 +1,33 @@
+# 트랙 2 — 세팅 없는 현장: 폰 한 대로 위에서 찍으며 조립 (상단만). default.yaml 위에 덮어쓴다 (common/config.py).
+# 가정: 폰을 판에 거의 수직으로 들고 마커 4개가 화면에 또렷이. 층은 상단만으로 판정 → "1층 조립 권장".
+device:
+  name: phone
+  description: 트랙 2 폰 상단 (D2 = 폰으로 찍은 조립 영상과 같은 조건)
+  top_only: true               # 측면 카메라 없음: 앱은 --top 만 받음 (D2 는 _TOP.mp4 만 씀)
+  # 폰 렌즈 보정 전: D2 영상 기준 임시값. 시연 폰을 scripts/calibrate_camera.py 로 재면 바꾼다
+  calibration: configs/calibration/d2.yaml
+  new_block_dir: data/d1       # 새 블록 현장 등록 사진: 폰 D1 크롭
+  # 기존 6종 미리 등록 파일 만들 크롭 (scripts/build_registry.py --device phone).
+  # 폰 D1 헤드 학습 놓기 크롭 전부 = 실험 2 현장형(base_full) 과 같음 (12/6 base6_*.npz 와 같은 방식)
+  registry_source:
+    dirs: [data/d1]
+    split: splits/d1_head_split_seed0.json
+    frames: all
+
+recog:
+  # 폰 D1 5장 등록 8종 93.7% (DINOv2 95.4% 대비 −1.7%p, 약 2.7배 빠름). 웹캠 섞은 헤드는 폰에서 −3.8%p (README 7.9)
+  backbone: resnet18
+  head_path: runs/heads/{backbone}_joint_strict_s0_261204_0737.pt
+  registry_path: data/registry/base6_{backbone}_phone.npz
+
+layer:
+  source: top                  # 측면 없음: 확정된 1층 블록 칸과 겹치면 2층 (layer.top_overlap_min)
+
+# 폰 스트림은 초당 약 10장 (프레임 간격 0.1 s, 네트워크 흔들림 있음). default 값(0.15 s)은 30fps 영상 기준이라
+# 프레임 간격만으로도 리셋됨 → 간격 허용을 넓힘. 원리로 정함 (D2 시험 세션 결과 보고 고른 값 아님)
+realtime:
+  hand_gate:
+    max_gap_s: 0.35          # 프레임이 이보다 벌어지면 손 게이트 리셋 (간격 0.1 s × 3 + 여유)
+  window:
+    duration_s: 0.8          # 판정 프레임 judge_frames(5)장을 모을 시간: 10fps 면 최소 0.4 s → 두 배 여유
+    gap_s: 0.35

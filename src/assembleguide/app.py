@@ -794,8 +794,13 @@ def build_user_view(
         green if tracked else amber,
     )
     fit(top_image, TOP_BOX)
-    label("02  SIDE / HEIGHT VIEW", 616, 96, 0.69, white, 2)
-    fit(side_image, (616, 108, 624, 229))
+    if side_image is not None:
+        label("02  SIDE / HEIGHT VIEW", 616, 96, 0.69, white, 2)
+        fit(side_image, (616, 108, 624, 229))
+    else:  # 트랙 2 (폰 상단만): 층은 상단 겹침 규칙
+        label("02  TOP ONLY (PHONE)", 616, 96, 0.69, white, 2)
+        label("No side camera: layer from top overlap", 616, 140, 0.55, muted)
+        label("Layer 1 assembly recommended", 616, 170, 0.55, amber)
     label("03  REQUIRED BLOCK", 616, 386, 0.58, white, 2)
     label("04  TARGET ASSEMBLY", 1000, 386, 0.52, white, 2)
     if target is not None:
@@ -1217,6 +1222,37 @@ def session_of(top_path: Path, side_path: Path) -> str:
     return session
 
 
+def target_corners_px(H, target, stud_mm: float) -> list[list[float]] | None:
+    """다음 블록 자리(판 mm 사각형) → 영상 픽셀 꼭짓점 4개 (H = 영상 픽셀 → 판 mm)."""
+    import cv2
+    import numpy as np
+
+    if H is None:
+        return None
+    x0, y0 = target.x * stud_mm, target.y * stud_mm
+    x1, y1 = (target.x + target.sx) * stud_mm, (target.y + target.sy) * stud_mm
+    mm = np.float32([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).reshape(-1, 1, 2)
+    px = cv2.perspectiveTransform(mm, np.linalg.inv(H)).reshape(-1, 2)
+    return [[round(float(u), 1), round(float(v), 1)] for u, v in px]
+
+
+def top_session(top_path: Path) -> str:
+    """{세션}_TOP.mp4 → 세션 ID (상단만 쓰는 트랙 2)."""
+    name = Path(top_path).name
+    if not name.endswith("_TOP.mp4"):
+        raise ValueError(f"상단 영상 이름은 {{세션}}_TOP.mp4 여야 함: {name}")
+    return name.removesuffix("_TOP.mp4")
+
+
+def open_source(top_path: Path, side_path: Path | None, offset: float, max_skew_ms: float):
+    """영상 입력: 측면이 있으면 상단·측면 짝, 없으면 상단만(트랙 2, pair.side = None)."""
+    from assembleguide.common.video_source import PairedFileSource, TopOnlyFileSource
+
+    if side_path is None:
+        return TopOnlyFileSource(top_path)
+    return PairedFileSource(top_path, side_path, offset, max_skew_ms)
+
+
 def load_calibration(path: Path) -> dict:
     """카메라 보정 YAML 읽기."""
     import yaml
@@ -1375,9 +1411,14 @@ def launch_gui():
     return result
 
 
-def main():
+def main(argv: list[str] | None = None, frames=None, on_event=None):
+    """실시간 앱. 서버(트랙 2)는 argv·source(프레임 줄)·on_event(결과 콜백)를 넘겨 같은 판정 코드를 쓴다.
+
+    source: FramePair 를 내는 반복자 (with 지원). None 이면 --top/--side 영상 파일.
+    on_event(dict): 프레임마다 {'type': 'frame', ...}, 판정마다 {'type': 'verdict', ...}.
+    """
     dpi_aware()
-    if len(sys.argv) == 1:
+    if argv is None and len(sys.argv) == 1:
         args = launch_gui()
         if not args:
             return
@@ -1420,10 +1461,24 @@ def main():
     )
     p.add_argument("--max-skew-ms", type=float, default=40.0)
     p.add_argument("--plate-surface-z-mm", type=float, default=None)
-    p.add_argument("--calibration", type=Path, default=DEFAULT_CALIBRATION)
+    p.add_argument(
+        "--device",
+        default=None,
+        help="장치 설정 configs/device_{장치}.yaml (webcam = 트랙 1, phone = 트랙 2). "
+        "헤드·등록 파일·보정·층 판정 방식을 장치에 맞춤. 없으면 default.yaml 그대로",
+    )
+    p.add_argument(
+        "--calibration",
+        type=Path,
+        default=None,
+        help="기본: 장치 설정 또는 configs/calibration/d2.yaml",
+    )
     p.add_argument("--config", type=Path, default=ROOT / "configs/default.yaml")
     p.add_argument(
-        "--data-dir", type=Path, default=ROOT / "data/d1", help="새 블록 등록 사진 (D1 크롭)"
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="새 블록 등록 사진 (크롭 폴더). 기본: 장치 설정 new_block_dir 또는 data/d1",
     )
     p.add_argument(
         "--no-registry",
@@ -1451,7 +1506,18 @@ def main():
     p.add_argument("--ar-mode", choices=["2d", "3d"], default="2d")
     p.add_argument("--upload", action="store_true")
     p.add_argument("--api", default=os.getenv("ASSEMBLEGUIDE_API", "http://127.0.0.1:8001"))
-    a = p.parse_args()
+    a = p.parse_args(argv)
+    from assembleguide.common.config import load_config
+
+    try:
+        full_cfg = load_config(a.config, a.device)
+    except (FileNotFoundError, KeyError, ValueError) as exc:
+        p.error(str(exc))
+    dev = full_cfg["device"] or {}
+    if a.calibration is None:
+        a.calibration = ROOT / dev["calibration"] if dev else DEFAULT_CALIBRATION
+    if a.data_dir is None:
+        a.data_dir = ROOT / dev.get("new_block_dir", "data/d1")
     if a.compare:
         compare_runs(*a.compare)
         return
@@ -1489,13 +1555,21 @@ def main():
     if a.preview_stride < 1 or a.hand_max_side < 0:
         p.error("Invalid preview stride or hand max side")
     perf = StageTimes()
-    if not a.top or not a.side:
-        p.error("--top 과 --side 영상이 필요함")
-    top_path, side_path = Path(a.top).resolve(), Path(a.side).resolve()
+    top_only = bool(dev.get("top_only"))
+    if not a.top or not (a.side or top_only):
+        p.error("--top 과 --side 영상이 필요함 (상단만 = --device phone)")
+    if top_only and a.side:
+        p.error(f"장치 {a.device} 는 상단만 씀 → --side 빼기")
+    if top_only and full_cfg["layer"]["source"] != "top":
+        p.error("상단만 쓰는 장치는 layer.source: top 이어야 함 (측면 층 판정 불가)")
+    top_path = Path(a.top).resolve()
+    side_path = None if top_only else Path(a.side).resolve()
     try:
-        session = session_of(top_path, side_path)
+        session = session_of(top_path, side_path) if side_path else top_session(top_path)
     except ValueError as exc:
         p.error(str(exc))
+    if top_only:
+        a.side_offset = 0.0
     if a.side_offset is None:
         a.side_offset = default_side_offset(load_calibration(a.calibration), session)
     if a.side_offset is None or not math.isfinite(a.side_offset):
@@ -1506,7 +1580,6 @@ def main():
         p.error(f"Model missing: {a.model}")
     import cv2
     import numpy as np
-    import yaml
 
     from assembleguide.board.pose import RectifyGrid, estimate_pose, rectify
     from assembleguide.board.pose3d import CameraIntrinsics
@@ -1515,7 +1588,6 @@ def main():
     from assembleguide.common.api_client import request
     from assembleguide.common.design import STUD_MM, footprint, load_blocks, load_design, resolve
     from assembleguide.common.imageio import read_image, save_frame
-    from assembleguide.common.video_source import PairedFileSource
     from assembleguide.geometry import GeometryObservation, observe_geometry, render_guidance
     from assembleguide.hand.gate import HandDetector, HandGate, Motion
     from assembleguide.layer.estimate import (
@@ -1537,7 +1609,7 @@ def main():
     if a.inspect_start:
         from assembleguide.common.imageio import save_jpg, tile
 
-        with PairedFileSource(top_path, side_path, a.side_offset, a.max_skew_ms) as source:
+        with open_source(top_path, side_path, a.side_offset, a.max_skew_ms) as source:
             first = next(iter(source), None)
             if first is None:
                 raise RuntimeError("No paired frames")
@@ -1545,12 +1617,12 @@ def main():
                 raise RuntimeError("First pair is too late for the known empty start")
             target = a.inspect_start.resolve()
             target.parent.mkdir(parents=True, exist_ok=True)
-            image = np.hstack(
-                [
-                    tile(first.top.image, f"TOP {first.top.time_s:.3f}s f{first.top.index}"),
-                    tile(first.side.image, f"SIDE {first.side.time_s:.3f}s f{first.side.index}"),
-                ]
-            )
+            tiles = [tile(first.top.image, f"TOP {first.top.time_s:.3f}s f{first.top.index}")]
+            if first.side is not None:
+                tiles.append(
+                    tile(first.side.image, f"SIDE {first.side.time_s:.3f}s f{first.side.index}")
+                )
+            image = np.hstack(tiles)
             save_jpg(target, image)
             print("INSPECT EMPTY START:", target)
             return
@@ -1575,7 +1647,7 @@ def main():
         matrix=np.asarray(top["camera_matrix"], dtype=np.float64),
         dist_coeffs=np.asarray(top["dist_coeffs"], dtype=np.float64),
     )
-    cfg = yaml.safe_load(cfgpath.read_text(encoding="utf-8-sig"))
+    cfg = full_cfg  # default.yaml + (--device 면) configs/device_{장치}.yaml
     jcfg, rt, lcfg = cfg["judge"], cfg["realtime"], cfg["layer"]
     layer_cfg = LayerConfig.from_config(side, lcfg)
     roi = tuple(map(int, side["roi"]))
@@ -1589,12 +1661,12 @@ def main():
     design = load_design(ROOT / f"designs/{design_id}.json")
     blocks = load_blocks(ROOT / "configs/blocks.yaml")
     w, h = design["plate"]
-    model = Recognizer.from_config(str(cfgpath), device="cpu")
+    model = Recognizer(rcfg, "cpu")
     registered = register_blocks(
         model, blocks, data, int(rcfg["shots"]), read_image, use_registry=not a.no_registry
     )
     print(
-        f"REGISTER OK | {rcfg['backbone']} head={rcfg['use_head']} "
+        f"REGISTER OK | device={a.device or 'default'} | {rcfg['backbone']} head={rcfg['use_head']} "
         f"color={rcfg['use_color']} area={rcfg['use_area']} | {registered}",
         flush=True,
     )
@@ -1644,8 +1716,8 @@ def main():
             observe_geometry,
             ref.top.image,
             cur.top.image,
-            ref.side.image,
-            cur.side.image,
+            None if ref.side is None else ref.side.image,
+            None if cur.side is None else cur.side.image,
             layer_cfg=layer_cfg,
             camera=camera,
             grid=grid,
@@ -1981,7 +2053,7 @@ def main():
                     step=before,
                     reference_top_index=ref_before,
                     top_index=pair.top.index,
-                    side_index=pair.side.index,
+                    side_index=None if pair.side is None else pair.side.index,
                     time_s=pair.time_s,
                     frame_verdict=ver.status,
                     **d,
@@ -2010,6 +2082,8 @@ def main():
         vf.flush()
         results.append(result)
         last = v.status
+        if on_event is not None:
+            on_event(dict(type="verdict", **result))
         print(
             f"REQ {rid} STEP {before}: {last} | {v.winning_votes}/{len(obs)} | {action} | ref {ref_before}->{ref.top.index}",
             flush=True,
@@ -2017,6 +2091,45 @@ def main():
         # An interrupted window is not a confirmed hand-free event; keep local only.
         if not interrupted:
             upload(result, details, pairs, support)
+
+    def frame_event(pair, state, judging, hand):
+        """서버로 보낼 프레임 결과: 상태, 다음 단계, 다음 위치 사각형(영상 픽셀)."""
+        active = plan or default_plan
+        target = active[accepted] if accepted < len(active) else None
+        pose = estimate_pose(
+            pair.top.image, min_markers=board["min_markers"], pad_px=board["pad_px"]
+        )
+        tracked = bool(pose.ok and not pose.stale)
+        corners = None
+        if tracked and target is not None and (plan is not None or accepted > 0):
+            corners = target_corners_px(pose.H, target, STUD_MM)
+        return dict(
+            type="frame",
+            t=round(pair.time_s, 3),
+            index=pair.top.index,
+            pose_ok=tracked,
+            markers=list(pose.markers),
+            state="judge" if judging else state,
+            hand=bool(hand),
+            hold=bool(halted),
+            hold_reason=review_reason or None,
+            step=min(accepted + 1, len(design["steps"])),
+            total=len(design["steps"]),
+            complete=accepted >= len(design["steps"]),
+            next=(
+                None
+                if target is None
+                else dict(
+                    block=target.block,
+                    layer=target.layer,
+                    x=target.x,
+                    y=target.y,
+                    rot=target.rot,
+                    corners_px=corners,
+                )
+            ),
+            last_verdict=last,
+        )
 
     controls = PreviewControls()
 
@@ -2109,7 +2222,9 @@ def main():
         )
 
         def compose(size):
-            normal = build_user_view(image, pair.side.image, **view_args, view_size=size)
+            normal = build_user_view(
+                image, None if pair.side is None else pair.side.image, **view_args, view_size=size
+            )
             dim = None
             if alt is not None:
                 # Only replace the TOP video panel; all UI elements are identical.
@@ -2135,16 +2250,18 @@ def main():
     try:
         with ExitStack() as stack:
             source = stack.enter_context(
-                PairedFileSource(top_path, side_path, a.side_offset, a.max_skew_ms)
+                frames
+                if frames is not None
+                else open_source(top_path, side_path, a.side_offset, a.max_skew_ms)
             )
             hand_conf = float(rt["hand_min_confidence"])
-            if a.parallel_hands:
+            if a.parallel_hands and side_path is not None:
                 detect_parallel = stack.enter_context(
                     parallel_hand_detectors(lambda st, m: HandDetector(st, m, hand_conf), a.model)
                 )
             else:
                 td = HandDetector(stack, a.model, hand_conf)
-                sd = HandDetector(stack, a.model, hand_conf)
+                sd = HandDetector(stack, a.model, hand_conf) if side_path is not None else None
             ff = stack.enter_context(
                 (out / "frame_votes.csv").open("w", encoding="utf-8", newline="")
             )
@@ -2189,11 +2306,16 @@ def main():
             for pair in perf.iterate(source):
                 n += 1
                 last_pair = pair
-                if pair.top.image.shape[1::-1] != tuple(
-                    top["resolution_wh"]
-                ) or pair.side.image.shape[1::-1] != tuple(side["resolution_wh"]):
+                if pair.top.image.shape[1::-1] != tuple(top["resolution_wh"]) or (
+                    pair.side is not None
+                    and pair.side.image.shape[1::-1] != tuple(side["resolution_wh"])
+                ):
                     raise ValueError("Calibration resolution mismatch")
-                if a.parallel_hands:
+                if pair.side is None:  # 트랙 2: 상단만
+                    with perf.measure("hand_top"):
+                        th, _ = td.detect(hand_frame(pair.top, a.hand_max_side))
+                    sh = 0
+                elif a.parallel_hands:
                     # Measure joint wall time once; avoid double-counting overlap.
                     with perf.measure("hand_pair_parallel"):
                         (th, _), (sh, _) = detect_parallel(
@@ -2206,7 +2328,8 @@ def main():
                     with perf.measure("hand_side"):
                         sh, _ = sd.detect(hand_frame(pair.side, a.hand_max_side))
                 with perf.measure("motion"):
-                    tm, sm = mt.update(pair.top.image), ms.update(pair.side.image)
+                    tm = mt.update(pair.top.image)
+                    sm = 0.0 if pair.side is None else ms.update(pair.side.image)
                 hand = bool(th or sh)
                 motion = tm is None or sm is None or max(tm, sm) >= float(rt["motion_ratio"])
                 r = gate.update(pair.time_s, hand, motion)
@@ -2214,9 +2337,9 @@ def main():
                 hw.writerow(
                     [
                         pair.top.index,
-                        pair.side.index,
+                        None if pair.side is None else pair.side.index,
                         pair.time_s,
-                        pair.side.time_s,
+                        None if pair.side is None else pair.side.time_s,
                         pair.skew_ms,
                         th,
                         sh,
@@ -2233,9 +2356,9 @@ def main():
                     ref = pair
                     initial_pair = dict(
                         top_index=pair.top.index,
-                        side_index=pair.side.index,
+                        side_index=None if pair.side is None else pair.side.index,
                         top_time_s=pair.top.time_s,
-                        side_time_s=pair.side.time_s,
+                        side_time_s=None if pair.side is None else pair.side.time_s,
                     )
                     snapshot = True
                 if pending is not None:
@@ -2273,6 +2396,8 @@ def main():
                     elif pending is None:
                         pending = StableWindow(pair.time_s, pair.top.index, **window_kw)
                         pending.feed(pair, not (hand or motion))
+                if on_event is not None:
+                    on_event(frame_event(pair, r.state, pending is not None, hand))
                 if n % 100 == 0:
                     print(f"PAIR {n}: {r.state} | simulated accepted {accepted}", flush=True)
                 if should_render(snapshot, a.preview, n, a.preview_stride):
@@ -2377,9 +2502,12 @@ def main():
                 use_head=rcfg["use_head"],
                 use_color=rcfg["use_color"],
                 use_area=rcfg["use_area"],
+                head_path=rcfg["head_path"].format(backbone=rcfg["backbone"]),
+                registry_path=rcfg["registry_path"].format(backbone=rcfg["backbone"]),
                 registered=registered,
             ),
             ar_mode=a.ar_mode,
+            device=a.device,
             config=str(cfgpath),
             calibration=str(calpath),
         )
