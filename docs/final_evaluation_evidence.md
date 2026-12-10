@@ -138,3 +138,59 @@ Railway deployment remains unverified.
 
 Do not report retrospective layer accuracy as
 independent full-system assembly accuracy.
+
+## 9. Latest Integration Verification
+
+This section supersedes the historical software status
+in Section 6.
+
+- Integrated dev: 175ed02
+- Integration branch: test/team-integration
+- Tested code commit: 5b8eea9
+- Full regression: 386 passed
+- Ruff undefined-name checks: PASS
+- WebSocket protocol tests: PASS with mocked inference
+- Localhost replay transport tests: PASS
+- Asset installation tests: PASS with synthetic files
+- Final capture plan: prepared, not executed
+
+### Runtime hand gate diagnostic
+
+| Metric | Settle | v4 |
+|---|---:|---:|
+| Eligible events | 39 | 39 |
+| Matched events | 30 | 36 |
+| Recall | 76.92% | 92.31% |
+| Missed events | 9 | 3 |
+| Unmatched requests | 1 | 1 |
+| Early requests | 0 | 0 |
+| Mean matched delay | 515.5 ms | 410.2 ms |
+
+Recall gain: +15.38 percentage points.
+
+This is a TOP-only diagnostic on existing test recordings.
+The matched event subsets differ between methods.
+It is not independent assembly accuracy or live latency.
+Runtime settle remains the default.
+
+### Reporting boundaries
+
+- Exp3: 118 reviewed selected pairs, 12 excluded.
+- Auto calibration: 118/118 overall.
+- Combined and auto calibration: both 82/82 retrospectively.
+- Independent blind Exp3 samples: zero.
+- Webcam development samples: 45/55 to 55/55.
+- Initializer stress: 809/884 successful.
+- Legacy replay: D01 1/5 and D02 1/6 accepted steps.
+- Final model replay: pending.
+- Independent full assembly evaluation: pending.
+- Actual dual-camera live validation: pending.
+- Linux container and Railway deployment: pending.
+
+Software test counts are not model accuracy measurements.
+
+Evidence:
+- results/exp1/runtime_gate_comparison/aggregate.csv
+- results/exp3_layer/step_layer_summary.csv
+- docs/evaluation/final_session_plan.csv
+- docs/evaluation/final_capture_checklist.md

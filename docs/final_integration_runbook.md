@@ -134,3 +134,49 @@ Push and merge only after team agreement.
 - Demo recording
 - Railway HTTP and WebSocket verification
 - Updated report, presentation and Notion
+
+## 11. Final meeting execution order
+
+1. Agree on the final integration branch and freeze assets.
+2. Install final assets using dry-run before apply.
+3. Run the full regression suite.
+4. Inspect and execute D01/D02 webcam replay.
+5. Connect and measure physical TOP/SIDE cameras.
+6. Run the integrated live launcher in check-only mode.
+7. Execute required independent assembly sessions.
+8. Review GT, predictions and final physical completion.
+9. Verify local phone server and actual WebSocket inference.
+10. Validate Linux container and Railway deployment.
+11. Update report, presentation and submission evidence.
+
+Required capture plan:
+- docs/evaluation/final_session_plan.csv
+- docs/evaluation/final_capture_checklist.md
+
+Four required sessions contain 27 planned events:
+22 correct placements and five intentional errors.
+D03 is optional and adds eight planned events.
+
+Planned events are not collected ground truth.
+Confirm physical feasibility before capture.
+Record additional removals and retries separately.
+
+Runtime settle remains the default.
+Use v4 as a separate validation candidate.
+
+Replay client timeout options:
+- --ready-timeout
+- --done-timeout
+- --send-timeout
+
+Client logs are preserved on failures and timeouts.
+
+For confirmed independent GT:
+
+    python scripts/evaluate_assembly_e2e.py --help
+
+The evaluator matches the first eligible request per event.
+Review subsequent requests and incorrect advances separately.
+Independent final physical completion requires separate review.
+
+Do not treat successful execution as successful assembly.

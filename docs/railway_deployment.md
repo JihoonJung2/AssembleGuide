@@ -171,3 +171,37 @@ For asset presence verification:
 
 This package is a deployment candidate, not a verified
 production deployment.
+
+## Latest Integration Verification
+
+Tested code commit: 5b8eea9
+Full regression: 386 passed.
+
+Verified locally:
+- HTTP health and API endpoints.
+- WebSocket session and ready messages.
+- JPEG decoding and frame delivery.
+- Mock verdict and done messages.
+- Invalid JPEG and aspect-ratio handling.
+- Worker error and disconnect handling.
+- Localhost replay transport.
+- Replay timeout and failure log preservation.
+- Registration metadata and image-path preflight.
+- Synthetic asset installation and conflict protection.
+
+Not verified:
+- Actual recognition model inference over WebSocket.
+- Actual mobile UI integration.
+- Final phone registry compatibility.
+- Linux dependency installation.
+- Docker image build and runtime memory usage.
+- Remote asset provisioning.
+- Railway deployment and HTTPS/WSS connectivity.
+
+The local Windows environment has no Docker Desktop.
+WSL is not operational in the inspected environment.
+The deployment package remains a candidate.
+
+Use a team-approved Linux or Docker-capable environment
+for container validation. Do not expose an unauthenticated
+service publicly.
