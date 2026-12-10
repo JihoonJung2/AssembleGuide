@@ -14,6 +14,8 @@
 - 프레임 결과의 "confirmable": true 면 '맞음' 버튼을 보여준다. 누르면 텍스트 {"type": "confirm"} →
   보류 중인 단계를 정답으로 넘기고 verdict(action="operator_confirm") 이 온다. 블록 종류만 헷갈린 보류에서만 열림
   (위치·회전·층은 맞음). 시스템 판정이 아니라 작업자 개입으로 기록된다 (실험 4 '도움 요청 수'로 셈).
+- 프레임 결과의 "skippable": true 면 '넘어가기' 버튼을 보여준다. 누르면 텍스트 {"type": "skip"} →
+  보류 중인 단계를 정답 처리 없이 넘기고 verdict(action="operator_skip") 이 온다 (오류 확인 후 계속 조립).
 - 텍스트 {"type": "end"} 를 보내면 마무리하고 {"type": "done", "output": 결과 폴더} 를 받는다.
 
 시험: scripts/ws_replay.py (D2 상단 영상을 폰처럼 초당 N장 보내 결과 저장).
@@ -52,6 +54,7 @@ class QueueSource:
         self.t0 = None
         self.received = 0
         self._confirm = threading.Event()
+        self._skip = threading.Event()
 
     def confirm(self) -> None:
         """작업자 '맞음' 버튼 (앱 루프가 다음 프레임에서 take_confirm 으로 가져감)."""
@@ -61,6 +64,16 @@ class QueueSource:
         """눌린 적 있으면 True 를 한 번 돌려주고 지움."""
         hit = self._confirm.is_set()
         self._confirm.clear()
+        return hit
+
+    def skip(self) -> None:
+        """작업자 '넘어가기' 버튼 (앱 루프가 다음 프레임에서 take_skip 으로 가져감)."""
+        self._skip.set()
+
+    def take_skip(self) -> bool:
+        """눌린 적 있으면 True 를 한 번 돌려주고 지움."""
+        hit = self._skip.is_set()
+        self._skip.clear()
         return hit
 
     def push(self, image: np.ndarray, t: float | None = None) -> None:
@@ -227,6 +240,8 @@ async def ws_frames(ws: WebSocket, design: str = "D01", device: str = "phone"):
                     source.end()
                 elif kind == "confirm":
                     source.confirm()
+                elif kind == "skip":
+                    source.skip()
         await send_task
     except WebSocketDisconnect:
         pass

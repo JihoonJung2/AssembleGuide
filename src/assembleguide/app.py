@@ -780,6 +780,7 @@ def build_user_view(
     view_size=(VIEW_W, VIEW_H),
     design_id="D01",
     confirmable=False,
+    skippable=False,
 ):
     """Display only; never mutates inference frames or decisions."""
     import numpy as np
@@ -962,6 +963,8 @@ def build_user_view(
                 )
             )
         )
+        if skippable and not confirmable:
+            hint += " S: skip step."
         tint = red if kind == "wrong" else amber
     elif not tracked:
         heading = "BOARD NOT TRACKED"
@@ -1017,6 +1020,7 @@ class PreviewControls:
         self.restart = False
         self.stop = False
         self.confirm_requested = False  # 작업자 '맞음' 확인 (c 키, 트러블슈팅 38)
+        self.skip_requested = False  # 작업자 '넘어가기' (s 키, 트러블슈팅 40)
         self.canvas = None
         self.alternate = None
         self.kind = None
@@ -1064,6 +1068,8 @@ class PreviewControls:
             self.stop = True
         elif key == "confirm":
             self.confirm_requested = True
+        elif key == "skip":
+            self.skip_requested = True
         elif key == "blink":
             self.blink = not self.blink
 
@@ -1125,6 +1131,8 @@ class PreviewControls:
                 self.action("blink")
             elif key in (ord("c"), ord("C")):
                 self.action("confirm")
+            elif key in (ord("s"), ord("S")):
+                self.action("skip")
             try:
                 if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                     self.stop = True
@@ -1564,6 +1572,17 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         help="Manually verified first paired frame is empty",
     )
     p.add_argument("--preview", action="store_true")
+    p.add_argument(
+        "--auto-confirm",
+        action="store_true",
+        help="평가용: '맞음' 버튼이 열리면 작업자가 바로 누른 것으로 침 (operator_confirm 로 기록)",
+    )
+    p.add_argument(
+        "--auto-skip",
+        action="store_true",
+        help="평가용: 오류 판정(WRONG_*·MULTIPLE_ERRORS), 같은 단계 보류 2번, 앞 단계 미확정 보류에서 "
+        "작업자가 '넘어가기'를 누른 것으로 침",
+    )
     # 교수 멘토링(11/2): AR 은 2D 오버레이로 충분 → 기본 2d. 3d 는 높이 반영 윤곽(임시 보정값 사용)
     p.add_argument("--ar-mode", choices=["2d", "3d"], default="2d")
     p.add_argument("--upload", action="store_true")
@@ -1975,6 +1994,9 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
     # 작업자 확인 버튼: 직전 보류가 '블록 종류만' 갈린 경우에만 열림 (위치·회전·층은 맞음)
     confirm_on = bool(rt.get("operator_confirm", False))
     confirm_ctx = None
+    # 넘어가기 버튼: 보류 중인 단계를 시스템 정답 없이 넘김 (오류 확인 후 계속 조립, skip 으로 기록)
+    skip_on = bool(rt.get("operator_skip", False))
+    skip_ctx = None
     last_pair = None
     hg = rt["hand_gate"]
     gate = HandGate(
@@ -2045,7 +2067,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         save_receipt()
 
     def finish(win, why, decision_pair, fw, vw, ff, vf):
-        nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx
+        nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx, skip_ctx
         confirm_ctx = None
         before = accepted + 1
         ref_before = ref.top.index
@@ -2121,6 +2143,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             accepted += 1
             halted = False
             review_reason = ""
+            skip_ctx = None
         elif action == "keep_reference_no_change":
             halted = False
             review_reason = ""
@@ -2129,14 +2152,23 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             review_reason = ";".join(guards) or (
                 "previous_step_unconfirmed" if cascade else v.status
             )
+            if skip_on and not interrupted and not cascade and pairs:
+                # 넘길 때 기준 영상 = 이 단계 블록이 놓인 뒤 (다음 단계 블록이 섞이기 전) 마지막 장면
+                skip_ctx = dict(
+                    pair=pairs[-1],
+                    proposal=proposal or plan or default_plan,
+                    verdict=v.status,
+                )
         if confirm_on and action == "hold_and_retry" and not interrupted and not guards:
             # 블록 종류만 기대값으로 바꿔도 다수결 CORRECT 면 = 위치·회전·층은 맞고 종류만 헷갈림
             alt = [
-                verify_frame(
-                    e, replace(o, brick_id=e.brick_id, confidence=1.0), min_confidence=min_conf
+                (
+                    verify_frame(
+                        e, replace(o, brick_id=e.brick_id, confidence=1.0), min_confidence=min_conf
+                    )
+                    if o.brick_id is not None
+                    else Verdict("UNKNOWN")
                 )
-                if o.brick_id is not None
-                else Verdict("UNKNOWN")
                 for o in obs
             ]
             ok = [i for i, d in enumerate(alt) if d.status == "CORRECT"]
@@ -2206,7 +2238,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
     def operator_confirm(pair, vw, vf):
         """작업자가 '맞음'을 눌러 보류 중인 단계를 정답으로 넘김. 시스템 판정이 아니라 개입으로 기록."""
         nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx
-        ctx, confirm_ctx = confirm_ctx, None
+        nonlocal skip_ctx
+        ctx, confirm_ctx, skip_ctx = confirm_ctx, None, None
         before, ref_before = accepted + 1, ref.top.index
         ref, plan = ctx["pair"], ctx["proposal"]
         accepted += 1
@@ -2235,6 +2268,50 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         if on_event is not None:
             on_event(dict(type="verdict", **result))
         print(f"REQ {rid} STEP {before}: OPERATOR_CONFIRM | ref {ref_before}->{ref.top.index}")
+
+    def operator_skip(pair, vw, vf):
+        """작업자가 '넘어가기'를 눌러 보류 중인 단계를 넘김. 정답 처리가 아니라 skip 으로 기록."""
+        nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx, skip_ctx
+        ctx, skip_ctx, confirm_ctx = skip_ctx, None, None
+        before, ref_before = accepted + 1, ref.top.index
+        ref, plan = ctx["pair"], ctx["proposal"]
+        accepted += 1
+        halted, review_reason, last = False, "", "OPERATOR_SKIP"
+        result = dict(
+            request_id=rid,
+            step_before=before,
+            step_after=accepted + 1 if accepted < len(design["steps"]) else "complete",
+            reference_top_before=ref_before,
+            reference_top_after=ref.top.index,
+            request_time_s=pair.time_s,
+            decision_video_time_s=pair.time_s,
+            samples=0,
+            votes=0,
+            verdict="OPERATOR_SKIP",
+            errors="",
+            details=f"operator skipped; last verdict {ctx['verdict']}",
+            window_stop="",
+            guard_review="",
+            action="operator_skip",
+            assembly_verdict="pending",
+        )
+        vw.writerow(result)
+        vf.flush()
+        results.append(result)
+        if on_event is not None:
+            on_event(dict(type="verdict", **result))
+        print(f"REQ {rid} STEP {before}: OPERATOR_SKIP | ref {ref_before}->{ref.top.index}")
+
+    def skip_requested():
+        """서버(QueueSource.take_skip)·미리보기(s 키) 중 하나라도 눌렸으면 True (한 번 쓰면 지움)."""
+        hit = False
+        take = getattr(source, "take_skip", None)
+        if take is not None:
+            hit = bool(take()) or hit
+        if controls.skip_requested:
+            controls.skip_requested = False
+            hit = True
+        return hit
 
     def confirm_requested():
         """서버(QueueSource.take_confirm)·미리보기(c 키) 중 하나라도 눌렸으면 True (한 번 쓰면 지움)."""
@@ -2285,6 +2362,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             ),
             last_verdict=last,
             confirmable=confirm_ctx is not None,
+            skippable=skip_ctx is not None,
         )
 
     controls = PreviewControls()
@@ -2376,6 +2454,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             fps=fps,
             design_id=design_id,
             confirmable=confirm_ctx is not None,
+            skippable=skip_ctx is not None,
         )
 
         def compose(size):
@@ -2491,6 +2570,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                 motion = tm is None or sm is None or max(tm, sm) >= float(rt["motion_ratio"])
                 if confirm_requested() and confirm_ctx is not None and pending is None:
                     operator_confirm(pair, vw, vf)
+                if skip_requested() and skip_ctx is not None and pending is None:
+                    operator_skip(pair, vw, vf)
                 r = gate.update(pair.time_s, hand, motion)
                 snapshot = False
                 hw.writerow(
@@ -2524,6 +2605,22 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                     why = pending.feed(pair, not (hand or motion), r.request)
                     if why is not None:
                         finish(pending, why, pair, fw, vw, ff, vf)
+                        if a.auto_confirm and confirm_ctx is not None:
+                            operator_confirm(pair, vw, vf)
+                        elif a.auto_skip and skip_ctx is not None:
+                            cascade = review_reason == "previous_step_unconfirmed"
+                            holds = sum(
+                                r["step_before"] == accepted + 1
+                                and r["action"] == "hold_and_retry"
+                                and r["window_stop"] == "sample_limit"
+                                for r in results
+                            )
+                            definite = last.startswith("WRONG") or last == "MULTIPLE_ERRORS"
+                            if cascade or (halted and (definite or holds >= 2)):
+                                operator_skip(pair, vw, vf)
+                                if cascade and accepted < len(design["steps"]):
+                                    # 다음 단계 블록이 이미 놓인 창 → 넘긴 뒤 같은 창을 다음 단계로 다시 판정
+                                    finish(pending, why, pair, fw, vw, ff, vf)
                         pending = None
                         snapshot = True
                 if r.request:
@@ -2613,6 +2710,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             processed_pairs=n,
             requests=rid,
             simulated_accepted_steps=accepted,
+            operator_confirms=sum(r["action"] == "operator_confirm" for r in results),
+            operator_skips=sum(r["action"] == "operator_skip" for r in results),
             total_steps=len(design["steps"]),
             counts=dict(Counter(r["verdict"] for r in results)),
             held_on_unaccepted_change=halted,

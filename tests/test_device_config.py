@@ -71,6 +71,9 @@ def test_queue_source_confirm_is_taken_once():
     assert q.take_confirm() is False
     q.confirm()
     assert q.take_confirm() is True and q.take_confirm() is False
+    q.skip()
+    assert q.take_confirm() is False
+    assert q.take_skip() is True and q.take_skip() is False
 
 
 def test_hand_gate_motion_arming():

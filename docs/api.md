@@ -52,6 +52,7 @@ ws://<host>:8000/ws/frames?design=D01&device=phone
  │── JPEG ... ──────────────────────────────▶│
  │◀──────────────── {"type":"verdict"} ──────│  판정할 때마다 (블록 놓고 손 뺀 뒤)
  │── {"type":"confirm"} (선택) ─────────────▶│  '맞음' 버튼
+ │── {"type":"skip"} (선택) ────────────────▶│  '넘어가기' 버튼
  │── {"type":"end"} ────────────────────────▶│  끝낼 때
  │◀──────────────── {"type":"done"} ─────────│  서버가 연결을 닫음
 ```
@@ -65,6 +66,7 @@ ws://<host>:8000/ws/frames?design=D01&device=phone
 | --- | --- | --- |
 | 사진 | **binary**, JPEG 한 장 | 메시지 하나 = 사진 한 장 |
 | `{"type": "confirm"}` | text (JSON) | '맞음' 버튼. `confirmable` 이 true 일 때만 효과 있음 (아니면 무시) |
+| `{"type": "skip"}` | text (JSON) | '넘어가기' 버튼. `skippable` 이 true 일 때만 효과 있음 (아니면 무시) |
 | `{"type": "end"}` | text (JSON) | 조립 끝. 진행 중인 판정을 마무리하고 `done` 을 보냄 |
 
 **사진 규칙**
@@ -115,10 +117,11 @@ ws://<host>:8000/ws/frames?design=D01&device=phone
 | `next.corners_px` | 다음 위치 사각형 꼭짓점 4개 **[x, y] 서버 해상도(1080×1920) 픽셀**. 판을 못 찾았거나 첫 블록이 아직 안 놓였으면 `null` | 사각형 그리기 (아래 주의) |
 | `last_verdict` | 마지막 판정 (`START` = 아직 없음) | 초록/빨강 |
 | `confirmable` | '맞음' 버튼을 열지 | true 면 버튼 보이기 |
+| `skippable` | '넘어가기' 버튼을 열지 (보류 중인 단계가 있음) | true 면 버튼 보이기 |
 
 **`corners_px` 주의**
 - 서버 해상도 기준이라 화면 크기에 맞게 비율을 곱한다: `x_화면 = x × (화면 폭 / 1080)`, `y_화면 = y × (화면 높이 / 1920)`.
-- 그 사진 기준 위치라 지연(약 0.3초)만큼 늦게 따라온다. 폰을 크게 움직이면 잠깐 어긋남.
+- 그 사진 기준 위치라 지연(약 0.2초)만큼 늦게 따라온다. 폰을 크게 움직이면 잠깐 어긋남.
 - 첫 블록(1단계)은 "판 위 아무 데나"라서 위치 사각형이 없음(`null`) → 블록 이름만 보여주기.
 
 #### `verdict` — 판정할 때마다 (블록 놓고 손 뺀 뒤)
@@ -136,7 +139,7 @@ ws://<host>:8000/ws/frames?design=D01&device=phone
 | `step_before` → `step_after` | 판정한 단계 → 다음 단계 (같으면 안 넘어감, 다 끝나면 `"complete"`) |
 | `verdict` | 아래 표 |
 | `errors` | 틀린 항목들 `;` 로 연결 (`WRONG_BLOCK;WRONG_POSITION`) |
-| `action` | `simulated_accept` 정답이라 넘어감 / `hold_and_retry` 보류, 다시 놓기 / `keep_reference_no_change` 바뀐 게 없음 / `operator_confirm` '맞음' 버튼으로 넘어감 |
+| `action` | `simulated_accept` 정답이라 넘어감 / `hold_and_retry` 보류, 다시 놓기 / `keep_reference_no_change` 바뀐 게 없음 / `operator_confirm` '맞음' 버튼으로 넘어감 / `operator_skip` '넘어가기' 버튼으로 넘어감 (정답 처리 아님) |
 | `operator_confirmable` | 이 판정 뒤 '맞음' 버튼이 열렸는지 |
 | `votes` / `samples` | 다수결 표 / 본 사진 수 (폰은 3장 중 2표 이상) |
 | 나머지 | 디버그·실험 기록용 (화면엔 안 써도 됨) |
@@ -177,6 +180,13 @@ ws://<host>:8000/ws/frames?design=D01&device=phone
 - 누르면 `{"type": "confirm"}` → 다음 사진 처리 때 `verdict: "OPERATOR_CONFIRM"`, `action: "operator_confirm"` 이 오고 다음 단계로.
 - 실험 기록에서는 시스템 판정이 아니라 작업자 개입으로 따로 센다(실험 4 "도움 요청 수").
 
+### 1-5b. '넘어가기' 버튼
+
+- 판정이 보류된 채 막혔을 때 작업자가 그 단계를 넘기고 다음 단계로 가는 버튼. 오류를 확인하고 그대로 계속 조립하거나, 시스템이 계속 판정을 못 할 때 쓴다.
+- `frame.skippable` 이 true 일 때만 보이기 (손이 판 위에 없는 상태에서 보류가 한 번 이상 나온 뒤). `confirmable` 이 같이 true 면 '맞음'을 먼저 보여 준다.
+- 누르면 `{"type": "skip"}` → `verdict: "OPERATOR_SKIP"`, `action: "operator_skip"`. 넘긴 단계는 정답이 아니라 **넘김**으로 기록되고, 결과 요약 `operator_skips` 로 센다.
+- 넘긴 뒤 기준 영상 = 그 단계 블록이 놓인 마지막 장면. 다음 단계는 이 장면 기준으로 판정.
+
 ### 1-6. 최소 예시 (폰 브라우저 JavaScript)
 
 ```javascript
@@ -200,6 +210,7 @@ setInterval(() => {                                // 초당 10장
 }, 100);
 
 confirmButton.onclick = () => ws.send(JSON.stringify({type: "confirm"}));
+skipButton.onclick = () => ws.send(JSON.stringify({type: "skip"}));
 endButton.onclick = () => ws.send(JSON.stringify({type: "end"}));
 ```
 
@@ -209,9 +220,9 @@ endButton.onclick = () => ws.send(JSON.stringify({type: "end"}));
 
 | | 값 |
 | --- | --- |
-| 백본 | DINOv2 (12/10 ResNet18 에서 변경, 트러블슈팅 39) |
-| 왕복 지연 (사진 보냄 → frame 받음) | 중앙 0.30초, 90% 0.54초 |
-| 판정 중 | 사진 3장 관찰, 약 1.6초 동안 frame 이 뜸해짐 (버리는 사진 늘어남, 217장 중 81장) |
+| 백본 | ResNet18 (트랙 1·2 공통) |
+| 왕복 지연 (사진 보냄 → frame 받음) | 중앙 0.16초, 90% 0.33초 |
+| 판정 중 | 사진 3장 관찰, 약 1.3초 동안 frame 이 뜸해짐 (버리는 사진 늘어남, 217장 중 59장) |
 | 서버 메모리 | 약 0.5~0.6 GB |
 
 ---
