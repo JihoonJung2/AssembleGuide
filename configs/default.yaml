@@ -200,6 +200,17 @@ recog:
       glare_radius: [0.15, 0.45]
       glare_strength: [0.3, 0.7]
       jpeg_quality: [40, 95]
+    # 배경 증강 (12/10, README 7.10, 트러블슈팅 42): 앱 크롭 여백에 옆 블록(옆 붙임)·아래 블록 윗면(2층)이 들어오면
+    # 등록 사진(초록 판 위 혼자)과 장면이 달라 점수가 무너짐 → 블록은 그대로, 여백만 다른 학습 크롭의 블록 윗면으로 바꾼 사본.
+    # 재료도 기존 6종 학습용 놓기에서만 (새 블록 안 씀). 값은 원리로 정함 (2층 = 카메라에 19.2 mm 가까움 → 약 1.07~1.15배)
+    augment_context:
+      copies: 4
+      p_stack: 0.4               # 2층 흉내 비율 (나머지는 옆 블록 흉내)
+      stack_scale: [1.0, 1.15]
+      sides: [1, 2]              # 옆 블록이 붙는 면 수
+      plate_hue: [35, 85]        # recog.color.ignore_hue 와 같음
+      sat_min: 80
+      val_min: 50
     # 트랙 1(웹캠 작업장) 헤드: 폰 D1 + Kaggle strict 20종 + 웹캠 기존 6종 섞어 학습 (webcam_head.py, README 7.9).
     # 웹캠 크롭 = d1_fixed(R2x2·B2x2) + d1_fixed_base(나머지 4종). 새 블록(R2x2S·B2x2S)은 학습에 절대 안 넣음.
     webcam_mix:

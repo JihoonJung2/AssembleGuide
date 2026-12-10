@@ -41,7 +41,7 @@ from d1_head import embed_views, make_trials, split_placements
 
 from assembleguide.common.design import load_blocks
 from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
-from assembleguide.recog.augment import augment_copies
+from assembleguide.recog.augment import augment_copies, context_copies
 from assembleguide.recog.backbone import BACKBONES, load_backbone
 from assembleguide.recog.head import EmbeddingHead, prototypical_loss, save_head
 from assembleguide.recog.recognizer import CropFeatures, Recognizer
@@ -67,9 +67,10 @@ def parse_args() -> argparse.Namespace:
         nargs="?",
         const="strong",
         default=None,
-        choices=["strong", "mild"],
+        choices=["strong", "mild", "context"],
         help="환경 차이 증강: 학습 크롭마다 망가뜨린 사본 추가."
-        " strong(값 없이 --augment) = 설정 head_train.augment, mild = head_train.augment_mild",
+        " strong(값 없이 --augment) = 설정 head_train.augment, mild = head_train.augment_mild,"
+        " context = 배경 증강 head_train.augment_context (여백에 옆 블록·2층 윗면, README 7.10)",
     )
     p.add_argument(
         "--extra-d1",
@@ -306,7 +307,7 @@ def main() -> None:
         args.device = "cuda" if torch.cuda.is_available() else "cpu"
     dev = args.device
     tag = (
-        {None: "", "strong": "aug_", "mild": "augmild_"}[args.augment]
+        {None: "", "strong": "aug_", "mild": "augmild_", "context": "augctx_"}[args.augment]
         + ("web_" if args.extra_d1 else "")
         + f"s{args.train_seed}_{stamp}"
     )
@@ -394,9 +395,14 @@ def main() -> None:
         if (
             args.augment
         ):  # 사본은 원본과 같은 놓기·블록 → 판에서 등록·문제가 다른 놓기로 나뉘는 규칙 유지
-            acfg = hp["augment" if args.augment == "strong" else "augment_mild"]
+            acfg = hp[
+                {"strong": "augment", "mild": "augment_mild", "context": "augment_context"}[
+                    args.augment
+                ]
+            ]
             t0 = time.perf_counter()
-            copies = augment_copies(crops_train, acfg["copies"], acfg, args.seed)
+            make = context_copies if args.augment == "context" else augment_copies
+            copies = make(crops_train, acfg["copies"], acfg, args.seed)
             aug = [embed_views(model, c, hp["views"], base["img_size"]) for c in copies]
             d1_all = {
                 "emb": torch.cat([train_emb, *aug]),
