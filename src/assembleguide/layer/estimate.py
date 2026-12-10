@@ -25,11 +25,21 @@ class LayerConfig:
     shadow_sat_tol: int = 25
     base_x: float = 0.0
     base_y_slope: float = 0.0
+    fallback_min_area_px: int | None = None
 
     @classmethod
     def from_config(cls, side_cal: dict, layer_cfg: dict | None = None) -> LayerConfig:
         """보정 파일의 side 섹션 + default.yaml 의 layer 섹션 → LayerConfig."""
         layer_cfg = layer_cfg or {}
+
+        fallback_area = layer_cfg.get(
+            "fallback_min_area_px",
+            cls.fallback_min_area_px,
+        )
+
+        if fallback_area is not None:
+            fallback_area = int(fallback_area)
+
         return cls(
             base_y=float(side_cal["base_y"]),
             px_per_mm=float(side_cal["px_per_mm"]),
@@ -39,6 +49,22 @@ class LayerConfig:
             min_area_px=int(layer_cfg.get("min_area_px", cls.min_area_px)),
             kernel_px=int(layer_cfg.get("kernel_px", cls.kernel_px)),
             min_height_mm=layer_cfg.get("min_height_mm", cls.min_height_mm),
+            use_color_filter=layer_cfg.get(
+                "use_color_filter", cls.use_color_filter
+            ),
+            sat_min=int(layer_cfg.get("sat_min", cls.sat_min)),
+            val_min=int(layer_cfg.get("val_min", cls.val_min)),
+            shadow_hue_tol=int(
+                layer_cfg.get("shadow_hue_tol", cls.shadow_hue_tol)
+            ),
+            shadow_sat_tol=int(
+                layer_cfg.get("shadow_sat_tol", cls.shadow_sat_tol)
+            ),
+            base_x=float(side_cal.get("base_x", cls.base_x)),
+            base_y_slope=float(
+                side_cal.get("base_y_slope", cls.base_y_slope)
+            ),
+            fallback_min_area_px=fallback_area,
         )
 
 
@@ -79,6 +105,13 @@ def estimate_layer(
 
     if cfg.px_per_mm <= 0:
         raise ValueError("Invalid pixel scale")
+
+    if cfg.fallback_min_area_px is not None:
+
+        if not (
+            0 < cfg.fallback_min_area_px < cfg.min_area_px
+        ):
+            raise ValueError("Invalid fallback minimum area")
 
     if ref_frame.shape != cur_frame.shape:
         raise ValueError("Frame sizes must match")
@@ -174,8 +207,20 @@ def estimate_layer(
 
     area = stats[index, cv2.CC_STAT_AREA]
 
+    fallback_used = False
+
     if area < cfg.min_area_px:
-        return LayerResult(None, None, None, "small_region")
+
+        if (
+            cfg.fallback_min_area_px is None
+            or not cfg.use_color_filter
+            or area < cfg.fallback_min_area_px
+        ):
+            return LayerResult(
+                None, None, None, "small_region"
+            )
+
+        fallback_used = True
 
     x, y, w, h = map(int, stats[index, :4])
 
@@ -183,6 +228,11 @@ def estimate_layer(
     height_mm = (local_base_y - y) / cfg.px_per_mm
 
     layer = classify_height(height_mm, cfg)
+
+    if fallback_used and layer is None:
+        return LayerResult(
+            None, None, None, "small_region"
+        )
 
     if layer is None:
         reason = "uncertain_height"

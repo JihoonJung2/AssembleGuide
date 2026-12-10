@@ -1,0 +1,13 @@
+﻿session_id,split,evaluation_split,step,ref_time,cur_time,expected_layer,design_layer,valid,note,label_source
+D01_P2_04,test,holdout_candidate,1,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s
+D01_P2_04,test,holdout_candidate,2,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s
+D01_P2_04,test,holdout_candidate,3,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s
+D01_P2_04,test,holdout_candidate,4,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s
+D01_P2_04,test,holdout_candidate,5,,,,1,0,fast sequence; no verified clean isolated pair at 1s,side_contact_sheet_1s
+D01_P3_02,test,holdout_candidate,2,,,,1,0,no clean intermediate frame,side_contact_sheet_1s
+D01_P3_02,test,holdout_candidate,3,,,,1,0,no clean intermediate frame,side_contact_sheet_1s
+D02_P2_01,tune,development,4,,,,2,0,hand at 16s,side_contact_sheet_1s
+D02_P2_01,tune,development,5,,,,2,0,no clean reference,side_contact_sheet_1s
+D02_P2_04,test,holdout_candidate,4,,,,2,0,no clean intermediate frame,side_contact_sheet_1s
+D02_P2_04,test,holdout_candidate,5,,,,2,0,no clean reference,side_contact_sheet_1s
+D02_P3_04,test,holdout_candidate,2,3,10,1,1,0,net change includes retry; excluded from primary,side_contact_sheet_1s

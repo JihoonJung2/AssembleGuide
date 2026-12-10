@@ -401,3 +401,64 @@ def test_position_correction_recovers_layer1():
     assert before.layer is None
     assert after.layer == 1
     assert after.height_mm == pytest.approx(19.2)
+
+
+def test_from_config_extended_parameters():
+    from assembleguide.layer.estimate import LayerConfig
+
+    side = {
+        "base_y": 389.0,
+        "px_per_mm": 2.43,
+        "block_height_mm": 19.2,
+        "tolerance_mm": 6.0,
+        "base_x": 660.0,
+        "base_y_slope": 0.05,
+    }
+
+    settings = {
+        "diff_thresh": 30,
+        "min_area_px": 120,
+        "kernel_px": 5,
+        "min_height_mm": 6.0,
+        "use_color_filter": True,
+        "sat_min": 80,
+        "val_min": 60,
+        "shadow_hue_tol": 7,
+        "shadow_sat_tol": 30,
+    }
+
+    cfg = LayerConfig.from_config(side, settings)
+
+    assert cfg.base_y == 389.0
+    assert cfg.px_per_mm == 2.43
+    assert cfg.block_height_mm == 19.2
+    assert cfg.tolerance_mm == 6.0
+    assert cfg.diff_thresh == 30
+    assert cfg.min_area_px == 120
+    assert cfg.kernel_px == 5
+    assert cfg.min_height_mm == 6.0
+    assert cfg.use_color_filter is True
+    assert cfg.sat_min == 80
+    assert cfg.val_min == 60
+    assert cfg.shadow_hue_tol == 7
+    assert cfg.shadow_sat_tol == 30
+    assert cfg.base_x == 660.0
+    assert cfg.base_y_slope == 0.05
+
+
+def test_from_config_preserves_legacy_defaults():
+    from assembleguide.layer.estimate import LayerConfig
+
+    side = {
+        "base_y": 470.0,
+        "px_per_mm": 3.4,
+        "block_height_mm": 19.2,
+        "tolerance_mm": 6.0,
+    }
+
+    cfg = LayerConfig.from_config(side)
+
+    assert cfg == LayerConfig(
+        base_y=470.0,
+        px_per_mm=3.4,
+    )
