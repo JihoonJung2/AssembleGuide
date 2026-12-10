@@ -15,8 +15,10 @@ device:
     frames: all
 
 recog:
-  # 폰 D1 5장 등록 8종 93.7% (DINOv2 95.4% 대비 −1.7%p, 약 2.7배 빠름). 웹캠 섞은 헤드는 폰에서 −3.8%p (README 7.9)
-  backbone: resnet18
+  # 12/10 ResNet18 → DINOv2 (트러블슈팅 39). 깨끗한 D1 사진에선 ResNet18 93.7% vs DINOv2 95.4% 로 비슷했지만,
+  # 실제 앱 크롭(여백 8 mm 에 옆 블록이 같이 찍힘, D2 조정용 6세션 63장)에선 84.1% vs 100%, B2x2 0/10 vs 10/10.
+  # 스트림 판정 1번 약 1.3 s → 1.6 s, 왕복 지연 중앙 0.16 → 0.30 s. 트랙 1(웹캠)은 ResNet18 유지
+  backbone: dinov2_vits14
   head_path: runs/heads/{backbone}_joint_strict_s0_261204_0737.pt
   registry_path: data/registry/base6_{backbone}_phone.npz
 
