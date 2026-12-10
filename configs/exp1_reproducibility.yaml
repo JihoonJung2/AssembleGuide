@@ -9,7 +9,7 @@ experiment:
   hardware: "Apple MacBook Air M1"
 
 dataset:
-  manifest: "splits/d2_sessions.csv"
+  manifest: "splits/exp1_d2_sessions.csv"
   video_directory: "~/Downloads/AssembleGuide_D2/d2_top"
   total_sessions: 24
   splits:
