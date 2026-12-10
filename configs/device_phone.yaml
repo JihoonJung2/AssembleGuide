@@ -28,6 +28,15 @@ layer:
 realtime:
   hand_gate:
     max_gap_s: 0.35          # 프레임이 이보다 벌어지면 손 게이트 리셋 (간격 0.1 s × 3 + 여유)
+    # 위에서 본 손을 MediaPipe 가 자주 놓침(측면 카메라 대신 잡아줄 게 없음) → 움직임 연속 3프레임이면 무장.
+    # 잘못 무장해도 변화 없음 판정(keep_reference_no_change)으로 끝나 해는 적음 (트러블슈팅 36)
+    motion_arm_frames: 3
   window:
-    duration_s: 0.8          # 판정 프레임 judge_frames(5)장을 모을 시간: 10fps 면 최소 0.4 s → 두 배 여유
+    duration_s: 0.8          # 판정 프레임 judge_frames장을 모을 시간: 10fps 면 최소 0.3 s → 두 배 이상 여유
     gap_s: 0.35
+  min_agreeing_frames: 2     # judge_frames 3 의 과반
+
+# 판정 1프레임 ≈ 1 s (1080×1920 CPU) → 5프레임이면 판정 동안 약 5 s 스트림 프레임이 버려져 다음 단계를 놓침
+# (트러블슈팅 37). 3프레임 과반으로 줄임. 다수결 자체는 유지
+judge:
+  judge_frames: 3

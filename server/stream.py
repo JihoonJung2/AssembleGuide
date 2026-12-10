@@ -5,11 +5,15 @@
 
 판정 코드는 트랙 1 앱(assembleguide.app.main)을 그대로 쓴다: 영상 파일 대신 QueueSource 를 frames 로 꽂는다.
 서버가 느리면 밀린 프레임은 버리고 최신 프레임만 처리한다 (폰은 답을 기다리지 않고 계속 보내도 됨).
+메시지 형식 전체: docs/api.md (바꾸면 같이 고친다).
 
 보내는 쪽 규칙 (폰 화면 담당):
 - 연결하면 {"type": "session"} → 모델을 불러온 뒤 {"type": "ready"}. **ready 를 받은 뒤부터** 프레임을 보낸다
   (그 전 프레임은 버려짐). ready 직후 첫 프레임은 판 위가 비어 있고 손이 없어야 한다 (빈 판 기준 영상).
 - 마커 4개가 보이게, 판에 거의 수직으로. 해상도는 보정 파일과 같은 가로세로 비율 (다르면 error).
+- 프레임 결과의 "confirmable": true 면 '맞음' 버튼을 보여준다. 누르면 텍스트 {"type": "confirm"} →
+  보류 중인 단계를 정답으로 넘기고 verdict(action="operator_confirm") 이 온다. 블록 종류만 헷갈린 보류에서만 열림
+  (위치·회전·층은 맞음). 시스템 판정이 아니라 작업자 개입으로 기록된다 (실험 4 '도움 요청 수'로 셈).
 - 텍스트 {"type": "end"} 를 보내면 마무리하고 {"type": "done", "output": 결과 폴더} 를 받는다.
 
 시험: scripts/ws_replay.py (D2 상단 영상을 폰처럼 초당 N장 보내 결과 저장).
@@ -47,6 +51,17 @@ class QueueSource:
         self.dropped = 0
         self.t0 = None
         self.received = 0
+        self._confirm = threading.Event()
+
+    def confirm(self) -> None:
+        """작업자 '맞음' 버튼 (앱 루프가 다음 프레임에서 take_confirm 으로 가져감)."""
+        self._confirm.set()
+
+    def take_confirm(self) -> bool:
+        """눌린 적 있으면 True 를 한 번 돌려주고 지움."""
+        hit = self._confirm.is_set()
+        self._confirm.clear()
+        return hit
 
     def push(self, image: np.ndarray, t: float | None = None) -> None:
         """프레임 넣기. t = 초 (없으면 받은 시각). 크기가 보정과 다르면 같은 비율일 때만 맞춰 줄임."""
@@ -206,8 +221,12 @@ async def ws_frames(ws: WebSocket, design: str = "D01", device: str = "phone"):
                     source.push(image)
                 except ValueError as exc:
                     await outbox.put({"type": "error", "message": str(exc)})
-            elif msg.get("text") and json.loads(msg["text"]).get("type") == "end":
-                source.end()
+            elif msg.get("text"):
+                kind = json.loads(msg["text"]).get("type")
+                if kind == "end":
+                    source.end()
+                elif kind == "confirm":
+                    source.confirm()
         await send_task
     except WebSocketDisconnect:
         pass

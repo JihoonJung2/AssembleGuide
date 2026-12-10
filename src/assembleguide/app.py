@@ -65,16 +65,61 @@ def retry_action(can_accept, no_change, guard_clear, interrupted):
     return "hold_and_retry"
 
 
-def change_guard(ref_rect, cur_rect, observe):
+def block_color_mask(img, color_cfg):
+    """판 초록이 아닌 '블록 색' 픽셀 (change.color 기준과 같음)."""
+    import cv2
+
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    lo, hi = color_cfg["plate_hue"]
+    return (sat >= color_cfg["sat_min"]) & (val >= color_cfg["val_min"]) & ~((h >= lo) & (h <= hi))
+
+
+def reverse_is_occlusion(reverse, primary, rcfg, px_per_mm, cur_rect=None, color_cfg=None):
+    """사라진 영역이 작거나, 지금 프레임에서 다른 블록이 덮고 있으면 True (적층·옆면 가림, 트러블슈팅 35).
+    진짜로 블록을 뺐으면 그 자리에 판 초록이 드러나므로 '덮임'이 아니다.
+    """
+    if not rcfg or not rcfg.get("ignore_occluded", False):
+        return False
+    import cv2
+    import numpy as np
+
+    rev = reverse.region
+    area = getattr(rev, "area_mm2", None)
+    if area is not None and area < float(rcfg["min_area_mm2"]):
+        return True
+    rmask = rev.mask.astype(bool)
+    if not rmask.any():
+        return False
+    frac = float(rcfg["covered_frac"])
+    if cur_rect is not None and color_cfg is not None and cur_rect.shape[:2] == rmask.shape:
+        covered = block_color_mask(cur_rect, color_cfg)
+        if float((rmask & covered).sum()) / float(rmask.sum()) >= frac:
+            return True
+    if primary is None:
+        return False
+    fmask = primary.region.mask.astype(np.uint8)
+    if rmask.shape != fmask.shape:
+        return False
+    k = max(1, int(round(float(rcfg["adjacent_mm"]) * px_per_mm)))
+    near = cv2.dilate(fmask, np.ones((2 * k + 1, 2 * k + 1), np.uint8)).astype(bool)
+    return float((rmask & near).sum()) / float(rmask.sum()) >= frac
+
+
+def change_guard(ref_rect, cur_rect, observe, reverse_cfg=None, px_per_mm=1.0, color_cfg=None):
     """Reuse A's directional detector; reverse flags possible accepted loss.
     Residual check flags a second disconnected addition. Neither proves integrity.
     The candidate mask is taken from the same rectified coordinate system.
+    reverse_cfg(change.reverse) 가 켜져 있으면 새 블록에 덮이거나 아주 작은 '사라짐'은 무시한다.
     """
     if ref_rect is None or cur_rect is None or ref_rect.shape != cur_rect.shape:
         return "board_unavailable"
-    if observe(cur_rect, ref_rect) is not None:
-        return "reverse_change_review"
+    reverse = observe(cur_rect, ref_rect)
     primary = observe(ref_rect, cur_rect)
+    if reverse is not None and not reverse_is_occlusion(
+        reverse, primary, reverse_cfg, px_per_mm, cur_rect, color_cfg
+    ):
+        return "reverse_change_review"
     if primary is None:
         return "clear"
     if primary.region.touches_edge:
@@ -154,7 +199,14 @@ def self_test():
     assert change_guard(empty, two, fake_observe) == "extra_change_review"
     assert change_guard(one, one, fake_observe) == "clear"
     assert change_guard(None, one, fake_observe) == "board_unavailable"
-    print("SELF TEST OK: 20 checks (window, retry, reference retention, change guard)")
+    rcfg = dict(ignore_occluded=True, min_area_mm2=0, adjacent_mm=1, covered_frac=0.5)
+    under = one.copy()
+    under[1, 1] = (0, 0, 50)  # 아래 블록이 다른 색 새 블록에 덮임: 사라짐+생김이 같은 칸
+    under[1, 2] = (0, 0, 200)
+    assert change_guard(one, under, fake_observe) == "reverse_change_review"
+    assert change_guard(one, under, fake_observe, rcfg) != "reverse_change_review"
+    assert change_guard(one, empty, fake_observe, rcfg) == "reverse_change_review"
+    print("SELF TEST OK: 23 checks (window, retry, reference retention, change guard)")
 
 
 class StageTimes:
@@ -727,6 +779,7 @@ def build_user_view(
     fps=None,
     view_size=(VIEW_W, VIEW_H),
     design_id="D01",
+    confirmable=False,
 ):
     """Display only; never mutates inference frames or decisions."""
     import numpy as np
@@ -889,7 +942,11 @@ def build_user_view(
                         )
                         if verdict == "WRONG_POSITION"
                         else (
-                            "Use the required block."
+                            (
+                                "Block looks similar. If correct, press C to confirm."
+                                if confirmable
+                                else "Use the required block."
+                            )
                             if verdict == "WRONG_BLOCK"
                             else (
                                 "Check the required layer."
@@ -959,6 +1016,7 @@ class PreviewControls:
         self.blink = True
         self.restart = False
         self.stop = False
+        self.confirm_requested = False  # 작업자 '맞음' 확인 (c 키, 트러블슈팅 38)
         self.canvas = None
         self.alternate = None
         self.kind = None
@@ -1004,6 +1062,8 @@ class PreviewControls:
             self.stop = True
         elif key == "stop":
             self.stop = True
+        elif key == "confirm":
+            self.confirm_requested = True
         elif key == "blink":
             self.blink = not self.blink
 
@@ -1063,6 +1123,8 @@ class PreviewControls:
                 self.action("restart")
             elif key in (ord("b"), ord("B")):
                 self.action("blink")
+            elif key in (ord("c"), ord("C")):
+                self.action("confirm")
             try:
                 if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                     self.stop = True
@@ -1682,6 +1744,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         gap=float(rt["window"]["gap_s"]),
     )
 
+    ref_rect_cache = {}  # 한 판정 안에서 기준 프레임은 같음 → 펴진 기준 영상을 한 번만 계산
+
     def observe(ref, cur):
         def rect(im):
             pose = estimate_pose(
@@ -1692,11 +1756,21 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             )
             return rectify(im, pose, grid) if pose.ok and not pose.stale else None
 
+        def ref_rect():
+            key = ref.top.index
+            if key not in ref_rect_cache:
+                ref_rect_cache.clear()
+                ref_rect_cache[key] = rect(ref.top.image)
+            return ref_rect_cache[key]
+
         with perf.measure("change_guard"):
             guard = change_guard(
-                rect(ref.top.image),
+                ref_rect(),
                 rect(cur.top.image),
                 lambda r, c: observe_new_block(r, c, grid, cfg["change"]),
+                reverse_cfg=cfg["change"].get("reverse"),
+                px_per_mm=grid.px_per_mm,
+                color_cfg=cfg["change"]["color"],
             )
         if guard != "clear":
             return unknown, dict(
@@ -1898,9 +1972,17 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
     last = "START"
     stop = "eof"
     source = None
+    # 작업자 확인 버튼: 직전 보류가 '블록 종류만' 갈린 경우에만 열림 (위치·회전·층은 맞음)
+    confirm_on = bool(rt.get("operator_confirm", False))
+    confirm_ctx = None
     last_pair = None
     hg = rt["hand_gate"]
-    gate = HandGate(float(hg["quiet_s"]), int(hg["quiet_frames"]), float(hg["max_gap_s"]))
+    gate = HandGate(
+        float(hg["quiet_s"]),
+        int(hg["quiet_frames"]),
+        float(hg["max_gap_s"]),
+        int(hg.get("motion_arm_frames", 0)),
+    )
     motion_diff = int(rt["motion_diff"])
     mt = Motion(tuple(top["motion_roi"]), tuple(top["resolution_wh"]), motion_diff)
     ms = Motion(roi, tuple(side["resolution_wh"]), motion_diff)
@@ -1963,7 +2045,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         save_receipt()
 
     def finish(win, why, decision_pair, fw, vw, ff, vf):
-        nonlocal accepted, plan, ref, halted, last, review_reason
+        nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx
+        confirm_ctx = None
         before = accepted + 1
         ref_before = ref.top.index
         obs = []
@@ -2046,6 +2129,33 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             review_reason = ";".join(guards) or (
                 "previous_step_unconfirmed" if cascade else v.status
             )
+        if confirm_on and action == "hold_and_retry" and not interrupted and not guards:
+            # 블록 종류만 기대값으로 바꿔도 다수결 CORRECT 면 = 위치·회전·층은 맞고 종류만 헷갈림
+            alt = [
+                verify_frame(
+                    e, replace(o, brick_id=e.brick_id, confidence=1.0), min_confidence=min_conf
+                )
+                if o.brick_id is not None
+                else Verdict("UNKNOWN")
+                for o in obs
+            ]
+            ok = [i for i, d in enumerate(alt) if d.status == "CORRECT"]
+            if (
+                proposal is not None
+                and len(ok) >= min_votes
+                and len(ok) / max(1, len(obs)) >= min_frac
+            ):
+                seen = Counter(obs[i].brick_id for i in ok).most_common(1)[0][0]
+                want, got = blocks.get(e.brick_id), blocks.get(seen)
+                # 쌍둥이(같은 색·같은 바닥 칸 수)만: 다른 색을 놓은 진짜 오류는 버튼으로 못 넘김
+                twin = bool(
+                    want
+                    and got
+                    and want["color"] == got["color"]
+                    and want["w"] * want["h"] == got["w"] * got["h"]
+                )
+                if twin or not rt.get("operator_confirm_twins_only", True):
+                    confirm_ctx = dict(pair=pairs[ok[-1]], proposal=proposal, seen=seen)
         for pair, d, ver in zip(pairs, details, per):
             fw.writerow(
                 dict(
@@ -2082,6 +2192,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         vf.flush()
         results.append(result)
         last = v.status
+        result = dict(result, operator_confirmable=confirm_ctx is not None)
         if on_event is not None:
             on_event(dict(type="verdict", **result))
         print(
@@ -2091,6 +2202,50 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         # An interrupted window is not a confirmed hand-free event; keep local only.
         if not interrupted:
             upload(result, details, pairs, support)
+
+    def operator_confirm(pair, vw, vf):
+        """작업자가 '맞음'을 눌러 보류 중인 단계를 정답으로 넘김. 시스템 판정이 아니라 개입으로 기록."""
+        nonlocal accepted, plan, ref, halted, last, review_reason, confirm_ctx
+        ctx, confirm_ctx = confirm_ctx, None
+        before, ref_before = accepted + 1, ref.top.index
+        ref, plan = ctx["pair"], ctx["proposal"]
+        accepted += 1
+        halted, review_reason, last = False, "", "OPERATOR_CONFIRM"
+        result = dict(
+            request_id=rid,
+            step_before=before,
+            step_after=accepted + 1 if accepted < len(design["steps"]) else "complete",
+            reference_top_before=ref_before,
+            reference_top_after=ref.top.index,
+            request_time_s=pair.time_s,
+            decision_video_time_s=pair.time_s,
+            samples=0,
+            votes=0,
+            verdict="OPERATOR_CONFIRM",
+            errors="",
+            details=f"operator accepted; system saw {ctx['seen']}",
+            window_stop="",
+            guard_review="",
+            action="operator_confirm",
+            assembly_verdict="pending",
+        )
+        vw.writerow(result)
+        vf.flush()
+        results.append(result)
+        if on_event is not None:
+            on_event(dict(type="verdict", **result))
+        print(f"REQ {rid} STEP {before}: OPERATOR_CONFIRM | ref {ref_before}->{ref.top.index}")
+
+    def confirm_requested():
+        """서버(QueueSource.take_confirm)·미리보기(c 키) 중 하나라도 눌렸으면 True (한 번 쓰면 지움)."""
+        hit = False
+        take = getattr(source, "take_confirm", None)
+        if take is not None:
+            hit = bool(take()) or hit
+        if controls.confirm_requested:
+            controls.confirm_requested = False
+            hit = True
+        return hit
 
     def frame_event(pair, state, judging, hand):
         """서버로 보낼 프레임 결과: 상태, 다음 단계, 다음 위치 사각형(영상 픽셀)."""
@@ -2129,6 +2284,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                 )
             ),
             last_verdict=last,
+            confirmable=confirm_ctx is not None,
         )
 
     controls = PreviewControls()
@@ -2219,6 +2375,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             plan=active,
             fps=fps,
             design_id=design_id,
+            confirmable=confirm_ctx is not None,
         )
 
         def compose(size):
@@ -2332,6 +2489,8 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                     sm = 0.0 if pair.side is None else ms.update(pair.side.image)
                 hand = bool(th or sh)
                 motion = tm is None or sm is None or max(tm, sm) >= float(rt["motion_ratio"])
+                if confirm_requested() and confirm_ctx is not None and pending is None:
+                    operator_confirm(pair, vw, vf)
                 r = gate.update(pair.time_s, hand, motion)
                 snapshot = False
                 hw.writerow(

@@ -62,3 +62,64 @@ def test_queue_source_drops_oldest_and_resizes():
     q2.push(np.zeros((160, 80, 3), np.uint8), t=0.0)  # 같은 비율 → 줄임
     with pytest.raises(ValueError):
         q2.push(np.zeros((40, 80, 3), np.uint8))  # 비율 다름
+
+
+def test_queue_source_confirm_is_taken_once():
+    from server.stream import QueueSource
+
+    q = QueueSource((40, 80))
+    assert q.take_confirm() is False
+    q.confirm()
+    assert q.take_confirm() is True and q.take_confirm() is False
+
+
+def test_hand_gate_motion_arming():
+    from assembleguide.hand.gate import HandGate
+
+    off = HandGate(0.1, 2, 1.0)
+    on = HandGate(0.1, 2, 1.0, motion_arm_frames=2)
+    states_off, states_on = [], []
+    for i, m in enumerate([True, True, False, False, False]):
+        states_off.append(off.update(i * 0.1, False, m).state)
+        states_on.append(on.update(i * 0.1, False, m).state)
+    assert "JUDGE_REQUEST" not in states_off  # 손 없이 움직임만 → 기존엔 무장 안 됨
+    assert states_on[1] == "HAND_IN" and "JUDGE_REQUEST" in states_on
+
+
+def test_reverse_occlusion_rule():
+    from types import SimpleNamespace as N
+
+    from assembleguide.app import reverse_is_occlusion
+
+    cfg = dict(ignore_occluded=True, min_area_mm2=200, adjacent_mm=1, covered_frac=0.6)
+    rmask = np.zeros((10, 10), bool)
+    rmask[2:4, 2:6] = True
+    fmask = np.zeros((10, 10), bool)
+    fmask[3:8, 2:6] = True
+    rev = N(region=N(mask=rmask, area_mm2=500))
+    fwd = N(region=N(mask=fmask))
+    assert reverse_is_occlusion(rev, fwd, cfg, 1.0)  # 새 블록이 덮음
+    far = np.zeros((10, 10), bool)
+    far[8:10, 8:10] = True
+    assert not reverse_is_occlusion(rev, N(region=N(mask=far)), cfg, 1.0)
+    assert not reverse_is_occlusion(rev, None, cfg, 1.0)  # 진짜로 없어짐
+    assert reverse_is_occlusion(N(region=N(mask=rmask, area_mm2=53)), None, cfg, 1.0)  # 작은 띠
+    assert not reverse_is_occlusion(rev, fwd, dict(cfg, ignore_occluded=False), 1.0)
+
+
+def test_reverse_occlusion_by_color_coverage():
+    from types import SimpleNamespace as N
+
+    from assembleguide.app import reverse_is_occlusion
+
+    cfg = dict(ignore_occluded=True, min_area_mm2=0, adjacent_mm=1, covered_frac=0.6)
+    color = dict(plate_hue=[35, 90], sat_min=70, val_min=50)
+    rmask = np.zeros((10, 10), bool)
+    rmask[2:5, 2:5] = True
+    rev = N(region=N(mask=rmask, area_mm2=500))
+    green = np.zeros((10, 10, 3), np.uint8)
+    green[:] = (40, 160, 40)  # 판 초록 (BGR)
+    blue = green.copy()
+    blue[2:5, 2:5] = (200, 60, 20)  # 위에 파랑 블록이 덮음
+    assert reverse_is_occlusion(rev, None, cfg, 1.0, blue, color)
+    assert not reverse_is_occlusion(rev, None, cfg, 1.0, green, color)  # 판이 드러남 = 진짜 빠짐

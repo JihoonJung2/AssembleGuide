@@ -105,6 +105,7 @@ assembleguide/
   designs/                # 조립 설계 JSON D01~D05
   docs/
     data_format.md        # 공통 데이터 형식 (모든 모듈 기준)
+    api.md                # 서버 API 명세 (폰 WebSocket /ws/frames + REST 기록)
     scenarios.md          # 오류·손 가림·적층·사용자 실험 시나리오
     related_work.md       # 인용 baseline 수치표
   src/assembleguide/

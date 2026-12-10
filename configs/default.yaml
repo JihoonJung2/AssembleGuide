@@ -19,6 +19,9 @@ realtime:
     quiet_s: 0.41          # 이만큼 조용하면 요청
     quiet_frames: 5        # 그리고 조용한 프레임이 이 이상
     max_gap_s: 0.15        # 프레임 간격이 이보다 벌어지면 리셋
+    # 손이 안 잡혀도 움직임이 연속 이만큼이면 '손 들어옴'으로 봄. 0 = 끔(손 검출만으로 무장).
+    # 측면 카메라가 없는 트랙 2 에서 위에서 본 손을 MediaPipe 가 놓칠 때용 (트러블슈팅 36)
+    motion_arm_frames: 0
   hand_min_confidence: 0.35  # MediaPipe 검출·추적 신뢰도
   motion_ratio: 0.006      # ROI 바뀐 픽셀 비율이 이 이상이면 '움직임' (판정 보류)
   motion_diff: 25          # 움직임 픽셀 판단 밝기 차이
@@ -26,6 +29,10 @@ realtime:
     spacing_s: 0.06        # 표본 사이 최소 간격
     duration_s: 0.4        # 이 안에 못 모으면 끝
     gap_s: 0.15            # 프레임이 끊기면 중단
+  # 작업자 '맞음' 버튼(앱 c 키 / 폰 {"type":"confirm"}). 블록 종류만 갈린 보류일 때만 열림.
+  # 시스템 정확도가 아니라 개입(action=operator_confirm)으로 따로 기록. false = 버튼 없음 (트러블슈팅 38)
+  operator_confirm: true
+  operator_confirm_twins_only: true  # 기대 블록과 색·면적이 같은 블록으로 봤을 때만 (R2x2 자리에 B2x2 는 못 넘김)
   min_confidence: 0.6      # 인식 점수가 이 미만인 프레임은 판정에 안 씀
   min_agreeing_frames: 3   # 다수결 최소 표 (첫 블록 위치 고정에도 사용)
   min_agreement: 0.6       # 다수결 최소 비율
@@ -49,6 +56,14 @@ change:                    # Lab 차분 (펴진 영상 기준)
   # 인식용 크롭 여백(mm). 등록 사진(D1 크롭, scripts/extract_d1.py --crop-margin-mm 8)과 같게 맞춤.
   # 0 이면 블록에 딱 붙게 잘라 등록 사진과 모양이 달라짐 → 일반 블록을 경사로 오인 (트러블슈팅 23)
   crop_margin_mm: 8
+  # 되돌림(이미 확정된 블록이 '사라짐') 안전장치 예외 (트러블슈팅 35).
+  # 2층 블록·옆에 붙인 블록이 아래/옆 블록을 덮으면 '사라짐'처럼 보이는데, 적층 규칙상 1층은 다시 판정하지 않음.
+  # false = 12/10 이전 동작(사라짐이 조금이라도 보이면 보류)
+  reverse:
+    ignore_occluded: true
+    min_area_mm2: 200      # 이보다 작은 사라짐은 무시 (2x2 윗면 1024 mm² 의 약 1/5. 웹캠 옆면 띠는 53 mm²)
+    adjacent_mm: 4         # 새 블록 영역을 이만큼 넓혀서 '덮였는지' 본다
+    covered_frac: 0.6      # 사라진 영역 중 이 비율 이상이 지금도 블록 색(=위에 뭔가 덮임)이거나 새 블록 근처면 가림
   color:                   # find_color_blob: 판 위 '초록 아닌 색' = 블록 (그림자에 강함)
     plate_hue: [35, 90]    # 판 초록 색상 범위 (OpenCV H 0~179)
     sat_min: 70            # 흰 종이·반사광·회색 그림자 제외
