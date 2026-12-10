@@ -1,0 +1,124 @@
+import argparse
+import os
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def required_assets():
+    from assembleguide.common.config import load_config
+
+    cfg = load_config(ROOT / "configs/default.yaml", "phone")
+    recog = cfg["recog"]
+    backbone = recog["backbone"]
+
+    return {
+        "head": ROOT / recog["head_path"].format(backbone=backbone),
+        "registry": ROOT / recog["registry_path"].format(backbone=backbone),
+        "registration": ROOT / cfg["device"]["new_block_dir"],
+        "calibration": ROOT / cfg["device"]["calibration"],
+        "hand": Path.home() / ".cache/assembleguide/hand_landmarker.task",
+    }
+
+
+def provision_assets(assets):
+    asset_dir = os.environ.get("ASSEMBLEGUIDE_ASSET_DIR")
+
+    if not asset_dir:
+        return
+
+    base = Path(asset_dir).resolve()
+
+    mapping = {
+        "head": Path("runs/heads") / assets["head"].name,
+        "registry": Path("data/registry") / assets["registry"].name,
+        "registration": Path("data/d1"),
+        "hand": Path("models/hand_landmarker.task"),
+    }
+
+    for key, relative in mapping.items():
+        source = base / relative
+        target = assets[key]
+
+        if target.exists():
+            continue
+
+        if not source.exists():
+            continue
+
+        target.parent.mkdir(parents=True, exist_ok=True)
+
+        if source.is_dir():
+            shutil.copytree(source, target)
+        else:
+            shutil.copy2(source, target)
+
+
+def check_assets(assets):
+    missing = []
+
+    for name, path in assets.items():
+        if name == "registration":
+            valid = path.is_dir() and any(
+                item.is_file()
+                and item.suffix.lower() in {".jpg", ".jpeg", ".png"}
+                for item in path.rglob("*")
+            )
+        else:
+            valid = path.is_file() and path.stat().st_size > 0
+
+        if valid:
+            print(f"OK: {name}", flush=True)
+        else:
+            print(f"MISSING: {name}: {path}", flush=True)
+            missing.append(name)
+
+    return missing
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args()
+
+    os.chdir(ROOT)
+
+    assets = required_assets()
+    provision_assets(assets)
+    missing = check_assets(assets)
+
+    if missing:
+        print("Asset preflight FAILED", flush=True)
+        return 2
+
+    print("Asset presence check PASS", flush=True)
+
+    if args.check_only:
+        return 0
+
+    port = int(os.environ.get("PORT", "8000"))
+
+    if not 1 <= port <= 65535:
+        raise ValueError("Invalid PORT")
+
+    os.execv(
+        sys.executable,
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "server.main:app",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            str(port),
+            "--workers",
+            "1",
+        ],
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

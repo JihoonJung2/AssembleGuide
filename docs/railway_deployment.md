@@ -98,3 +98,76 @@ The phone calibration is provisional.
 Health endpoint success does not establish inference readiness.
 Local Windows dependency versions are not a validated Linux lockfile.
 No public deployment URL or hosting cost has been confirmed.
+
+## Deployment Package Update
+
+Prepared on the temporary team integration branch.
+
+### Prepared files
+
+- Dockerfile: Python 3.11 Linux CPU runtime.
+- requirements-railway.txt: server dependencies.
+- .dockerignore: excludes datasets, runs and local secrets.
+- railway.toml: Docker build and HTTP health check.
+- scripts/railway_start.py: asset presence check and startup.
+- scripts/railway_smoke.py: HTTP endpoint verification.
+
+### Local verification
+
+- Railway TOML parsing: PASS.
+- Local HTTP endpoint checks: PASS.
+- Windows temporary log cleanup: FAILED (file lock).
+- Asset presence validation logic: PASS.
+- Actual model loading: NOT VERIFIED.
+- Linux dependency installation: NOT VERIFIED.
+- Docker image build: NOT VERIFIED.
+- Full WebSocket inference: NOT VERIFIED.
+- Railway deployment: NOT STARTED.
+
+### Runtime asset provisioning
+
+Set ASSEMBLEGUIDE_ASSET_DIR to a directory containing:
+
+    runs/heads/<configured-phone-head>.pt
+    data/registry/<configured-phone-registry>.npz
+    data/d1/<registration-crops>
+    models/hand_landmarker.task
+
+The startup script copies missing assets to their runtime paths.
+The asset directory must be provisioned separately.
+No model weights or datasets are included in the Docker image.
+
+DINOv2 backbone weights require network access or a prepared
+Torch Hub cache. The startup check does not validate model
+contents, backbone availability or inference readiness.
+
+### Deployment procedure
+
+1. Confirm the final server branch with the team.
+2. Apply the six deployment configuration files.
+3. Provision the required runtime assets.
+4. Configure PORT and optional persistent SQLite storage.
+5. Build and start the Docker image on Railway.
+6. Verify /health and run railway_smoke.py against the URL.
+7. Run scripts/ws_replay.py using an approved test video.
+8. Verify actual phone UI HTTPS/WSS connectivity.
+
+For HTTP verification:
+
+    python scripts/railway_smoke.py https://<deployment-domain>
+
+For asset presence verification:
+
+    python scripts/railway_start.py --check-only
+
+### Remaining blockers
+
+- Final server integration and team approval.
+- Phone-specific registry and runtime asset delivery.
+- Linux CPU dependency compatibility.
+- Docker build and resource usage verification.
+- WebSocket inference and actual mobile UI integration.
+- Authentication and resource limits before public exposure.
+
+This package is a deployment candidate, not a verified
+production deployment.
