@@ -61,11 +61,25 @@ def check_assets(assets):
 
     for name, path in assets.items():
         if name == "registration":
-            valid = path.is_dir() and any(
-                item.is_file()
-                and item.suffix.lower() in {".jpg", ".jpeg", ".png"}
-                for item in path.rglob("*")
+            from assembleguide.recog.d1_paths import (
+                read_d1_meta,
+                resolve_d1_image,
             )
+
+            try:
+                rows = read_d1_meta(path)
+                if not rows:
+                    raise ValueError("Empty registration metadata")
+
+                for row in rows:
+                    resolve_d1_image(path, row["path"])
+
+                valid = True
+                print(f"Registration rows: {len(rows)}", flush=True)
+
+            except (ValueError, OSError, KeyError) as exc:
+                valid = False
+                print(f"Invalid registration: {exc}", flush=True)
         else:
             valid = path.is_file() and path.stat().st_size > 0
 

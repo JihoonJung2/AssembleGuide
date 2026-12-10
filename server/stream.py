@@ -221,10 +221,13 @@ async def ws_frames(ws: WebSocket, design: str = "D01", device: str = "phone"):
             done, _ = await asyncio.wait({recv, send_task}, return_when=asyncio.FIRST_COMPLETED)
             if recv not in done:
                 recv.cancel()
+                await asyncio.gather(
+                    recv, return_exceptions=True
+                )
                 break
             msg = recv.result()
             if msg["type"] == "websocket.disconnect":
-                break
+                return
             if msg.get("bytes") is not None:
                 image = cv2.imdecode(np.frombuffer(msg["bytes"], np.uint8), cv2.IMREAD_COLOR)
                 if image is None:
@@ -249,6 +252,11 @@ async def ws_frames(ws: WebSocket, design: str = "D01", device: str = "phone"):
         source.end()
         if not send_task.done():
             send_task.cancel()
+
+        await asyncio.gather(
+            send_task, return_exceptions=True
+        )
+
         try:
             await ws.close()
         except RuntimeError:
