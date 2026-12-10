@@ -28,7 +28,19 @@ Mean matched delay reduction: 20.43%.
 
 | Session | Method | GT | Matched | Missed | Unmatched |
 |---|---|---:|---:|---:|---:|
-| D01_P1_04 | runtime_settle | 4 | 4 | 0 | 0 |\n| D01_P1_04 | runtime_v4 | 4 | 4 | 0 | 0 |\n| D01_P2_04 | runtime_settle | 5 | 3 | 2 | 0 |\n| D01_P2_04 | runtime_v4 | 5 | 3 | 2 | 0 |\n| D01_P3_04 | runtime_settle | 10 | 5 | 5 | 0 |\n| D01_P3_04 | runtime_v4 | 10 | 10 | 0 | 0 |\n| D02_P1_04 | runtime_settle | 5 | 5 | 0 | 0 |\n| D02_P1_04 | runtime_v4 | 5 | 5 | 0 | 0 |\n| D02_P2_04 | runtime_settle | 6 | 5 | 1 | 1 |\n| D02_P2_04 | runtime_v4 | 6 | 6 | 0 | 1 |\n| D02_P3_04 | runtime_settle | 9 | 8 | 1 | 0 |\n| D02_P3_04 | runtime_v4 | 9 | 8 | 1 | 0 |\n
+| D01_P1_04 | runtime_settle | 4 | 4 | 0 | 0 |
+| D01_P1_04 | runtime_v4 | 4 | 4 | 0 | 0 |
+| D01_P2_04 | runtime_settle | 5 | 3 | 2 | 0 |
+| D01_P2_04 | runtime_v4 | 5 | 3 | 2 | 0 |
+| D01_P3_04 | runtime_settle | 10 | 5 | 5 | 0 |
+| D01_P3_04 | runtime_v4 | 10 | 10 | 0 | 0 |
+| D02_P1_04 | runtime_settle | 5 | 5 | 0 | 0 |
+| D02_P1_04 | runtime_v4 | 5 | 5 | 0 | 0 |
+| D02_P2_04 | runtime_settle | 6 | 5 | 1 | 1 |
+| D02_P2_04 | runtime_v4 | 6 | 6 | 0 | 1 |
+| D02_P3_04 | runtime_settle | 9 | 8 | 1 | 0 |
+| D02_P3_04 | runtime_v4 | 9 | 8 | 1 | 0 |
+
 ## Limitations and decision
 
 - TOP-only diagnostic evaluation, not dual-camera live validation.

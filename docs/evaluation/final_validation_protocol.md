@@ -63,3 +63,40 @@ Local CPU backbone smoke test:
 - Railway Linux container and WebSocket inference validation.
 
 No independent end-to-end accuracy is claimed.
+
+## Automated E2E evaluator
+
+Run from the repository root with PYTHONPATH=src.
+
+    python scripts/evaluate_assembly_e2e.py --gt GT.csv --run RUN_DIR --session SESSION_ID --output OUTPUT_DIR
+
+Inputs:
+- Independently annotated, reviewer-confirmed assembly GT.
+- step_verdicts.csv and realtime_summary.json.
+- Operator-confirmed correspondence between GT and run.
+
+Outputs:
+- summary.json
+- event_details.csv
+- unmatched_requests.csv
+
+Matching:
+- First unused request within 1.5 seconds after hand exit.
+- Requests at or after the next hand entry cannot match.
+- One request per physical event.
+- Missed and UNKNOWN events remain in the accuracy denominator.
+- WRONG_ROTATION is normalized to WRONG_ORIENTATION.
+- Manual actions do not count as automatic successes.
+- Matched manual wrong acceptance is reported separately.
+- Input file SHA256 hashes are recorded.
+
+Limitations:
+- Matching window requires team approval before final evaluation.
+- Session correspondence is operator-supplied, not independently verified.
+- Reviewer confirmation alone does not establish reviewer independence.
+- Verdict-level accuracy is not separate block, position, rotation,
+  or layer accuracy.
+- Unmatched requests and subsequent retries require separate review.
+- Combined wrong acceptance covers matched requests only.
+- Final physical-board completion requires independent inspection.
+- Synthetic tests are software validation, not experimental accuracy.
