@@ -41,6 +41,13 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--height", type=int, default=720)
     p.add_argument("--fps", type=int, default=30)
     p.add_argument(
+        "--side-rotate",
+        type=int,
+        choices=[0, 90, 180, 270],
+        default=0,
+        help="측면 영상을 시계 방향으로 돌려 저장 (카메라를 눕혀 단 경우)",
+    )
+    p.add_argument(
         "--settings", action="store_true", help="설정 모드: DirectShow 로 열고 s 로 설정창"
     )
     return p.parse_args()
@@ -73,11 +80,21 @@ def open_cam(index: int, args, settings: bool = False) -> cv2.VideoCapture:
     )
 
 
+# 시계 방향 회전 각도 → OpenCV 회전 코드
+ROTATE_CODES = {
+    0: None,
+    90: cv2.ROTATE_90_CLOCKWISE,
+    180: cv2.ROTATE_180,
+    270: cv2.ROTATE_90_COUNTERCLOCKWISE,
+}
+
+
 class CamThread:
     """카메라 1대: 스레드에서 계속 읽고, 녹화 중이면 바로 저장 + 프레임 시각 기록."""
 
-    def __init__(self, key: str, cap: cv2.VideoCapture, fps: int):
+    def __init__(self, key: str, cap: cv2.VideoCapture, fps: int, rotate: int = 0):
         self.key, self.cap, self.fps = key, cap, fps
+        self.rotate = ROTATE_CODES[rotate]
         self.lock = threading.Lock()
         self.frame: np.ndarray | None = None
         self.writer: cv2.VideoWriter | None = None
@@ -97,6 +114,8 @@ class CamThread:
                 time.sleep(0.01)
                 continue
             self.fails = 0
+            if self.rotate is not None:  # 카메라를 눕혀 단 경우: 저장 전에 돌려 영상 파일부터 똑바로
+                f = cv2.rotate(f, self.rotate)
             with self.lock:
                 self.frame = f
                 if self.writer is not None:
@@ -171,7 +190,8 @@ def main() -> None:
     caps = {"TOP": open_cam(args.top, args, args.settings)}
     if args.side is not None:
         caps["SIDE"] = open_cam(args.side, args, args.settings)
-    cams = {k: CamThread(k, c, args.fps) for k, c in caps.items()}
+    rot = {"TOP": 0, "SIDE": args.side_rotate}
+    cams = {k: CamThread(k, c, args.fps, rot[k]) for k, c in caps.items()}
     names = list(args.names or [args.name])
     idx, name = 0, names[0]
     recording, saved_name, t_rec, pose, n = False, "", 0.0, None, 0
@@ -200,7 +220,9 @@ def main() -> None:
             cv2.circle(top, (top.shape[1] - 30, 30), 12, (0, 0, 255), -1)
         views = [cv2.resize(top, (640, 360))]
         if "SIDE" in frames:
-            views.append(cv2.resize(overlay(frames["SIDE"], "SIDE", (255, 255, 0)), (640, 360)))
+            side = overlay(frames["SIDE"], "SIDE", (255, 255, 0))
+            sh, sw = side.shape[:2]  # 돌려서 세로 화면이 돼도 비율 유지 (높이 360 에 맞춤)
+            views.append(cv2.resize(side, (round(sw * 360 / sh), 360)))
         cv2.imshow(WIN, np.hstack(views))
         key = read_key(15)
         if key == "q":

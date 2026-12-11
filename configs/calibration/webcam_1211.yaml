@@ -1,0 +1,37 @@
+# 웹캠 2대 보정값 (12/11 촬영 세팅, 정지훈 노트북: 상단 = 카메라 0, 측면 = 카메라 2, 1280x720 30 fps)
+# 측면 카메라를 눕혀 달아 record.py --side-rotate 90 으로 저장 → 측면 영상은 세로 720x1280.
+# 12/11 이후 찍은 영상(…_05W, D06_P1_01W, T_*, D1_R2x2C)은 이 파일로 돌린다:
+#   python -m assembleguide.app --device webcam --calibration configs/calibration/webcam_1211.yaml ...
+# 12/8 영상(D01_P1_01W, D02_P1_01W)은 기존 webcam.yaml 그대로.
+# 잰 영상 (C:/AssembleGuide_data/raw/webcam, n 을 안 눌러 이름이 전부 calib_empty_N 으로 저장됨):
+#   calib_empty_2 = 빈 판 10 s, calib_empty_3 = 빈 판 3 s(짧게 끊김, 안 씀),
+#   calib_empty_4 = 적층 (1층 R2x4, 2층 B2x4 — 12/8 과 색만 반대), calib_empty_5 = 손 휙 (calib_wave)
+# 카메라를 옮기면 다시 재야 한다 (docs/shoot_1211.md 0절).
+status: webcam_261211
+top:
+  resolution_wh: [1280, 720]
+  # 내부 파라미터: 12/8 값(results/calib_intrinsic_261208_1825.yaml) 그대로. 같은 기종(U20CAM)이지만 12/8 상단은 카메라 2 였음
+  # → 지금 상단이 같은 몸체인지 확인 못 함. 판 재투영 오차가 max_reprojection_error_px 를 자주 넘으면 calibrate_camera.py 로 다시
+  camera_matrix: [[817.6, 0.0, 693.4], [0.0, 818.6, 358.1], [0.0, 0.0, 1.0]]
+  dist_coeffs: [-0.4371, 0.1766, 0.0001, 0.0001, 0.0]
+  # 손·움직임 ROI (상단 원본 픽셀 x1,y1,x2,y2) = 판 테두리 + 약 1%
+  # 판(초록) 모서리 (577,227) (769,212) (798,585) (606,599) → 판이 화면에 세로, 192 mm 가 약 373 px (1.94 px/mm, 12/8 은 2.25)
+  motion_roi: [571, 206, 804, 605]
+side:
+  resolution_wh: [720, 1280]
+  # R2x4(길이 63.7 mm) 를 판 가운데쯤 놓았을 때: 측면 가로 164 px (x 243~407) → 2.57 px/mm
+  # 블록 아래(판 표면) y≈660, 1층 몸통 위 608 (52 px = 20.2 mm), 2층 몸통 위 559 (101 px = 39.3 mm), 2층 스터드 위 549
+  # 층 판정은 덩어리 윗변(스터드 포함)을 19.2 mm 배수와 비교 → 판 표면에서 스터드 높이(약 4.5 mm = 12 px)만큼 위를 기준선으로
+  #   → 1층 윗변 (648-596)/2.57 = 20.2 mm, 2층 (648-549)/2.57 = 38.5 mm
+  # 주의: 판 앞 모서리가 화면에서 약 1.8° 기울어 있음 (왼쪽 끝이 오른쪽 끝보다 약 15 px 낮음) → 양 끝에서 ±3 mm 정도 오차
+  base_y: 648.0
+  px_per_mm: 2.57
+  block_height_mm: 19.2
+  tolerance_mm: 6.0
+  # 판 x 110~625 (+여백), 판 표면 위 약 55 mm ~ 아래 약 8 mm
+  roi: [100, 519, 635, 681]
+# 판 표면 높이: 측정 안 함 (12/8 과 같음)
+plate_surface_z_mm: null
+max_reprojection_error_px: 2.0
+# 두 카메라를 record.py 한 프로그램에서 같이 녹화 → 12/8 처럼 시간 차이 0 으로 둠 (calib_empty_5 로 확인 가능)
+side_offset_s: {}  # 표에 없는 세션은 앱 실행 때 --side-offset 0 으로 준다
