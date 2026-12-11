@@ -144,9 +144,22 @@ def yolo_files(args, blocks: dict, source: str, new_dir: Path, web_dir: Path, sh
 
 def run_yolo(args, ycfg: dict, files: dict[str, list[str]], name: str):
     """사전학습 YOLO 에서 전체 재학습 → (모델, 학습 초, last.pt)."""
-    from d1_yolo import make_data_dir, train_yolo
+    import shutil
 
-    data = make_data_dir(args.work_dir / "data" / name, files)
+    from d1_yolo import train_yolo
+
+    # 폰·웹캠 크롭 파일 이름이 같아(B2x2_0001.jpg) 그대로 복사하면 덮어쓴다 → 번호를 붙여 복사
+    # (12/11 첫 실행 exp2_webcam_test_261211_2251 의 yolo_web 은 이 버그로 기존 사진 일부가 빠짐)
+    data = args.work_dir / "data" / name
+    shutil.rmtree(data, ignore_errors=True)
+    for b, paths in files.items():
+        d = data / "train" / b
+        d.mkdir(parents=True)
+        for i, p in enumerate(paths):
+            shutil.copy2(p, d / f"{i:04d}_{Path(p).name}")
+    n = {b: len(list((data / "train" / b).iterdir())) for b in files}
+    assert n == {b: len(v) for b, v in files.items()}, f"학습 사진 수가 다름: {n}"
+    shutil.copytree(data / "train", data / "val")
     targs = SimpleNamespace(epochs=args.epochs, device=args.yolo_device, work_dir=args.work_dir)
     return train_yolo(data, name, "full", ycfg, targs, args.seed)
 
