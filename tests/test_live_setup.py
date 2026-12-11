@@ -31,7 +31,7 @@ def test_camera_indices_and_designs():
     assert setup.camera_indices('2','0')==(2,0)
     with pytest.raises(ValueError): setup.camera_indices(0,0)
     with pytest.raises(ValueError): setup.camera_indices(-1,0)
-    assert setup.available_designs()==['D01','D02','D03','D04','D05']
+    assert setup.available_designs()==['D01','D02','D03','D04','D05','D06']
 
 
 def synthetic_side():
@@ -117,7 +117,7 @@ def test_webcam_asset_preflight_does_not_accept_phone_only(tmp_path):
 def test_gallery_uses_official_designs_and_web_colors():
     from assembleguide.common.design import load_blocks, resolve
     designs=setup.gallery_designs()
-    assert [(d['id'],d['max_layer']) for d in designs]==[('D01',1),('D02',2),('D03',2),('D04',2),('D05',2)]
+    assert [(d['id'],d['max_layer']) for d in designs]==[('D01',1),('D02',2),('D03',2),('D04',2),('D05',2),('D06',2)]
     blocks=load_blocks(setup.ROOT/'configs/blocks.yaml')
     for d in designs:
         img=setup.gallery_thumbnail(d,blocks,480,240)
@@ -136,7 +136,7 @@ def test_gallery_cards_select_design_without_camera():
     try:
         selected=tk.StringVar(root,value='D01'); widget=setup.build_design_gallery(root,selected)
         widget.pack(); root.update_idletasks()
-        assert list(widget._gallery_cards)==['D01','D02','D03','D04','D05']
+        assert list(widget._gallery_cards)==['D01','D02','D03','D04','D05','D06']
         widget._gallery_cards['D05'].invoke(); root.update_idletasks()
         assert selected.get()=='D05'
         assert widget._gallery_cards['D05'].cget('highlightbackground')=='#1f5bc7'
