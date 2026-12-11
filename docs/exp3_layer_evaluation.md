@@ -125,3 +125,85 @@ D02_P2_02 step 4: visually confirmed actual L1, design L2.
 - No original GT labels, timestamps or predictions were modified.
 - No additional inference was performed.
 - These results remain retrospective selected-pair results, not independent end-to-end accuracy.
+
+## Final held-out SIDE evaluation (2026-12-11)
+
+### Protocol
+
+- Seven recorded sessions across D01, D02 and D06.
+- All 47 reviewer-confirmed physical events included.
+- GT source: assembly_gt_1211_final.csv, commit 8e6ee2c.
+- Fixed calibration: configs/calibration/webcam_1211.yaml.
+- SIDE offset: 0 seconds.
+- Automatic calibration from the first SIDE frame.
+- Reference frame: 0.2 s before GT hand entry.
+- Current frame: 0.2 s after GT hand exit.
+- Actual physical layer used as the ground truth.
+- UNKNOWN predictions counted as unsuccessful.
+- One evaluation run without post-test parameter tuning.
+
+### Results
+
+| Group | Correct | Wrong | Unknown | Total | Accuracy |
+|---|---:|---:|---:|---:|---:|
+| Overall | 41 | 1 | 5 | 47 | 87.23% |
+| Layer 1 | 30 | 0 | 3 | 33 | 90.91% |
+| Layer 2 | 11 | 1 | 2 | 14 | 78.57% |
+| D01 | 17 | 0 | 2 | 19 | 89.47% |
+| D02 | 17 | 1 | 3 | 21 | 80.95% |
+| D06 | 7 | 0 | 0 | 7 | 100.00% |
+
+### Automatic calibration
+
+- Successful sessions: 7/7.
+- Plate edge fitting RMSE: 0.762-1.827 px.
+- Initialization time: 11.59-61.87 ms.
+- Color filtering enabled in all sessions.
+- Adaptive fallback minimum area: 30 px.
+
+### Failure analysis
+
+| Event | Actual layer | Prediction | Reason |
+|---|---:|---|---|
+| D01_P2_05W_2_E07 | 1 | UNKNOWN | uncertain_height |
+| D01_P3_05W_E06 | 1 | UNKNOWN | uncertain_height |
+| D02_P1_05W_E05 | 2 | UNKNOWN | no_change |
+| D02_P2_05W_E06 | 2 | UNKNOWN | small_region |
+| D02_P3_05W_E01 | 1 | UNKNOWN | uncertain_height |
+| D02_P3_05W_E06 | 2 | 1 | incorrect layer |
+
+D02_P2_05W_E04 was physically placed on layer 1
+instead of the designed layer 2. The SIDE estimator
+correctly predicted layer 1, with a measured height
+of 20.49 mm.
+
+### Limitations
+
+- This is a GT-guided SIDE frame-pair evaluation,
+  not automatic end-to-end assembly evaluation.
+- GT timing was used to select reference and current frames.
+- Retry and reposition events remain in the denominator.
+- The previous 100% retrospective selected-pair result
+  and the final 87.23% result use different protocols.
+- No post-test tuning or selective exclusion was performed.
+- Physical live-camera verification remains pending
+  because the required hardware is unavailable.
+- TOP-only and fusion performance were not evaluated here.
+
+### Reproducibility
+
+- scripts/evaluate_exp3_final.py
+- results/exp3_layer/final_test_1211/event_details.csv
+- results/exp3_layer/final_test_1211/summary.csv
+- results/exp3_layer/final_test_1211/protocol.json
+- results/exp3_layer/final_test_1211/calibration.json
+- Run the evaluation script from the repository root.
+- Raw videos are required at the recorded local data path.
+- The GT source commit must be available locally.
+
+## Calibration parameter provenance
+
+- `base_x: 366.0` and `reference_edge_y: 687.209` were derived from the dedicated empty-board calibration video `calib_empty_2_SIDE.mp4`, using 30 uniformly sampled frames and median plate-center and fitted-edge coordinates.
+- `fallback_min_area_px: 30` was retained from the existing December 8 webcam development configuration.
+- These parameters were fixed before the final held-out evaluation and were not adjusted based on its results.
+- For legacy December 8 sessions using `configs/calibration/webcam.yaml`, set `layer.auto_calibrate: false` to avoid application termination on SIDE auto-calibration failure.

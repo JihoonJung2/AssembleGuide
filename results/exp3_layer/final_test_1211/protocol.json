@@ -1,0 +1,91 @@
+{
+  "gt_commit": "8e6ee2c",
+  "code_commit": "f161159dc31e1c3edba63cb037244dba52b2534d",
+  "scope": "GT-guided SIDE frame-pair evaluation",
+  "reference": "hand_in - 0.2 seconds",
+  "current": "hand_out + 0.2 seconds",
+  "side_offset_s": 0,
+  "settings": {
+    "source": "side",
+    "top_overlap_min": 0.5,
+    "top_overlap_perspective": true,
+    "diff_thresh": 25,
+    "min_area_px": 100,
+    "kernel_px": 3,
+    "min_height_mm": 6.0,
+    "fallback_min_area_px": 30
+  },
+  "calibration": {
+    "status": "webcam_261211",
+    "top": {
+      "resolution_wh": [
+        1280,
+        720
+      ],
+      "camera_matrix": [
+        [
+          817.6,
+          0.0,
+          693.4
+        ],
+        [
+          0.0,
+          818.6,
+          358.1
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "dist_coeffs": [
+        -0.4371,
+        0.1766,
+        0.0001,
+        0.0001,
+        0.0
+      ],
+      "motion_roi": [
+        571,
+        206,
+        804,
+        605
+      ]
+    },
+    "side": {
+      "resolution_wh": [
+        720,
+        1280
+      ],
+      "base_y": 648.0,
+      "base_x": 366.0,
+      "reference_edge_y": 687.209,
+      "px_per_mm": 2.57,
+      "block_height_mm": 19.2,
+      "tolerance_mm": 6.0,
+      "roi": [
+        100,
+        519,
+        635,
+        681
+      ]
+    },
+    "plate_surface_z_mm": null,
+    "max_reprojection_error_px": 2.0,
+    "side_offset_s": {},
+    "layer_overrides": {
+      "fallback_min_area_px": 30
+    }
+  },
+  "events": 47,
+  "videos": {
+    "D01_P1_05W": "C:\\AssembleGuide_data\\raw\\webcam_1211\\webcam_1211\\D01_P1_05W_SIDE.mp4",
+    "D01_P2_05W_2": "C:\\AssembleGuide_data\\raw\\webcam_1211\\webcam_1211\\D01_P2_05W_2_SIDE.mp4",
+    "D01_P3_05W": "C:\\AssembleGuide_data\\raw\\webcam_1211\\webcam_1211\\D01_P3_05W_SIDE.mp4",
+    "D02_P1_05W": "C:\\AssembleGuide_data\\raw\\webcam_1211\\webcam_1211\\D02_P1_05W_SIDE.mp4",
+    "D02_P2_05W": "C:\\AssembleGuide_data\\raw\\webcam_1211\\webcam_1211\\D02_P2_05W_SIDE.mp4",
+    "D02_P3_05W": "C:\\AssembleGuide_data\\raw\\webcam_1211\\webcam_1211\\D02_P3_05W_SIDE.mp4",
+    "D06_P1_01W": "C:\\AssembleGuide_data\\raw\\webcam_1211\\webcam_1211\\D06_P1_01W_SIDE.mp4"
+  }
+}

@@ -13,6 +13,8 @@ blocks:
   # 새 블록: 기존 2x2와 색·면적이 같고 모양만 다름 (스터드 한 줄 + 경사면)
   - {id: R2x2S, color: R, w: 2, h: 2, shape: slope, role: new}
   - {id: B2x2S, color: B, w: 2, h: 2, shape: slope, role: new}
+  # 12/11 추가: 끼우는 자리는 2x2, 짧은 변이 둥글게 튀어나옴 (위에서 보면 2x2보다 조금 큼). D06 설계에 사용
+  - {id: R2x2C, color: R, w: 2, h: 2, shape: round, role: new}
   # 추가 후보 (필요 시 주석 해제)
   # - {id: R2x3S, color: R, w: 2, h: 3, shape: slope, role: new}
   # - {id: R3x4S, color: R, w: 3, h: 4, shape: slope, role: new}
