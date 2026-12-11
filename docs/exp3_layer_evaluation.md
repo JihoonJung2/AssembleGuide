@@ -97,9 +97,9 @@ D02_P2_02 step 4: visually confirmed actual L1, design L2.
 - Selected-pair accuracy is not end-to-end accuracy.
 - Event matching, retries, skips and error detection remain pending.
 - TOP overlap versus SIDE versus fusion is a separate comparison.
-- Final ResNet18, physical synchronization and live tests pending.
+- Final ResNet18 and device-specific base registries passed CPU inference smoke checks. Full registration, physical synchronization and live tests remain pending.
 - New blind sessions required after parameter freeze.
-- D03 remains optional pending team decision.
+- Following the 2026-12-11 team decision, D06 replaces D03-D05 in the final capture plan. Only layers 1 and 2 are in scope. D06 validation remains pending.
 
 ## Reproducibility
 - splits/exp3_d2_sessions.csv
@@ -113,3 +113,15 @@ D02_P2_02 step 4: visually confirmed actual L1, design L2.
 - D01_P3_01 step 1 contains a moving block in the reference frame; layer label only.
 - D01_P3_01 step 2 has a block color mismatch; actual layer L1.
 - No new inference or independent blind evaluation was performed.
+
+## Final result verification (2026-12-11)
+
+- Reviewed 130 GT rows across 24 sessions.
+- Confirmed 118 rows; excluded 12 rows.
+- Verified 590 unique session-step-method predictions.
+- Recomputed accuracy and outcome counts from detailed CSV records.
+- All 45 primary summary rows matched without discrepancies.
+- The remaining 15 visually_confirmed rows match the overall group in sample counts and accuracy.
+- No original GT labels, timestamps or predictions were modified.
+- No additional inference was performed.
+- These results remain retrospective selected-pair results, not independent end-to-end accuracy.
