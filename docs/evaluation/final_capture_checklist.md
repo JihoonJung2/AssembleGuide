@@ -18,7 +18,10 @@
 - FINAL_D01_ERROR: block, position and orientation errors.
 - FINAL_D02_ERROR: layer errors.
 
-Optional: FINAL_D03_NORMAL after required sessions.
+- FINAL_D06_NORMAL: seven correct placements, including R2x2C.
+- D06 replaces the previously optional D03 session.
+- Only layers 1 and 2 are supported.
+- Confirm D06.json and R2x2C registration before evaluation.
 
 ## During capture
 

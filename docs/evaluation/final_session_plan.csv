@@ -26,11 +26,10 @@ FINAL_D02_ERROR,D02,4,CORRECT,B2x2,0,2,required,Place according to design
 FINAL_D02_ERROR,D02,5,WRONG_LAYER,Y2x2,0,2,required,"Introduce one error, then correct it"
 FINAL_D02_ERROR,D02,5,CORRECT,Y2x2,0,2,required,Place according to design
 FINAL_D02_ERROR,D02,6,CORRECT,R2x4,0,2,required,Place according to design
-FINAL_D03_NORMAL,D03,1,CORRECT,Y2x8,0,1,optional,Place according to design
-FINAL_D03_NORMAL,D03,2,CORRECT,R2x4,0,1,optional,Place according to design
-FINAL_D03_NORMAL,D03,3,CORRECT,B2x4,0,1,optional,Place according to design
-FINAL_D03_NORMAL,D03,4,CORRECT,B2x4,90,1,optional,Place according to design
-FINAL_D03_NORMAL,D03,5,CORRECT,Y2x2,0,1,optional,Place according to design
-FINAL_D03_NORMAL,D03,6,CORRECT,R2x4,90,2,optional,Place according to design
-FINAL_D03_NORMAL,D03,7,CORRECT,B2x2,0,2,optional,Place according to design
-FINAL_D03_NORMAL,D03,8,CORRECT,R2x2,0,2,optional,Place according to design
+FINAL_D06_NORMAL,D06,1,CORRECT,B2x4,,1,required,"Start at (1,1); confirm rotation from D06.json"
+FINAL_D06_NORMAL,D06,2,CORRECT,R2x2C,,1,required,Right of step 1; confirm rotation from D06.json
+FINAL_D06_NORMAL,D06,3,CORRECT,R2x2,,1,required,Right of step 2; twin-part comparison; confirm rotation from D06.json
+FINAL_D06_NORMAL,D06,4,CORRECT,Y2x8,,1,required,Below step 1; confirm rotation from D06.json
+FINAL_D06_NORMAL,D06,5,CORRECT,R2x2S,,2,required,On right end of Y2x8; confirm rotation from D06.json
+FINAL_D06_NORMAL,D06,6,CORRECT,B2x2S,,2,required,On left end of Y2x8; confirm rotation from D06.json
+FINAL_D06_NORMAL,D06,7,CORRECT,Y2x2,,2,required,On R2x2C; confirm rotation from D06.json

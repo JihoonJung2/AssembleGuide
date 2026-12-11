@@ -1,5 +1,25 @@
 ﻿# Final Assembly Validation Protocol
 
+## Final session scope (2026-12-11 meeting)
+
+- Required webcam sessions: D01 Normal, D02 Normal,
+  D01 Error, D02 Error and D06 Normal.
+- D06 contains seven steps and supports layers 1 and 2 only.
+- D03-D05 are excluded from the final capture scope.
+- R2x2C is a new same-color, same-size part.
+- Register R2x2C from reference images without head retraining.
+- Keep registration images separate from final test images.
+- Verify the final D06 design and registry before evaluation.
+- Planned total: 29 correct and 5 incorrect events (34 total).
+- Actual event counts must be established from recordings.
+- D06 rotations remain pending until D06.json is available.
+- Primary evaluation must not use confirm or skip.
+- Recorded-video replay is the agreed demonstration mode.
+- Demonstration runs and independent evaluation runs must
+  remain distinguishable.
+- Final runtime hand gate and matching window must be agreed
+  before inspecting final test predictions.
+
 ## Before testing
 
 - Freeze the code commit, model, registry and configuration.
