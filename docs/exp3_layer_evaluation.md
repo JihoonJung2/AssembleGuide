@@ -200,3 +200,10 @@ of 20.49 mm.
 - Run the evaluation script from the repository root.
 - Raw videos are required at the recorded local data path.
 - The GT source commit must be available locally.
+
+## Calibration parameter provenance
+
+- `base_x: 366.0` and `reference_edge_y: 687.209` were derived from the dedicated empty-board calibration video `calib_empty_2_SIDE.mp4`, using 30 uniformly sampled frames and median plate-center and fitted-edge coordinates.
+- `fallback_min_area_px: 30` was retained from the existing December 8 webcam development configuration.
+- These parameters were fixed before the final held-out evaluation and were not adjusted based on its results.
+- For legacy December 8 sessions using `configs/calibration/webcam.yaml`, set `layer.auto_calibrate: false` to avoid application termination on SIDE auto-calibration failure.
