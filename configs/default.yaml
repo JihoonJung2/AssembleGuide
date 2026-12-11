@@ -156,6 +156,18 @@ recog:
     sat_min: 80            # 이보다 흐린 픽셀(흰 종이·반사) 제외
     val_min: 50            # 이보다 어두운 픽셀(그림자) 제외
     ignore_hue: [35, 85]   # 판 초록 색상 범위 제외
+  # 경사 확인 (recog/slope.py): 백본이 고른 블록의 쌍둥이(같은 색·같은 크기, 일반 ↔ 경사)가 후보에 같이 남으면
+  # 윗면 반쪽 4개(위·아래·왼·오) 엣지 밀도의 최소/최대 비로 다시 고름. 일반 ≈ 1, 경사 ≈ 0. 학습·등록 없음.
+  # 12/11 추가: 헤드가 기존 6종(색·크기로 다 갈림)만 학습해 스터드 배치를 버림 → 쌍둥이 70% 안팎 정체
+  # (검증 README 7.8·7.9, 웹캠 시험지 README 7.11). 숫자는 처음 넣은 값, 문턱만 검증 데이터로 정함 (README 7.12)
+  slope_check:
+    enabled: false
+    blocks: configs/blocks.yaml
+    pairs: [[brick, slope]]  # 이 모양 쌍만 확인 (R2x2C 같은 round 는 해당 없음)
+    threshold: null          # 점수 < 문턱 → 경사. experiments/exp2_recog/slope_check_dev.py 로 정함
+    shrink: 0.12             # 블록 상자를 안쪽으로 줄이는 비율 (옆면·테두리 빼기)
+    canny: [40, 100]
+    hue_tol: 15              # 크롭 주된 색상 ± 이만큼을 블록 픽셀로 (OpenCV H 0~179)
   shots: 5
   img_size: 224
   # 앱 인식 크롭에서 이미 확정된 블록 자리(설계 칸)를 판 초록으로 칠함. 등록·헤드 학습 사진은 블록 하나만

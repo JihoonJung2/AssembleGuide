@@ -9,6 +9,7 @@
         (scripts/extract_d1.py --source WEBCAM, Y2x8 은 --skin-edge-only). 한 번만 평가하고 결과 보고 설정을 고치지 않는다.
 
 방법
+  final_noslope: final 에서 경사 확인(recog.slope_check)만 끔 (12/11 첫 실행의 final 과 같은 구성)
   final    : 앱 트랙 1 그대로 (configs/device_webcam.yaml: ResNet18 + 웹캠 섞은 헤드 + 색·면적).
              기존 6종 = 미리 등록 파일(base6_resnet18_webcam.npz), 새 3종(R2x2S·B2x2S·R2x2C) = d1_fixed 놓기 5번
              (app.register_blocks 와 같은 함수)
@@ -50,7 +51,7 @@ from assembleguide.common.design import load_blocks
 from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 from assembleguide.recog.recognizer import Recognizer
 
-METHODS = ("final", "hsv_area", "yolo_web", "yolo_phone")
+METHODS = ("final", "final_noslope", "hsv_area", "yolo_web", "yolo_phone")
 
 
 def parse_args() -> argparse.Namespace:
@@ -221,8 +222,11 @@ def main() -> None:
             rows.append({"method": name, **score(q, new_ids), "register_s": t_reg, "predict_ms_per_crop": 1000 * t_pred, "registered": reg})
             print(f"  {name} 끝 (학습 {t_reg:.0f}s, 크롭당 {1000 * t_pred:.0f} ms)")
             continue
-        if name == "final":
-            model = Recognizer(rcfg, "cpu")
+        if name in ("final", "final_noslope"):
+            cfg_m = rcfg
+            if name == "final_noslope":  # 경사 확인(recog.slope_check)만 끈 앱 인식 (README 7.12 비교용)
+                cfg_m = {**rcfg, "slope_check": {**(rcfg.get("slope_check") or {}), "enabled": False}}
+            model = Recognizer(cfg_m, "cpu")
             reg = register_blocks(model, blocks, Path(dev["new_block_dir"]), int(rcfg["shots"]), read_image)
         else:
             model = Recognizer({**rcfg, "backbone": "none", "use_head": False, "use_color": True, "use_area": True}, "cpu")
