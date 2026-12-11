@@ -336,4 +336,8 @@
 - **원인 2 (버그)**: 폰 D1 과 웹캠 크롭 파일 이름이 같아(`B2x2_0001.jpg`) 학습 폴더로 복사할 때 서로 덮어씀 → 기존 블록 사진이 계획보다 적게 들어감 (B2x4 39 → 27장 등).
   `d1_yolo.make_data_dir` 는 폴더 하나(폰 D1)만 쓰던 코드라 문제가 없었음.
 - **해결**: `webcam_test_eval.run_yolo` 가 번호를 붙여 복사하고 사진 수를 검사(assert). `d1_yolo.py` 는 예전 Kaggle 결과와 맞추려고 그대로 둠.
-- **관련**: `experiments/exp2_recog/webcam_test_eval.py` (`run_yolo`), `results/exp2_webcam_test_261211_2251.*`
+  버그만 고치고 설정은 그대로 `yolo_web` 한 줄만 다시 실행(`results/exp2_webcam_test_261211_2308`, 시험지 두 번째 사용 — 구현 버그 수정이라 허용, 첫 결과도 남김).
+- **확인**: 다시 돌려도 **15.1%** (360장 중 348장 R2x2C) → 원인은 버그가 아니라 지름길. 같은 모델이 학습 안 한 **12/8 조명 웹캠 검증 크롭 66장은 100%**
+  (`webcam_head_split_seed0.json` val) → 모양은 배웠지만 조명이 바뀌면 "L3 = R2x2C" 가 이김.
+  해석: 재학습 방식은 새 부품 사진만 다른 날·조명에서 찍히면 모델 전체가 그쪽으로 쏠린다. 등록 방식은 새 블록 사진이 다른 블록 판단을 건드리지 않는다.
+- **관련**: `experiments/exp2_recog/webcam_test_eval.py` (`run_yolo`), `results/exp2_webcam_test_261211_{2251,2308}.*`
