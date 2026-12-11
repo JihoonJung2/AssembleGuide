@@ -1,0 +1,17 @@
+{
+  "evaluation": "December 11 E2E post-merge verification",
+  "base_commit": "b3ef848",
+  "branch": "test/postmerge-e2e-evaluation",
+  "hand_version": "v4",
+  "sessions": 7,
+  "gt_events": 47,
+  "gt_sha256": "fce227cea99cb12b62e3dcc7b65a06c8a54bd30abac49e0ccc945580a5e55e37",
+  "previous_evaluation_commit": "8e6ee2c",
+  "result": "All 7 sessions retained identical aggregate evaluation metrics",
+  "scope_approval": "PENDING",
+  "limitations": [
+    "recorded-video replay, not live camera timing",
+    "not a standalone blind evaluation of hand detection",
+    "independent final completion not evaluated"
+  ]
+}
