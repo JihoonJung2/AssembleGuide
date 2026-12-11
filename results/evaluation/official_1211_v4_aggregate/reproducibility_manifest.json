@@ -1,0 +1,31 @@
+{
+  "recorded_at_utc": "2026-12-11T17:37:30.003872+00:00",
+  "branch": "test/team-integration",
+  "commit": "8e6ee2c5657d5ffca16aa7263f765326a5022546",
+  "git_status_at_recording": "?? models/\n?? results/evaluation/",
+  "evaluation": {
+    "sessions": 7,
+    "gt_events": 47,
+    "hand_version": "v4",
+    "calibration": "webcam_1211",
+    "side_offset_s": 0.0,
+    "plate_surface_z_mm": 0.0,
+    "operator_intervention": false,
+    "physical_sync_verified": false,
+    "scope_approval": "PENDING",
+    "evaluation_type": "recorded_video_e2e_replay",
+    "pre_evaluation_freeze_proven": false
+  },
+  "sha256": {
+    "src/assembleguide/app.py": "94f25a5a0973628d663772af809a4b5aef4cf0b10b94899c42d7468ffc8185da",
+    "scripts/evaluate_assembly_e2e.py": "7edb6ed29c6268eb78e96e8c314ed4bb6d38207e458a1dfb6f36b95127b620f5",
+    "configs/default.yaml": "c15c81f32779922a854b289ea57a8ce5cc4e9a13f402d182d0bfad91c78a820e",
+    "configs/device_webcam.yaml": "6814402dc125e6ab6c2ea3ad211daf57033e1d101c04939bb949acd356c732dd",
+    "configs/calibration/webcam_1211.yaml": "7cb9c3b5a2d69c95fe304996434c515fb9ecda9eb0fb5f25ad654087a14f6601",
+    "configs/blocks.yaml": "376d6f2cffb1c6a646c9dd4c7548950966308db6d00b9b2bd393adfdd87ed44d",
+    "docs/evaluation/assembly_gt_1211_final.csv": "fce227cea99cb12b62e3dcc7b65a06c8a54bd30abac49e0ccc945580a5e55e37",
+    "runs/heads/resnet18_webmix_r3_s0_261210_0426.pt": "b26afd72685ef4a6bbcab9fde29a780c2c04376bb6bda54e139966a6b83839e4",
+    "data/registry/base6_resnet18_webcam.npz": "6bef022a75086e1722d2bd25740e658e01a55b711de89d4527a15cfa7f5ba85e",
+    "models/hand_landmarker.task": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1"
+  }
+}

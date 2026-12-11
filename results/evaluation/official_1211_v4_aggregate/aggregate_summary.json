@@ -1,0 +1,22 @@
+{
+  "events": 47,
+  "requests": 48,
+  "matched": 46,
+  "missed": 1,
+  "unmatched_requests": 2,
+  "early_requests": 2,
+  "correct_gt": 39,
+  "wrong_gt": 8,
+  "exact_matches": 25,
+  "unknown": 18,
+  "operator_confirms": 0,
+  "operator_skips": 0,
+  "automatic_wrong_accepted": 0,
+  "automatic_verdict_accuracy_pct": 53.19,
+  "correct_acceptance_rate_pct": 53.85,
+  "wrong_detection_rate_pct": 50.0,
+  "event_matching_rate_pct": 97.87,
+  "mean_request_delay_ms": 352.17,
+  "matched_delay_samples": 46,
+  "gt_sha256": "fce227cea99cb12b62e3dcc7b65a06c8a54bd30abac49e0ccc945580a5e55e37"
+}
