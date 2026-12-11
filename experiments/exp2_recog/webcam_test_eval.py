@@ -9,6 +9,12 @@
              (app.register_blocks 와 같은 함수)
   hsv_area : baseline. 백본 없이 HSV 색 + 실측 면적 규칙. 9종 모두 웹캠 놓기 5번으로 등록
              (기존 4종 R2x4·B2x4·Y2x2·Y2x8 은 d1_fixed_base, 나머지는 d1_fixed 의 앞쪽 놓기)
+  yolo_web : baseline. YOLO11n-cls 전체 재학습 (d1_yolo.py 와 같은 설정 recog.yolo, ImageNet 사전학습에서 시작).
+             학습 사진 = final 이 본 사진과 같게: 기존 6종 = 폰 D1 헤드 학습 놓기(d1_head_split train)
+             + 웹캠 헤드 학습 놓기(webcam_head_split train), 새 3종 = final 등록과 같은 d1_fixed 놓기 5번 크롭
+             → 차이는 "재학습 vs 등록" 하나. 학습 시간 = 새 블록 추가 시간 (노트북 CPU)
+  yolo_phone: 같은 YOLO 를 폰 사진으로만 학습 (기존 = 폰 헤드 학습 놓기, 새 3종 = data/d1 놓기 5번)
+             → 카메라가 바뀌면(폰 → 웹캠) 재학습 모델도 떨어지는지 보는 참고용
 
 채점
   크롭 단위 정확도 + 놓기 단위(놓기 크롭 다수결). 자동 추출이 한 번 놓은 걸 두 번으로 세는 경우가 있어
@@ -23,9 +29,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -37,6 +45,8 @@ from assembleguide.common.design import load_blocks
 from assembleguide.common.run_info import git_info, run_info, save_yaml, set_seed, timestamp
 from assembleguide.recog.recognizer import Recognizer
 
+METHODS = ("final", "hsv_area", "yolo_web", "yolo_phone")
+
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
@@ -44,7 +54,14 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--config", type=Path, default=Path("configs/default.yaml"))
     p.add_argument("--device", default="webcam")
     p.add_argument("--base-dir", type=Path, default=Path("data/d1_fixed_base"), help="HSV 기존 4종 등록")
-    p.add_argument("--methods", nargs="+", default=["final", "hsv_area"], choices=["final", "hsv_area"])
+    p.add_argument(
+        "--methods", nargs="+", default=list(METHODS), choices=list(METHODS)
+    )
+    p.add_argument("--d1", type=Path, default=Path("data/d1"), help="폰 D1 (YOLO 학습)")
+    p.add_argument("--splits-dir", type=Path, default=Path("splits"))
+    p.add_argument("--work-dir", type=Path, default=Path("runs/yolo_webcam_test"), help="YOLO 학습 폴더")
+    p.add_argument("--epochs", type=int, default=None, help="YOLO epoch (없으면 설정값, 동작 확인용)")
+    p.add_argument("--yolo-device", default="cpu", help="YOLO 학습 장치 (노트북 CPU 시간 재기)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out-dir", type=Path, default=Path("results"))
     p.add_argument("--allow-dirty", action="store_true", help="커밋 안 된 상태에서도 저장 (동작 확인용)")
@@ -92,6 +109,42 @@ def register_all_webcam(model, blocks: dict, dirs: list[Path], shots: int) -> di
     return done
 
 
+def yolo_files(args, blocks: dict, source: str, new_dir: Path, web_dir: Path, shots: int) -> dict[str, list[str]]:
+    """YOLO 학습 사진 {블록: 경로}. 기존 = 헤드 학습 놓기 크롭 전부, 새 = new_dir 앞쪽 놓기 shots 번 (앱 등록과 같은 사진)."""
+    base_ids = [b for b, i in blocks.items() if i["role"] == "base"]
+    new_ids = [b for b, i in blocks.items() if i["role"] == "new"]
+    split = json.loads((args.splits_dir / "d1_head_split_seed0.json").read_text(encoding="utf-8"))
+    pl = {p for b in base_ids for p in split["train"][b]}
+    phone = pd.read_csv(args.d1 / "meta.csv")
+    frames = [phone[phone.placement.isin(pl)].assign(root=args.d1.parent)]
+    if source == "web":
+        split = json.loads((args.splits_dir / "webcam_head_split_seed0.json").read_text(encoding="utf-8"))
+        pl = {p for b in base_ids for p in split["train"][b]}
+        for d in (web_dir, args.base_dir):
+            m = pd.read_csv(d / "meta.csv")
+            frames.append(m[m.placement.isin(pl)].assign(root=d.parent))
+    base = pd.concat(frames)
+    files = {b: [str(Path(r) / p) for r, p in zip(g.root, g.path)] for b, g in base.groupby("block_id")}
+    assert set(files) == set(base_ids), f"기존 학습 사진 블록이 다름: {sorted(files)}"
+    with (new_dir / "meta.csv").open(encoding="utf-8-sig", newline="") as f:
+        meta = list(csv.DictReader(f))
+    for b in new_ids:
+        rows = pick_support(meta, b, shots)
+        if len(rows) != shots:
+            raise ValueError(f"{new_dir} 에 {b} 놓기가 {shots}번 안 됨")
+        files[b] = [str(new_dir.parent / r["path"]) for r in rows]
+    return files
+
+
+def run_yolo(args, ycfg: dict, files: dict[str, list[str]], name: str):
+    """사전학습 YOLO 에서 전체 재학습 → (모델, 학습 초, last.pt)."""
+    from d1_yolo import make_data_dir, train_yolo
+
+    data = make_data_dir(args.work_dir / "data" / name, files)
+    targs = SimpleNamespace(epochs=args.epochs, device=args.yolo_device, work_dir=args.work_dir)
+    return train_yolo(data, name, "full", ycfg, targs, args.seed)
+
+
 def score(df: pd.DataFrame, new_ids: set[str]) -> dict:
     """크롭·놓기 단위 정확도, 기존/새 블록, 블록별 재현율."""
     ok = df.pred == df.block_id
@@ -128,9 +181,26 @@ def main() -> None:
     print("시험 크롭:", test.groupby("block_id").size().to_dict())
     print("시험 놓기(합친 뒤):", test.groupby("block_id").place_group.nunique().to_dict())
 
-    rows, preds = [], {}
+    rows, preds, yolo_w = [], {}, {}
+    new_dir, shots = Path(dev["new_block_dir"]), int(rcfg["shots"])
     for name in args.methods:
         t0 = time.perf_counter()
+        if name.startswith("yolo"):
+            src = name.split("_")[1]
+            files = yolo_files(args, blocks, src, new_dir if src == "web" else args.d1, new_dir, shots)
+            print(f"  {name} 학습 사진:", {b: len(v) for b, v in files.items()})
+            model, t_reg, yolo_w[name] = run_yolo(args, rcfg["yolo"], files, name)
+            from d1_yolo import predict as yolo_predict
+
+            t0 = time.perf_counter()
+            pb = yolo_predict(model, test.abs_path.tolist(), rcfg["yolo"], args.yolo_device)
+            t_pred = (time.perf_counter() - t0) / len(crops)
+            q = test.assign(pred=pb, score=np.nan)
+            preds[name] = q
+            reg = f"yolo11n-cls full retrain, {sum(map(len, files.values()))} imgs"
+            rows.append({"method": name, **score(q, new_ids), "register_s": t_reg, "predict_ms_per_crop": 1000 * t_pred, "registered": reg})
+            print(f"  {name} 끝 (학습 {t_reg:.0f}s, 크롭당 {1000 * t_pred:.0f} ms)")
+            continue
         if name == "final":
             model = Recognizer(rcfg, "cpu")
             reg = register_blocks(model, blocks, Path(dev["new_block_dir"]), int(rcfg["shots"]), read_image)
@@ -160,8 +230,13 @@ def main() -> None:
     head = rcfg["head_path"].format(backbone=rcfg["backbone"])
     info = run_info(
         args,
-        data={"test": args.test_dir, "new_block_dir": Path(dev["new_block_dir"]), "base_dir": args.base_dir},
-        weights={"head": head, "registry": rcfg["registry_path"].format(backbone=rcfg["backbone"])},
+        data={"test": args.test_dir, "new_block_dir": new_dir, "base_dir": args.base_dir, "d1": args.d1},
+        weights={
+            "head": head,
+            "registry": rcfg["registry_path"].format(backbone=rcfg["backbone"]),
+            "yolo_pretrained": rcfg["yolo"]["model"],
+            **yolo_w,
+        },
         git=git0,
     )
     save_yaml(out.with_suffix(".yaml"), info)
