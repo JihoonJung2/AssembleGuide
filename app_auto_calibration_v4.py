@@ -67,195 +67,22 @@ import cv2
 import numpy as np
 
 
-@dataclass(frozen=True)
-class LayerConfig:
-    base_y: float
-    px_per_mm: float
-    block_height_mm: float = 19.2
-    tolerance_mm: float = 6.0
-    diff_thresh: int = 25
-    min_area_px: int = 100
-    kernel_px: int = 3
-    # 윗변이 이 높이(mm) 미만인 덩어리는 버림 (그림자·노출 변화). None = 가장 큰 덩어리 그대로
-    min_height_mm: float | None = None
-    # A: optional SIDE colour filtering and position-dependent baseline.
-    use_color_filter: bool = False
-    sat_min: int = 70
-    val_min: int = 50
-    shadow_hue_tol: int = 5
-    shadow_sat_tol: int = 25
-    base_x: float = 0.0
-    base_y_slope: float = 0.0
-
-    @classmethod
-    def from_config(cls, side_cal: dict, layer_cfg: dict | None = None) -> LayerConfig:
-        """보정 파일의 side 섹션 + default.yaml 의 layer 섹션 → LayerConfig."""
-        layer_cfg = layer_cfg or {}
-        return cls(
-            base_y=float(side_cal["base_y"]),
-            px_per_mm=float(side_cal["px_per_mm"]),
-            block_height_mm=float(side_cal["block_height_mm"]),
-            tolerance_mm=float(side_cal["tolerance_mm"]),
-            diff_thresh=int(layer_cfg.get("diff_thresh", cls.diff_thresh)),
-            min_area_px=int(layer_cfg.get("min_area_px", cls.min_area_px)),
-            kernel_px=int(layer_cfg.get("kernel_px", cls.kernel_px)),
-            min_height_mm=layer_cfg.get("min_height_mm", cls.min_height_mm),
-        )
+from assembleguide.layer.estimate import (
+    LayerConfig,
+    LayerResult,
+    classify_height,
+    combine_layers,
+    estimate_layer,
+    layer_from_overlap,
+    overlap_fraction,
+)
 
 
-@dataclass
-class LayerResult:
-    layer: int | None
-    height_mm: float | None
-    bbox: tuple[int, int, int, int] | None
-    reason: str
 
 
-def classify_height(
-    height_mm: float,
-    cfg: LayerConfig,
-) -> int | None:
-    """Classify the measured top height."""
-
-    error1 = abs(height_mm - cfg.block_height_mm)
-
-    error2 = abs(height_mm - 2 * cfg.block_height_mm)
-
-    if error1 <= cfg.tolerance_mm:
-        return 1
-
-    if error2 <= cfg.tolerance_mm:
-        return 2
-
-    return None
 
 
-def estimate_layer(
-    ref_frame: np.ndarray,
-    cur_frame: np.ndarray,
-    cfg: LayerConfig,
-    roi: tuple[int, int, int, int] | None = None,
-) -> LayerResult:
-    """Estimate the layer of a newly placed block."""
 
-    if cfg.px_per_mm <= 0:
-        raise ValueError("Invalid pixel scale")
-
-    if ref_frame.shape != cur_frame.shape:
-        raise ValueError("Frame sizes must match")
-
-    diff = cv2.absdiff(ref_frame, cur_frame)
-
-    diff = np.max(diff, axis=2)
-
-    mask = (diff >= cfg.diff_thresh).astype(np.uint8) * 255
-
-    if cfg.use_color_filter:
-        ref_hsv = cv2.cvtColor(
-            ref_frame, cv2.COLOR_BGR2HSV
-        ).astype(np.int16)
-
-        cur_hsv = cv2.cvtColor(
-            cur_frame, cv2.COLOR_BGR2HSV
-        ).astype(np.int16)
-
-        h = cur_hsv[..., 0]
-        s = cur_hsv[..., 1]
-        v = cur_hsv[..., 2]
-
-        red = (h <= 12) | (h >= 165)
-        blue = (h >= 90) & (h <= 135)
-        yellow = (h >= 15) & (h <= 35)
-
-        color_mask = (
-            (red | blue | yellow)
-            & (s >= cfg.sat_min)
-            & (v >= cfg.val_min)
-        )
-
-        hue_diff = np.abs(
-            ref_hsv[..., 0] - h
-        )
-
-        hue_diff = np.minimum(
-            hue_diff, 180 - hue_diff
-        )
-
-        sat_diff = np.abs(
-            ref_hsv[..., 1] - s
-        )
-
-        same_color = (
-            (hue_diff <= cfg.shadow_hue_tol)
-            & (sat_diff <= cfg.shadow_sat_tol)
-            & (ref_hsv[..., 1] >= cfg.sat_min)
-            & (ref_hsv[..., 2] >= cfg.val_min)
-        )
-
-        valid = color_mask & ~same_color
-
-        mask = cv2.bitwise_and(
-            mask,
-            valid.astype(np.uint8) * 255,
-        )
-
-    if roi is not None:
-        x0, y0, x1, y1 = roi
-
-        roi_mask = np.zeros_like(mask)
-        roi_mask[y0:y1, x0:x1] = 255
-
-        mask = cv2.bitwise_and(mask, roi_mask)
-
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (cfg.kernel_px, cfg.kernel_px))
-
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
-
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
-
-    n, labels, stats, centroids = cv2.connectedComponentsWithStats(mask, connectivity=8)
-
-    if n <= 1:
-        return LayerResult(None, None, None, "no_change")
-
-    candidates = np.arange(1, n)
-
-    if cfg.min_height_mm is not None:
-        # 블록 윗변은 판 표면보다 위 → 윗변이 판 근처·아래인 덩어리(그림자, 노출 변화)는 버림
-        local_bases = cfg.base_y + cfg.base_y_slope * (
-            stats[candidates, cv2.CC_STAT_LEFT] - cfg.base_x
-        )
-        tops_mm = (local_bases - stats[candidates, cv2.CC_STAT_TOP]) / cfg.px_per_mm
-        candidates = candidates[tops_mm >= cfg.min_height_mm]
-
-        if candidates.size == 0:
-            return LayerResult(None, None, None, "no_block_above_plate")
-
-    index = int(candidates[np.argmax(stats[candidates, cv2.CC_STAT_AREA])])
-
-    area = stats[index, cv2.CC_STAT_AREA]
-
-    if area < cfg.min_area_px:
-        return LayerResult(None, None, None, "small_region")
-
-    x, y, w, h = map(int, stats[index, :4])
-
-    local_base_y = cfg.base_y + cfg.base_y_slope * (x - cfg.base_x)
-    height_mm = (local_base_y - y) / cfg.px_per_mm
-
-    layer = classify_height(height_mm, cfg)
-
-    if layer is None:
-        reason = "uncertain_height"
-    else:
-        reason = "ok"
-
-    return LayerResult(
-        layer,
-        float(height_mm),
-        (x, y, w, h),
-        reason,
-    )
 
 
 # ── 상단 '겹침 규칙' (측면 없이 층 정하기) ─────────────────────────────
@@ -263,49 +90,10 @@ def estimate_layer(
 # 새 블록이 이미 확정된 1층 블록 위에 겹치면 2층, 빈 판 위면 1층.
 
 
-def overlap_fraction(
-    mask: np.ndarray,
-    footprints_mm: list[tuple[float, float, float, float]],
-    px_per_mm: float,
-    margin_mm: float,
-) -> float:
-    """펴진 영상의 블록 마스크 중 확정 블록 발자국(x0,y0,x1,y1 mm) 안에 든 비율."""
-    m = mask.astype(bool)
-    total = int(m.sum())
-    if total == 0:
-        return 0.0
-    inside = np.zeros_like(m)
-    h, w = m.shape
-    for x0, y0, x1, y1 in footprints_mm:
-        u0, v0 = round((x0 + margin_mm) * px_per_mm), round((y0 + margin_mm) * px_per_mm)
-        u1, v1 = round((x1 + margin_mm) * px_per_mm), round((y1 + margin_mm) * px_per_mm)
-        inside[max(0, v0) : min(h, v1), max(0, u0) : min(w, u1)] = True
-    return float((m & inside).sum() / total)
 
 
-def layer_from_overlap(fraction: float, min_overlap: float) -> int:
-    """겹침 비율 → 층 (min_overlap 이상이면 2층)."""
-    return 2 if fraction >= min_overlap else 1
 
 
-def combine_layers(source: str, side: int | None, top: int | None) -> tuple[int | None, str]:
-    """설정 layer.source 에 따라 측면·상단 결과 합치기 → (층, 이유).
-
-    side: 측면만 / top: 상단만 / both: 둘 다 있으면 같아야 확정, 측면이 모르면 상단으로.
-    """
-    if source == "side":
-        return side, "side" if side is not None else "side_unknown"
-    if source == "top":
-        return top, "top" if top is not None else "top_unknown"
-    if source != "both":
-        raise ValueError(f"Unknown layer.source: {source}")
-    if top is None:
-        return side, "side_only" if side is not None else "both_unknown"
-    if side is None:
-        return top, "top_only"
-    if side == top:
-        return top, "agree"
-    return None, "layer_conflict"
 
 
 # --- Embedded automatic calibration (A) ---
@@ -317,281 +105,22 @@ import numpy as np
 
 
 
-@dataclass(frozen=True)
-class CalibrationConfig:
-    reference_base_x: float = 1200.0
-    reference_base_y: float = 470.0
-    reference_edge_y: float = 560.190
-    px_per_mm: float = 3.4
+from assembleguide.layer.calibration import (
+    CalibrationConfig,
+    CalibrationResult,
+    PlateDetection,
+    calibrate_layer,
+    detect_plate,
+)
 
-    frame_width: int = 1920
-    frame_height: int = 1080
 
-    green_lower: Tuple[int, int, int] = (35, 70, 45)
-    green_upper: Tuple[int, int, int] = (90, 255, 255)
 
-    min_plate_width: int = 300
-    min_plate_area: int = 10000
-    min_edge_points: int = 100
-    max_fit_rmse_px: float = 3.0
 
-    roi_pad_x: int = 30
-    roi_pad_top: int = 180
-    roi_pad_bottom: int = 30
 
 
-@dataclass(frozen=True)
-class PlateDetection:
-    bbox: Tuple[int, int, int, int]
-    roi: Tuple[int, int, int, int]
-    edge_y: float
-    slope: float
-    intercept: float
-    rmse_px: float
 
 
-@dataclass(frozen=True)
-class CalibrationResult:
-    config: Optional[LayerConfig] = None
-    plate: Optional[PlateDetection] = None
-    offset_y: Optional[float] = None
-    reason: str = "pending"
 
-    @property
-    def ok(self) -> bool:
-        if self.config is None:
-            return False
-
-        if self.plate is None:
-            return False
-
-        return self.reason == "ok"
-
-    @property
-    def roi(self):
-        if self.plate is None:
-            return None
-
-        return self.plate.roi
-
-
-def detect_plate(
-    frame: np.ndarray,
-    cfg: CalibrationConfig
-):
-    if frame is None:
-        return None, "invalid_frame"
-
-    if not isinstance(frame, np.ndarray):
-        return None, "invalid_frame"
-
-    if frame.size == 0:
-        return None, "invalid_frame"
-
-    if frame.ndim != 3 or frame.shape[2] != 3:
-        return None, "invalid_frame"
-
-    if frame.dtype != np.uint8:
-        return None, "invalid_frame_dtype"
-
-    frame_h, frame_w = frame.shape[:2]
-
-    if frame_w != cfg.frame_width:
-        return None, "unsupported_resolution"
-
-    if frame_h != cfg.frame_height:
-        return None, "unsupported_resolution"
-
-    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-
-    mask = cv2.inRange(
-        hsv,
-        cfg.green_lower,
-        cfg.green_upper
-    )
-
-    kernel = np.ones((7, 7), dtype=np.uint8)
-
-    mask = cv2.morphologyEx(
-        mask,
-        cv2.MORPH_CLOSE,
-        kernel
-    )
-
-    n, labels, stats, _ = (
-        cv2.connectedComponentsWithStats(mask)
-    )
-
-    if n <= 1:
-        return None, "plate_not_found"
-
-    idx = 1 + np.argmax(stats[1:, 4])
-
-    x, y, w, h, area = [
-        int(v) for v in stats[idx]
-    ]
-
-    if w < cfg.min_plate_width:
-        return None, "plate_too_small"
-
-    if area < cfg.min_plate_area:
-        return None, "plate_too_small"
-
-    xs = []
-    ys = []
-
-    start_x = x + w // 10
-    end_x = x + w * 9 // 10
-
-    for col in range(start_x, end_x):
-
-        pixels = np.flatnonzero(
-            labels[:, col] == idx
-        )
-
-        if len(pixels) > 0:
-            xs.append(col)
-            ys.append(int(pixels[-1]))
-
-    if len(xs) < cfg.min_edge_points:
-        return None, "insufficient_edge_points"
-
-    slope, intercept = np.polyfit(xs, ys, 1)
-
-    edge_y = (
-        slope * cfg.reference_base_x
-        + intercept
-    )
-
-    predicted = (
-        slope * np.array(xs)
-        + intercept
-    )
-
-    rmse = np.sqrt(
-        np.mean(
-            (np.array(ys) - predicted) ** 2
-        )
-    )
-
-    if not np.isfinite(rmse):
-        return None, "invalid_edge_fit"
-
-    if rmse > cfg.max_fit_rmse_px:
-        return None, "unreliable_edge_fit"
-
-    roi_x1 = max(
-        0,
-        x - cfg.roi_pad_x
-    )
-
-    roi_y1 = max(
-        0,
-        y - cfg.roi_pad_top
-    )
-
-    roi_x2 = min(
-        frame_w,
-        x + w + cfg.roi_pad_x
-    )
-
-    roi_y2 = min(
-        frame_h,
-        y + h + cfg.roi_pad_bottom
-    )
-
-    plate = PlateDetection(
-        bbox=(x, y, w, h),
-        roi=(
-            roi_x1,
-            roi_y1,
-            roi_x2,
-            roi_y2
-        ),
-        edge_y=round(float(edge_y), 3),
-        slope=round(float(slope), 6),
-        intercept=float(intercept),
-        rmse_px=round(float(rmse), 3)
-    )
-
-    return plate, "ok"
-
-
-def calibrate_layer(
-    frame: np.ndarray,
-    base_config: Optional[LayerConfig] = None,
-    calibration_config: Optional[CalibrationConfig] = None
-) -> CalibrationResult:
-
-    if calibration_config is None:
-        calibration_config = CalibrationConfig()
-
-    cfg = calibration_config
-
-    values = [
-        cfg.reference_base_x,
-        cfg.reference_base_y,
-        cfg.reference_edge_y,
-        cfg.px_per_mm,
-        cfg.max_fit_rmse_px
-    ]
-
-    if not np.all(np.isfinite(values)):
-        return CalibrationResult(
-            reason="invalid_calibration_config"
-        )
-
-    if cfg.px_per_mm <= 0:
-        return CalibrationResult(
-            reason="invalid_scale"
-        )
-
-    if cfg.max_fit_rmse_px <= 0:
-        return CalibrationResult(
-            reason="invalid_calibration_config"
-        )
-
-    if base_config is None:
-        base_config = LayerConfig(
-            base_y=cfg.reference_base_y,
-            px_per_mm=cfg.px_per_mm
-        )
-
-    plate, reason = detect_plate(
-        frame,
-        cfg
-    )
-
-    if plate is None:
-        return CalibrationResult(
-            reason=reason
-        )
-
-    offset_y = (
-        plate.edge_y
-        - cfg.reference_edge_y
-    )
-
-    base_y = (
-        cfg.reference_base_y
-        + offset_y
-    )
-
-    layer_config = replace(
-        base_config,
-        base_x=cfg.reference_base_x,
-        base_y=round(base_y, 3),
-        base_y_slope=plate.slope,
-        px_per_mm=cfg.px_per_mm,
-        use_color_filter=True
-    )
-
-    return CalibrationResult(
-        config=layer_config,
-        plate=plate,
-        offset_y=round(offset_y, 3),
-        reason="ok"
-    )
 
 
 class V4HandGate:
@@ -1982,7 +1511,12 @@ def default_side_offset(cal: dict, session: str) -> float | None:
     return None if value is None else float(value)
 
 
-def initialize_side_layer(initial_side_frame, layer_cfg, layer_settings):
+def initialize_side_layer(
+    initial_side_frame,
+    layer_cfg,
+    layer_settings,
+    side=None,
+):
     """Calibrate once from the confirmed empty SIDE frame; never silently fall back."""
     source = layer_settings.get("source", "side")
     if source not in ("side", "top", "both"):
@@ -1992,12 +1526,102 @@ def initialize_side_layer(initial_side_frame, layer_cfg, layer_settings):
     if not layer_settings.get("auto_calibrate", True):
         return layer_cfg, {"status": "disabled_manual"}
     started = time.perf_counter()
-    result = calibrate_layer(initial_side_frame, base_config=layer_cfg)
+    calibration_config = CalibrationConfig()
+
+    if side is not None:
+
+        width, height = map(
+            int, side["resolution_wh"]
+        )
+
+        has_base_x = "base_x" in side
+        has_edge_y = "reference_edge_y" in side
+
+        if has_base_x != has_edge_y:
+            raise ValueError(
+                "Both base_x and reference_edge_y are required"
+            )
+
+        if has_base_x and has_edge_y:
+
+            base_x = float(side["base_x"])
+            base_y = float(side["base_y"])
+            edge_y = float(side["reference_edge_y"])
+            scale = float(side["px_per_mm"])
+
+            if not (
+                math.isfinite(base_x)
+                and math.isfinite(base_y)
+                and math.isfinite(edge_y)
+                and math.isfinite(scale)
+                and width > 0
+                and height > 0
+                and 0 <= base_x < width
+                and 0 <= base_y < height
+                and 0 <= edge_y < height
+                and scale > 0
+            ):
+                raise ValueError(
+                    "Invalid measured SIDE calibration"
+                )
+
+            calibration_config = CalibrationConfig(
+                reference_base_x=base_x,
+                reference_base_y=base_y,
+                reference_edge_y=edge_y,
+                px_per_mm=scale,
+                frame_width=width,
+                frame_height=height,
+                min_plate_width=max(
+                    60, round(300 * width / 1920)
+                ),
+                min_plate_area=max(
+                    1000,
+                    round(
+                        10000 * width * height
+                        / (1920 * 1080)
+                    ),
+                ),
+                min_edge_points=max(
+                    30, round(100 * width / 1920)
+                ),
+                max_fit_rmse_px=max(
+                    1.5, 3 * height / 1080
+                ),
+                roi_pad_x=max(
+                    10, round(30 * width / 1920)
+                ),
+                roi_pad_top=max(
+                    40, round(180 * height / 1080)
+                ),
+                roi_pad_bottom=max(
+                    10, round(30 * height / 1080)
+                ),
+            )
+
+        else:
+
+            if (
+                width != 1920
+                or height != 1080
+                or abs(layer_cfg.base_y - 470.0) > 1e-6
+                or abs(layer_cfg.px_per_mm - 3.4) > 1e-6
+            ):
+                raise ValueError(
+                    "Measured SIDE reference is required "
+                    "for non-legacy calibration"
+                )
+
+    result = calibrate_layer(
+        initial_side_frame,
+        base_config=layer_cfg,
+        calibration_config=calibration_config,
+    )
     elapsed_ms = (time.perf_counter() - started) * 1000
     if not result.ok:
         raise RuntimeError(
             f"Layer calibration failed: {result.reason}. "
-            "Check empty green plate, original 1920x1080 SIDE frame and camera setup."
+            "Check empty green plate, configured SIDE resolution and camera setup."
         )
     return result.config, dict(
         status="ok",
@@ -2328,20 +1952,11 @@ def main():
     from assembleguide.common.imageio import read_image, save_frame
     from assembleguide.common.video_source import PairedFileSource
     from assembleguide import geometry
-    from assembleguide.geometry import GeometryObservation, render_guidance
-    from types import FunctionType
-
-    # Bind a private copy of observe_geometry to the embedded estimator.
-    # No edits to the original module on disk or its globals.
-    original_observe = geometry.observe_geometry
-    observe_geometry = FunctionType(
-        original_observe.__code__,
-        dict(original_observe.__globals__, estimate_layer=estimate_layer),
-        original_observe.__name__,
-        original_observe.__defaults__,
-        original_observe.__closure__,
+    from assembleguide.geometry import (
+        GeometryObservation,
+        observe_geometry,
+        render_guidance,
     )
-    observe_geometry.__kwdefaults__ = original_observe.__kwdefaults__
     from assembleguide.hand.gate import HandDetector, HandGate, Motion
     from assembleguide.recog.recognizer import Recognizer
     from assembleguide.verify.core import (
@@ -2399,6 +2014,25 @@ def main():
     cfg = yaml.safe_load(cfgpath.read_text(encoding="utf-8-sig"))
     jcfg, rt, lcfg = cfg["judge"], cfg["realtime"], cfg["layer"]
     lcfg = dict(lcfg)
+
+    # Apply device-specific SIDE layer settings.
+    layer_overrides = cal.get("layer_overrides", {})
+
+    if not isinstance(layer_overrides, dict):
+        raise ValueError("layer_overrides must be a mapping")
+
+    allowed_overrides = {"fallback_min_area_px"}
+
+    unknown_overrides = (
+        set(layer_overrides) - allowed_overrides
+    )
+
+    if unknown_overrides:
+        raise ValueError(
+            f"Unsupported layer overrides: {unknown_overrides}"
+        )
+
+    lcfg.update(layer_overrides)
     if a.layer_source is not None:
         lcfg["source"] = a.layer_source
     if a.no_auto_calibration:
@@ -3074,7 +2708,7 @@ def main():
                         raise RuntimeError("Initial empty reference not usable")
                     layer_cfg, auto_calibration = perf.call(
                         "side_auto_calibration", initialize_side_layer,
-                        pair.side.image, layer_cfg, lcfg,
+                        pair.side.image, layer_cfg, lcfg, side,
                     )
                     print("SIDE CALIBRATION:", json.dumps(auto_calibration), flush=True)
                     ref = pair

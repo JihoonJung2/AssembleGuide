@@ -1,0 +1,10 @@
+design,request_id,system_step,reference_top_index,start_time_s,end_time_s,expected_video_phase_layer,samples,valid_layer_outputs,missing_layer_outputs,phase_agreement,layer_1_count,layer_2_count,mean_height_mm,label_status
+D01,1,1,0,3.7,3.966666666666667,1,5,5,0,5,5,0,18.3964,preliminary_video_phase
+D01,2,2,119,6.466666666666667,6.733333333333333,1,5,5,0,5,5,0,18.4178,preliminary_video_phase
+D01,3,2,119,9.233333333333333,9.5,1,5,4,1,4,4,0,19.1658,preliminary_video_phase
+D01,4,2,119,12.266666666666667,12.533333333333333,1,5,5,0,5,5,0,19.1609,preliminary_video_phase
+D02,1,1,0,3.1,3.3666666666666667,1,5,5,0,5,5,0,19.2005,preliminary_video_phase
+D02,2,2,101,7.066666666666666,7.333333333333333,1,5,5,0,5,5,0,18.6699,preliminary_video_phase
+D02,3,2,101,10.3,10.566666666666666,1,5,5,0,5,5,0,19.1821,preliminary_video_phase
+D02,4,2,101,14.433333333333334,14.7,2,5,5,0,5,0,5,36.2109,preliminary_video_phase
+D02,5,2,101,17.966666666666665,18.233333333333334,2,5,5,0,5,0,5,38.9535,preliminary_video_phase

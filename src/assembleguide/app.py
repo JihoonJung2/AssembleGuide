@@ -1816,8 +1816,13 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
         dist_coeffs=np.asarray(top["dist_coeffs"], dtype=np.float64),
     )
     cfg = full_cfg  # default.yaml + (--device 면) configs/device_{장치}.yaml
-    jcfg, rt, lcfg = cfg["judge"], cfg["realtime"], cfg["layer"]
+    from assembleguide.layer.initialize import initialize_side_layer
+
+    jcfg, rt = cfg["judge"], cfg["realtime"]
+    lcfg = dict(cfg["layer"])
+    lcfg.update(cal.get("layer_overrides") or {})
     layer_cfg = LayerConfig.from_config(side, lcfg)
+    auto_calibration = {"status": "not_started"}
     roi = tuple(map(int, side["roi"]))
     wside, hside = side["resolution_wh"]
     if not (0 <= roi[0] < roi[2] <= wside and 0 <= roi[1] < roi[3] <= hside):
@@ -2819,6 +2824,23 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                     pose = estimate_pose(pair.top.image)
                     if pair.time_s >= 2.0 or hand or not pose.ok or pose.stale:
                         raise RuntimeError("Initial empty reference not usable")
+
+                    if lcfg.get("source", "side") == "top":
+                        auto_calibration = {"status": "skipped_top"}
+                    else:
+                        if pair.side is None:
+                            raise RuntimeError(
+                                "SIDE frame required for layer calibration"
+                            )
+
+                        layer_cfg, auto_calibration = initialize_side_layer(
+                            pair.side.image,
+                            layer_cfg,
+                            lcfg,
+                            side,
+                        )
+
+                    print("SIDE CALIBRATION:", auto_calibration, flush=True)
                     ref = pair
                     initial_pair = dict(
                         top_index=pair.top.index,

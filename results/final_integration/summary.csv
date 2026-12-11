@@ -1,0 +1,3 @@
+design,model,processed_pairs,requests,frame_votes,valid_layer_outputs,layer_1,layer_2,accepted_steps,total_steps,retry_holds,pairs_per_second,physical_sync_verified,final_webcam_model,independent_gt_verified,status
+D01,legacy_dinov2_vits14,515,5,25,25,25,0,1,5,4,8.1298,False,False,False,integration_smoke_test
+D02,legacy_dinov2_vits14,688,6,30,30,15,15,1,6,5,8.3325,False,False,False,integration_smoke_test

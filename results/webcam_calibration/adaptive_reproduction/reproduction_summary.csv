@@ -1,0 +1,5 @@
+session,fallback_area,samples,matched,different,correct,wrong,unknown,false_positive,no_false_layer,fallback_used,recovered,old_mean_ms,new_mean_ms
+D01_P1_01W,30,35,35,0,25,0,0,0,10,0,0,95.469,98.885
+D01_P1_01W,20,35,35,0,25,0,0,0,10,0,0,72.491,71.217
+D02_P1_01W,30,40,40,0,30,0,0,0,10,11,10,92.309,69.579
+D02_P1_01W,20,40,40,0,30,0,0,0,10,11,10,106.446,84.957
