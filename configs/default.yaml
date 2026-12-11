@@ -51,6 +51,9 @@ realtime:
   # 앞 단계가 판정 보류인데 다음 단계 블록이 놓이면: 오류 대신 "이전 단계 확인 필요"(UNKNOWN)
   # (false = 12/8 이전 동작: 새 블록을 보류 단계 블록으로 판정해 오류가 줄줄이 남)
   cascade_guard: true
+  # 판정 프레임 중 변화 경고(추가 변화·사라짐)가 걸린 프레임이 소수면 무시하고 깨끗한 프레임으로 다수결.
+  # 깨끗한 프레임이 min_agreeing_frames 이상이고 비율 min_agreement 이상일 때만. false = 1장만 걸려도 보류 (트러블슈팅 52)
+  guard_majority: true
 
 board:
   config: configs/board.yaml

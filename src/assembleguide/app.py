@@ -112,6 +112,12 @@ def mask_confirmed_blocks(crop_rgb, block_mask, footprints_mm, grid, pad_px, mcf
     return out
 
 
+def guard_is_minor(n_obs, n_guarded, min_votes, min_frac, enabled=True):
+    """변화 경고(가드) 걸린 프레임이 소수면 True: 깨끗한 프레임만으로 다수결 조건(표 수·비율)을 채움."""
+    clear = n_obs - n_guarded
+    return bool(enabled and n_guarded and clear >= min_votes and clear / max(1, n_obs) >= min_frac)
+
+
 def retry_action(can_accept, no_change, guard_clear, interrupted):
     """Never promote a reference on an unresolved or interrupted observation."""
     if interrupted or not guard_clear:
@@ -286,7 +292,9 @@ def self_test():
         change_guard(empty, two, sized, extra_cfg=dict(enabled=True, min_area_mm2=1))
         == "extra_change_review"
     )
-    print("SELF TEST OK: 25 checks (window, retry, reference retention, change guard)")
+    assert guard_is_minor(5, 1, 3, 0.6) and not guard_is_minor(5, 3, 3, 0.6)
+    assert not guard_is_minor(5, 1, 3, 0.6, enabled=False) and not guard_is_minor(5, 0, 3, 0.6)
+    print("SELF TEST OK: 29 checks (window, retry, reference retention, change guard)")
 
 
 class StageTimes:
@@ -2342,7 +2350,16 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
             v = Verdict("UNKNOWN", total_frames=len(obs), details="Interrupted stable window")
         support = [i for i, d in enumerate(per) if d.status == "CORRECT"]
         guards = sorted({d["guard"] for d in details if d["guard"] != "clear"})
-        if guards:
+        # 가드 걸린 프레임이 소수(깨끗한 프레임만으로 다수결 충족)면 가드 무시: 판정 5장 중 1장에 그림자가 남은 흔들림 (트러블슈팅 52)
+        guard_minor = guard_is_minor(
+            len(obs),
+            sum(d["guard"] != "clear" for d in details),
+            min_votes,
+            min_frac,
+            bool(rt.get("guard_majority", False)),
+        )
+        guards_block = bool(guards) and not guard_minor
+        if guards_block:
             v = Verdict("UNKNOWN", total_frames=len(obs), details=";".join(guards))
         cascade = (
             rt["cascade_guard"]
@@ -2365,7 +2382,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                 min_fraction=min_frac,
             ),
             v.status == "NO_CHANGE" and all_no_change,
-            not guards,
+            not guards_block,
             interrupted,
         )
         if action == "simulated_accept":
@@ -2411,7 +2428,7 @@ def main(argv: list[str] | None = None, frames=None, on_event=None):
                     definite=wrong_now,
                     step=accepted,
                 )
-        if confirm_on and action == "hold_and_retry" and not interrupted and not guards:
+        if confirm_on and action == "hold_and_retry" and not interrupted and not guards_block:
             # 블록 종류만 기대값으로 바꿔도 다수결 CORRECT 면 = 위치·회전·층은 맞고 종류만 헷갈림
             alt = [
                 (
