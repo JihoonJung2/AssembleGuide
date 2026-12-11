@@ -161,10 +161,12 @@ recog:
   # 12/11 추가: 헤드가 기존 6종(색·크기로 다 갈림)만 학습해 스터드 배치를 버림 → 쌍둥이 70% 안팎 정체
   # (검증 README 7.8·7.9, 웹캠 시험지 README 7.11). 숫자는 처음 넣은 값, 문턱만 검증 데이터로 정함 (README 7.12)
   slope_check:
-    enabled: false
+    enabled: true            # 앱 기본 켬 (두 트랙). 끄면 12/11 이전 인식과 같음
     blocks: configs/blocks.yaml
     pairs: [[brick, slope]]  # 이 모양 쌍만 확인 (R2x2C 같은 round 는 해당 없음)
-    threshold: null          # 점수 < 문턱 → 경사. experiments/exp2_recog/slope_check_dev.py 로 정함
+    # 점수 < 문턱 → 경사. 검증 데이터(웹캠 d1_fixed + 폰 D1 쌍둥이 4종)로 정함, 4개 2지선다 평균 95.8%
+    # (results/exp2_slope_check_dev_261211_2344.yaml, 0.31~0.32 동점의 가운데)
+    threshold: 0.315
     shrink: 0.12             # 블록 상자를 안쪽으로 줄이는 비율 (옆면·테두리 빼기)
     canny: [40, 100]
     hue_tol: 15              # 크롭 주된 색상 ± 이만큼을 블록 픽셀로 (OpenCV H 0~179)
