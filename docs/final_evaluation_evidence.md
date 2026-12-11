@@ -194,3 +194,56 @@ Evidence:
 - results/exp3_layer/step_layer_summary.csv
 - docs/evaluation/final_session_plan.csv
 - docs/evaluation/final_capture_checklist.md
+
+## 10. Final Integration Status (2026-12-11)
+
+This section supersedes outdated pending statuses in earlier sections.
+Historical experiment and software test records are retained.
+
+### Verified software and assets
+
+- Integrated dev: 175ed02.
+- Integration branch: test/team-integration.
+- Full regression at db221da: 428 passed, 1 warning.
+- D06 evaluation plan committed and pushed at 07c8206.
+- Hugging Face model revision: 381f366e9ca8b1d9e99bb766ddb503c8fe5aa0ea.
+- Final ResNet18 and DINOv2 heads downloaded and hash-verified.
+- Webcam and phone base registries downloaded and hash-verified.
+- Both base registries contain six standard block classes.
+- Actual CPU model initialization and inference smoke checks passed for both profiles.
+- Phone slope registration smoke check passed using existing local crops.
+- Recognition mistakes observed during smoke checks are not independent accuracy measurements.
+- Targeted regression after asset installation: 36 passed, 1 warning.
+
+### Exp3 result verification
+
+- 130 GT rows, 118 confirmed and 12 excluded.
+- 590 unique detailed predictions.
+- 45 primary summary rows cross-checked with zero mismatches.
+- 15 visually_confirmed rows match overall sample counts and accuracy.
+- Original experiment results unchanged.
+- Independent blind Exp3 samples: zero.
+
+### Final evaluation scope
+
+- Four new webcam sessions: D01/D02 normal and error.
+- D06 normal session replaces D03-D05.
+- Only layers 1 and 2 are in scope.
+- 34 planned events: 29 correct and 5 error events.
+- Actual event counts depend on observed retries and placements.
+- R2x2C registration and final recognition assets remain pending.
+- Recorded replay demo is separate from independent evaluation.
+
+### Remaining blockers
+
+- Final crop repository access: authenticated account receives HTTP 404.
+- Complete final registration datasets and R2x2C assets.
+- Final D06 design file and new recordings.
+- Independent assembly GT and final E2E evaluation.
+- Final webcam replay with complete assets.
+- Physical dual-camera validation remains unverified.
+- Team-approved integration PR to dev.
+- Server setup by the responsible teammate.
+- Actual Railway deployment and remote smoke checks.
+
+No final full-system accuracy or deployment success is claimed.
