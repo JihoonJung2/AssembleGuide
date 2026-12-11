@@ -1,17 +1,29 @@
-from assembleguide.recog.d1_paths import selected_d1_args
 import argparse
+import sys
+import os
 from datetime import datetime
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent
+# Allow the desktop launcher to run directly without setting PYTHONPATH.
+sys.path.insert(0, str(ROOT / "src"))
+
+from assembleguide.recog.d1_paths import selected_d1_args
 from live_camera import LatestCameraSource
 from assembleguide.live_config import validate_calibration
 from assembleguide.app import main as run_app
 
 
-ROOT = Path(__file__).resolve().parent
-
-
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    gui_mode = not argv or argv == ["--gui"]
+    if gui_mode:
+        from live_setup import launch_gui
+        os.chdir(ROOT)
+        argv = launch_gui()
+        if not argv:
+            return
     p = argparse.ArgumentParser(
         description="Integrated dual-camera launcher"
     )
@@ -32,6 +44,7 @@ def main(argv=None):
         "--choose-data-dir", action="store_true"
     )
     p.add_argument("--check-only", action="store_true")
+    p.add_argument("--parallel-hands", action="store_true", help="Experimental parallel hand detection")
 
     a = p.parse_args(argv)
 
@@ -76,6 +89,9 @@ def main(argv=None):
         "--output", str(ROOT / "runs/live_integrated" / session),
     ]
 
+    if a.parallel_hands:
+        args.append("--parallel-hands")
+
     try:
         args += selected_d1_args(
             explicit=a.data_dir,
@@ -103,7 +119,13 @@ def main(argv=None):
         max_age_ms=250,
     )
 
-    run_app(args, frames=source, live_mode=True)
+    try:
+        run_app(args, frames=source, live_mode=True)
+    except (RuntimeError, ValueError) as exc:
+        if gui_mode:
+            from live_setup import show_startup_error
+            show_startup_error(exc)
+        raise
 
 
 if __name__ == "__main__":
