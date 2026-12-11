@@ -1,4 +1,9 @@
-"""실험 2 트랙 1 최종: 12/11 웹캠 시험지(data/d1_webcam_test, 9종)로 앱과 같은 인식을 한 번 평가.
+"""실험 2 최종: 새로 찍은 시험지(9종)로 앱과 같은 인식을 한 번 평가. 트랙마다 따로 (--device).
+
+  트랙 1 --device webcam : 12/11 웹캠 시험지 data/d1_webcam_test
+  트랙 2 --device phone  : 폰 시험지 data/d1_phone_test (같은 방식으로 폰으로 찍은 크롭)
+  final 은 장치 설정(configs/device_*.yaml) 그대로 = 그 트랙 앱 인식. 아래 설명은 트랙 1 기준이고
+  트랙 2 에서는 hsv_area 등록 = 폰 D1 놓기 5번, yolo_phone 이 "같은 사진으로 학습한" 공정 비교가 된다.
 
 시험지: docs/shoot_1211.md 2절. 등록·학습·설정 조정에 쓰지 않은 위치에 블록을 하나씩 놓고 찍은 크롭
         (scripts/extract_d1.py --source WEBCAM, Y2x8 은 --skin-edge-only). 한 번만 평가하고 결과 보고 설정을 고치지 않는다.
@@ -50,10 +55,11 @@ METHODS = ("final", "hsv_area", "yolo_web", "yolo_phone")
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("--test-dir", type=Path, default=Path("data/d1_webcam_test"))
+    p.add_argument("--test-dir", type=Path, default=None, help="없으면 data/d1_{device}_test")
     p.add_argument("--config", type=Path, default=Path("configs/default.yaml"))
     p.add_argument("--device", default="webcam")
-    p.add_argument("--base-dir", type=Path, default=Path("data/d1_fixed_base"), help="HSV 기존 4종 등록")
+    p.add_argument("--base-dir", type=Path, default=Path("data/d1_fixed_base"), help="웹캠 기존 4종 (HSV 등록·YOLO 학습)")
+    p.add_argument("--web-dir", type=Path, default=Path("data/d1_fixed"), help="웹캠 R2x2·B2x2·새 블록 크롭")
     p.add_argument(
         "--methods", nargs="+", default=list(METHODS), choices=list(METHODS)
     )
@@ -91,7 +97,7 @@ def load_test(test_dir: Path) -> pd.DataFrame:
 
 
 def register_all_webcam(model, blocks: dict, dirs: list[Path], shots: int) -> dict:
-    """baseline: 9종 모두 웹캠 크롭으로 등록 (블록이 있는 첫 폴더의 앞쪽 놓기 shots 번)."""
+    """baseline: 9종 모두 현장 카메라 크롭으로 등록 (블록이 있는 첫 폴더의 앞쪽 놓기 shots 번)."""
     done = {}
     for d in dirs:
         with (d / "meta.csv").open(encoding="utf-8-sig", newline="") as f:
@@ -167,6 +173,7 @@ def score(df: pd.DataFrame, new_ids: set[str]) -> dict:
 
 def main() -> None:
     args = parse_args()
+    args.test_dir = args.test_dir or Path(f"data/d1_{args.device}_test")
     git0, stamp = git_info(), timestamp()
     if git0.get("dirty") and not args.allow_dirty:
         sys.exit("커밋 안 된 변경이 있음: 최종 평가는 커밋 후 실행 (동작 확인만이면 --allow-dirty)")
@@ -187,7 +194,7 @@ def main() -> None:
         t0 = time.perf_counter()
         if name.startswith("yolo"):
             src = name.split("_")[1]
-            files = yolo_files(args, blocks, src, new_dir if src == "web" else args.d1, new_dir, shots)
+            files = yolo_files(args, blocks, src, args.web_dir if src == "web" else args.d1, args.web_dir, shots)
             print(f"  {name} 학습 사진:", {b: len(v) for b, v in files.items()})
             model, t_reg, yolo_w[name] = run_yolo(args, rcfg["yolo"], files, name)
             from d1_yolo import predict as yolo_predict
@@ -206,7 +213,8 @@ def main() -> None:
             reg = register_blocks(model, blocks, Path(dev["new_block_dir"]), int(rcfg["shots"]), read_image)
         else:
             model = Recognizer({**rcfg, "backbone": "none", "use_head": False, "use_color": True, "use_area": True}, "cpu")
-            reg = register_all_webcam(model, blocks, [args.base_dir, Path(dev["new_block_dir"])], int(rcfg["shots"]))
+            dirs = [args.base_dir, args.web_dir] if args.device == "webcam" else [args.d1]
+            reg = register_all_webcam(model, blocks, dirs, shots)
         t_reg = time.perf_counter() - t0
         t0 = time.perf_counter()
         p = [model.predict(c, a) for c, a in zip(crops, areas)]
@@ -218,7 +226,7 @@ def main() -> None:
 
     res = pd.DataFrame(rows)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    out = args.out_dir / f"exp2_webcam_test_{stamp}"
+    out = args.out_dir / f"exp2_{args.device}_test_{stamp}"
     res.to_csv(out.with_suffix(".csv"), index=False)
     pd.concat([q.assign(method=n) for n, q in preds.items()])[
         ["method", "path", "block_id", "pred", "score", "placement", "place_group", "area_mm2"]
@@ -230,7 +238,7 @@ def main() -> None:
     head = rcfg["head_path"].format(backbone=rcfg["backbone"])
     info = run_info(
         args,
-        data={"test": args.test_dir, "new_block_dir": new_dir, "base_dir": args.base_dir, "d1": args.d1},
+        data={"test": args.test_dir, "new_block_dir": new_dir, "base_dir": args.base_dir, "web_dir": args.web_dir, "d1": args.d1},
         weights={
             "head": head,
             "registry": rcfg["registry_path"].format(backbone=rcfg["backbone"]),
