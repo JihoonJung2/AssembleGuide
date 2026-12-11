@@ -1,0 +1,4 @@
+video,total,success,rejected,success_pct,base_y_min,base_y_median,base_y_max,median_latency_ms,evaluation
+calib_empty,305,305,0,100.0,387.751,389.094,389.883,11.97870000032708,initializer_stress_test
+calib_stack,500,429,71,85.8,384.94,388.149,390.911,11.571799986995757,initializer_stress_test
+calib_wave,79,75,4,94.9367,387.789,387.987,388.878,10.581199981970713,initializer_stress_test

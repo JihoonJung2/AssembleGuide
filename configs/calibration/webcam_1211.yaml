@@ -25,6 +25,8 @@ side:
   #   → 1층 윗변 (648-596)/2.57 = 20.2 mm, 2층 (648-549)/2.57 = 38.5 mm
   # 주의: 판 앞 모서리가 화면에서 약 1.8° 기울어 있음 (왼쪽 끝이 오른쪽 끝보다 약 15 px 낮음) → 양 끝에서 ±3 mm 정도 오차
   base_y: 648.0
+  base_x: 366.0
+  reference_edge_y: 687.209
   px_per_mm: 2.57
   block_height_mm: 19.2
   tolerance_mm: 6.0
@@ -35,3 +37,6 @@ plate_surface_z_mm: null
 max_reprojection_error_px: 2.0
 # 두 카메라를 record.py 한 프로그램에서 같이 녹화 → 12/8 처럼 시간 차이 0 으로 둠 (calib_empty_5 로 확인 가능)
 side_offset_s: {}  # 표에 없는 세션은 앱 실행 때 --side-offset 0 으로 준다
+
+layer_overrides:
+  fallback_min_area_px: 30

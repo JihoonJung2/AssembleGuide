@@ -1,0 +1,10 @@
+category,samples,original_fp,adaptive_fp,new_fp,original_fp_pct,adaptive_fp_pct
+empty_plate,10,0,0,0,0.0,0.0
+hand_wave,4,0,0,0,0.0,0.0
+after_hand_exit,6,0,0,0,0.0,0.0
+stable_block,6,0,0,0,0.0,0.0
+removal_in_progress,7,0,0,0,0.0,0.0
+completed_removal,7,0,0,0,0.0,0.0
+STABLE_TOTAL,29,0,0,0,0.0,0.0
+STRESS_TOTAL,11,0,0,0,0.0,0.0
+ALL,40,0,0,0,0.0,0.0

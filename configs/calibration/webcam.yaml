@@ -19,6 +19,8 @@ side:
   # 스터드 높이(약 4.7 mm = 11 px)만큼 위를 기준선으로: 1층 윗변 ≈ 19.2 mm, 2층 ≈ 38.4 mm
   # (판 표면 400 그대로면 D01·D02 1층이 25.5~26.3 mm 로 1층 범위 13.2~25.2 를 넘어 층 모름)
   base_y: 389.0
+  base_x: 660.0
+  reference_edge_y: 427.528
   px_per_mm: 2.43
   block_height_mm: 19.2
   tolerance_mm: 6.0
@@ -31,3 +33,7 @@ max_reprojection_error_px: 2.0
 side_offset_s:
   D01_P1_01W: 0.0
   D02_P1_01W: 0.0
+
+layer_overrides:
+  fallback_min_area_px: 30
+  use_color_filter: true

@@ -1,0 +1,5 @@
+method,correct,wrong,unknown,false_positive,fallback_used,fallback_recovered,fallback_correct,accuracy_pct,S1,S2,S3,S4,S5,S6
+original_auto,20,0,10,0,0,0,0,66.67,5,0,0,5,5,5
+fixed_area_30,30,0,0,0,0,0,0,100.0,5,5,5,5,5,5
+adaptive_area_30,30,0,0,0,11,10,10,100.0,5,5,5,5,5,5
+adaptive_area_20,30,0,0,0,11,10,10,100.0,5,5,5,5,5,5

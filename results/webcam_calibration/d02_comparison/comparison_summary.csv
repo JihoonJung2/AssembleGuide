@@ -1,0 +1,6 @@
+method,total,correct,wrong,unknown,accuracy_pct
+baseline,30,26,0,4,86.667
+color,30,20,0,10,66.667
+position,30,26,0,4,86.667
+combined,30,20,0,10,66.667
+auto,30,20,0,10,66.667

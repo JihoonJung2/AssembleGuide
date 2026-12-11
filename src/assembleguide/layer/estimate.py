@@ -1,5 +1,3 @@
-"""Side-view layer estimation."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -19,11 +17,29 @@ class LayerConfig:
     kernel_px: int = 3
     # 윗변이 이 높이(mm) 미만인 덩어리는 버림 (그림자·노출 변화). None = 가장 큰 덩어리 그대로
     min_height_mm: float | None = None
+    # A: optional SIDE colour filtering and position-dependent baseline.
+    use_color_filter: bool = False
+    sat_min: int = 70
+    val_min: int = 50
+    shadow_hue_tol: int = 5
+    shadow_sat_tol: int = 25
+    base_x: float = 0.0
+    base_y_slope: float = 0.0
+    fallback_min_area_px: int | None = None
 
     @classmethod
     def from_config(cls, side_cal: dict, layer_cfg: dict | None = None) -> LayerConfig:
         """보정 파일의 side 섹션 + default.yaml 의 layer 섹션 → LayerConfig."""
         layer_cfg = layer_cfg or {}
+
+        fallback_area = layer_cfg.get(
+            "fallback_min_area_px",
+            cls.fallback_min_area_px,
+        )
+
+        if fallback_area is not None:
+            fallback_area = int(fallback_area)
+
         return cls(
             base_y=float(side_cal["base_y"]),
             px_per_mm=float(side_cal["px_per_mm"]),
@@ -33,6 +49,22 @@ class LayerConfig:
             min_area_px=int(layer_cfg.get("min_area_px", cls.min_area_px)),
             kernel_px=int(layer_cfg.get("kernel_px", cls.kernel_px)),
             min_height_mm=layer_cfg.get("min_height_mm", cls.min_height_mm),
+            use_color_filter=layer_cfg.get(
+                "use_color_filter", cls.use_color_filter
+            ),
+            sat_min=int(layer_cfg.get("sat_min", cls.sat_min)),
+            val_min=int(layer_cfg.get("val_min", cls.val_min)),
+            shadow_hue_tol=int(
+                layer_cfg.get("shadow_hue_tol", cls.shadow_hue_tol)
+            ),
+            shadow_sat_tol=int(
+                layer_cfg.get("shadow_sat_tol", cls.shadow_sat_tol)
+            ),
+            base_x=float(side_cal.get("base_x", cls.base_x)),
+            base_y_slope=float(
+                side_cal.get("base_y_slope", cls.base_y_slope)
+            ),
+            fallback_min_area_px=fallback_area,
         )
 
 
@@ -74,6 +106,13 @@ def estimate_layer(
     if cfg.px_per_mm <= 0:
         raise ValueError("Invalid pixel scale")
 
+    if cfg.fallback_min_area_px is not None:
+
+        if not (
+            0 < cfg.fallback_min_area_px < cfg.min_area_px
+        ):
+            raise ValueError("Invalid fallback minimum area")
+
     if ref_frame.shape != cur_frame.shape:
         raise ValueError("Frame sizes must match")
 
@@ -82,6 +121,55 @@ def estimate_layer(
     diff = np.max(diff, axis=2)
 
     mask = (diff >= cfg.diff_thresh).astype(np.uint8) * 255
+
+    if cfg.use_color_filter:
+        ref_hsv = cv2.cvtColor(
+            ref_frame, cv2.COLOR_BGR2HSV
+        ).astype(np.int16)
+
+        cur_hsv = cv2.cvtColor(
+            cur_frame, cv2.COLOR_BGR2HSV
+        ).astype(np.int16)
+
+        h = cur_hsv[..., 0]
+        s = cur_hsv[..., 1]
+        v = cur_hsv[..., 2]
+
+        red = (h <= 12) | (h >= 165)
+        blue = (h >= 90) & (h <= 135)
+        yellow = (h >= 15) & (h <= 35)
+
+        color_mask = (
+            (red | blue | yellow)
+            & (s >= cfg.sat_min)
+            & (v >= cfg.val_min)
+        )
+
+        hue_diff = np.abs(
+            ref_hsv[..., 0] - h
+        )
+
+        hue_diff = np.minimum(
+            hue_diff, 180 - hue_diff
+        )
+
+        sat_diff = np.abs(
+            ref_hsv[..., 1] - s
+        )
+
+        same_color = (
+            (hue_diff <= cfg.shadow_hue_tol)
+            & (sat_diff <= cfg.shadow_sat_tol)
+            & (ref_hsv[..., 1] >= cfg.sat_min)
+            & (ref_hsv[..., 2] >= cfg.val_min)
+        )
+
+        valid = color_mask & ~same_color
+
+        mask = cv2.bitwise_and(
+            mask,
+            valid.astype(np.uint8) * 255,
+        )
 
     if roi is not None:
         x0, y0, x1, y1 = roi
@@ -106,7 +194,10 @@ def estimate_layer(
 
     if cfg.min_height_mm is not None:
         # 블록 윗변은 판 표면보다 위 → 윗변이 판 근처·아래인 덩어리(그림자, 노출 변화)는 버림
-        tops_mm = (cfg.base_y - stats[candidates, cv2.CC_STAT_TOP]) / cfg.px_per_mm
+        local_bases = cfg.base_y + cfg.base_y_slope * (
+            stats[candidates, cv2.CC_STAT_LEFT] - cfg.base_x
+        )
+        tops_mm = (local_bases - stats[candidates, cv2.CC_STAT_TOP]) / cfg.px_per_mm
         candidates = candidates[tops_mm >= cfg.min_height_mm]
 
         if candidates.size == 0:
@@ -116,14 +207,32 @@ def estimate_layer(
 
     area = stats[index, cv2.CC_STAT_AREA]
 
+    fallback_used = False
+
     if area < cfg.min_area_px:
-        return LayerResult(None, None, None, "small_region")
+
+        if (
+            cfg.fallback_min_area_px is None
+            or not cfg.use_color_filter
+            or area < cfg.fallback_min_area_px
+        ):
+            return LayerResult(
+                None, None, None, "small_region"
+            )
+
+        fallback_used = True
 
     x, y, w, h = map(int, stats[index, :4])
 
-    height_mm = (cfg.base_y - y) / cfg.px_per_mm
+    local_base_y = cfg.base_y + cfg.base_y_slope * (x - cfg.base_x)
+    height_mm = (local_base_y - y) / cfg.px_per_mm
 
     layer = classify_height(height_mm, cfg)
+
+    if fallback_used and layer is None:
+        return LayerResult(
+            None, None, None, "small_region"
+        )
 
     if layer is None:
         reason = "uncertain_height"
@@ -136,11 +245,6 @@ def estimate_layer(
         (x, y, w, h),
         reason,
     )
-
-
-# ── 상단 '겹침 규칙' (측면 없이 층 정하기) ─────────────────────────────
-# 블록은 레고판에 끼우므로 공중에 뜰 수 없다:
-# 새 블록이 이미 확정된 1층 블록 위에 겹치면 2층, 빈 판 위면 1층.
 
 
 def overlap_fraction(
